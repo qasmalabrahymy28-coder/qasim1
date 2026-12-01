@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>برنامج إدارة رصد درجات الطلاب والنتائج المدرسية</title>
+    <link rel="icon" href="data:,">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         /* توحيد قياس أعمدة الدرجات في الشاشة والطباعة */
@@ -553,6 +554,18 @@
             renderAcademicYearsDatalist();
         }
 
+        function setPermissionStatus(err) {
+            const statusEl = document.getElementById('syncStatus');
+            if (!statusEl) return;
+            if (err && err.code === 'permission-denied') {
+                statusEl.innerText = "محفوظ محلياً (يلزم ضبط صلاحيات Firebase) 🔒";
+                statusEl.className = "text-xs bg-rose-600 text-white px-3 py-1 rounded-full font-semibold";
+            } else {
+                statusEl.innerText = "محفوظ محلياً (تعذر الاتصال بالسحابة) ⚠️";
+                statusEl.className = "text-xs bg-amber-600 text-white px-3 py-1 rounded-full font-semibold";
+            }
+        }
+
         window.openCustomYearModal = function() {
             document.getElementById('startYearInput').value = '';
             document.getElementById('customYearModal').classList.remove('hidden');
@@ -910,6 +923,7 @@
                 }
             } catch(e) {
                 console.warn("العمل بالوضع المحلي:", e);
+                setPermissionStatus(e);
             }
         }
 
@@ -1062,26 +1076,26 @@
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td class="p-2 border-b border-r border-slate-400 no-print text-center">
-                        <input type="checkbox" class="student-checkbox w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" value="${student}">
+                        <input type="checkbox" class="student-checkbox w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" data-student-index="${index}">
                     </td>
                     <td class="p-2 border-b border-r border-slate-400 font-bold">${toArabicDigits(index + 1)}</td>
                     <td class="p-2 border-b border-r border-slate-400 text-right student-name-cell">
-                        <input type="text" value="${student}" onchange="updateStudentName('${currentClass}', ${index}, this.value)" class="student-name-input w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 font-bold text-slate-900 text-sm md:text-base outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input type="text" value="${student.replace(/"/g, '&quot;')}" onchange="updateStudentName('${currentClass}', ${index}, this.value)" class="student-name-input w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 font-bold text-slate-900 text-sm md:text-base outline-none focus:ring-2 focus:ring-indigo-500">
                         <span class="print-student-name">${student}</span>
                     </td>
-                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[0] !== 0 ? g[0] : ''}" oninput="updateGrade('${currentSub}', '${student}', 0, this)" class="w-full text-center bg-slate-50 rounded border text-lg font-black"></td>
-                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[1] !== 0 ? g[1] : ''}" oninput="updateGrade('${currentSub}', '${student}', 1, this)" class="w-full text-center bg-slate-50 rounded border text-lg font-black"></td>
-                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[2] !== 0 ? g[2] : ''}" oninput="updateGrade('${currentSub}', '${student}', 2, this)" class="w-full text-center bg-slate-50 rounded border text-lg font-black"></td>
+                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[0] !== 0 ? g[0] : ''}" oninput="updateGrade('${currentSub}', ${index}, 0, this)" class="w-full text-center bg-slate-50 rounded border text-lg font-black"></td>
+                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[1] !== 0 ? g[1] : ''}" oninput="updateGrade('${currentSub}', ${index}, 1, this)" class="w-full text-center bg-slate-50 rounded border text-lg font-black"></td>
+                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[2] !== 0 ? g[2] : ''}" oninput="updateGrade('${currentSub}', ${index}, 2, this)" class="w-full text-center bg-slate-50 rounded border text-lg font-black"></td>
                     <td class="p-1 border-b border-r border-slate-400 font-black text-blue-900 bg-blue-50/50 calc-m1 text-lg">٠</td>
-                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[3] !== 0 ? g[3] : ''}" oninput="updateGrade('${currentSub}', '${student}', 3, this)" class="w-full text-center bg-amber-50 rounded border font-black text-lg"></td>
-                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[4] !== 0 ? g[4] : ''}" oninput="updateGrade('${currentSub}', '${student}', 4, this)" class="w-full text-center bg-slate-50 rounded border text-lg font-black"></td>
-                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[5] !== 0 ? g[5] : ''}" oninput="updateGrade('${currentSub}', '${student}', 5, this)" class="w-full text-center bg-slate-50 rounded border text-lg font-black"></td>
-                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[6] !== 0 ? g[6] : ''}" oninput="updateGrade('${currentSub}', '${student}', 6, this)" class="w-full text-center bg-slate-50 rounded border text-lg font-black"></td>
+                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[3] !== 0 ? g[3] : ''}" oninput="updateGrade('${currentSub}', ${index}, 3, this)" class="w-full text-center bg-amber-50 rounded border font-black text-lg"></td>
+                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[4] !== 0 ? g[4] : ''}" oninput="updateGrade('${currentSub}', ${index}, 4, this)" class="w-full text-center bg-slate-50 rounded border text-lg font-black"></td>
+                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[5] !== 0 ? g[5] : ''}" oninput="updateGrade('${currentSub}', ${index}, 5, this)" class="w-full text-center bg-slate-50 rounded border text-lg font-black"></td>
+                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[6] !== 0 ? g[6] : ''}" oninput="updateGrade('${currentSub}', ${index}, 6, this)" class="w-full text-center bg-slate-50 rounded border text-lg font-black"></td>
                     <td class="p-1 border-b border-r border-slate-400 font-black text-emerald-900 bg-emerald-50/50 calc-m2 text-lg">٠</td>
                     <td class="p-1 border-b border-r border-slate-400 font-black text-purple-900 bg-purple-50/50 calc-annual text-lg">٠</td>
-                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[7] !== 0 ? g[7] : ''}" oninput="updateGrade('${currentSub}', '${student}', 7, this)" class="w-full text-center bg-rose-50 rounded border font-black text-lg"></td>
+                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[7] !== 0 ? g[7] : ''}" oninput="updateGrade('${currentSub}', ${index}, 7, this)" class="w-full text-center bg-rose-50 rounded border font-black text-lg"></td>
                     <td class="p-1 border-b border-r border-slate-400 font-black text-indigo-950 bg-slate-100 calc-final text-lg">٠</td>
-                    <td class="p-1 border-b no-print"><button onclick="deleteStudent('${currentClass}', '${student}')" class="text-red-500 hover:text-red-700 font-bold">✕</button></td>
+                    <td class="p-1 border-b no-print"><button onclick="deleteStudentByIndex('${currentClass}', ${index})" class="text-red-500 hover:text-red-700 font-bold">✕</button></td>
                 `;
                 tbody.appendChild(tr);
                 calcRowValues(tr, g);
@@ -1099,20 +1113,25 @@
         }
 
         window.deleteSelectedStudents = async function() {
-            const checkboxes = document.querySelectorAll('.student-checkbox:checked');
+            const checkboxes = Array.from(document.querySelectorAll('.student-checkbox:checked'));
             if (checkboxes.length === 0) {
                 alert("يرجى تحديد طالب واحد على الأقل لحذفه.");
                 return;
             }
 
             const currentClass = document.getElementById('classSectionSelect').value;
-            const namesToDelete = Array.from(checkboxes).map(cb => cb.value);
+            const currentList = classStudentsMap[currentClass] || [];
+            const namesToDelete = checkboxes
+                .map(cb => currentList[parseInt(cb.dataset.studentIndex, 10)])
+                .filter(Boolean);
+
+            if (namesToDelete.length === 0) return;
 
             if (confirm(`هل أنت متأكد من حذف ${namesToDelete.length} طالب/طلاب محددين نهائياً من هذا الصف ومن جميع المواد؟`)) {
                 if (!deletedStudentsMap[currentClass]) deletedStudentsMap[currentClass] = [];
                 deletedStudentsMap[currentClass] = Array.from(new Set([...deletedStudentsMap[currentClass], ...namesToDelete]));
 
-                classStudentsMap[currentClass] = classStudentsMap[currentClass].filter(student => !namesToDelete.includes(student));
+                classStudentsMap[currentClass] = currentList.filter(student => !namesToDelete.includes(student));
 
                 subjects.forEach(sub => {
                     if (schoolDb.grades[sub]) {
@@ -1128,7 +1147,11 @@
             }
         }
 
-        window.updateGrade = function(subject, student, index, input) {
+        window.updateGrade = function(subject, studentIndex, index, input) {
+            const currentClass = document.getElementById('classSectionSelect').value;
+            const student = (classStudentsMap[currentClass] || [])[studentIndex];
+            if (!student) return;
+
             let val = input.value === "" ? 0 : parseFloat(input.value);
             if(isNaN(val)) val = 0;
             if(!schoolDb.grades[subject]) schoolDb.grades[subject] = {};
@@ -1138,7 +1161,6 @@
             const row = input.closest('tr');
             calcRowValues(row, schoolDb.grades[subject][student]);
             
-            const currentClass = document.getElementById('classSectionSelect').value;
             updateFooterStats(subject, currentClass);
             persistLocally();
         }
@@ -1213,9 +1235,12 @@
                 alert(`تم حفظ البيانات محلياً وفي السحابة بنجاح لعام (${academicYear}) - مادة (${currentSub}) - ${currentClass} ☁️`);
             } catch(e) {
                 console.error("خطأ الحفظ:", e);
-                statusEl.innerText = "محفوظ محلياً (تعذر الاتصال بالسحابة) ⚠️";
-                statusEl.className = "text-xs bg-amber-600 text-white px-3 py-1 rounded-full font-semibold";
-                alert("تم حفظ بياناتك محلياً في المتصفح ولن تضيع، ولكن تعذر الوصول إلى السحابة حالياً.");
+                setPermissionStatus(e);
+                if (e && e.code === 'permission-denied') {
+                    alert("تم حفظ بياناتك محلياً في المتصفح ولن تضيع، ولكن قاعدة بيانات Firebase رفضت الحفظ السحابي بسبب الصلاحيات (Missing or insufficient permissions). يجب تعديل قواعد الأمان في Firebase Console.");
+                } else {
+                    alert("تم حفظ بياناتك محلياً في المتصفح ولن تضيع، ولكن تعذر الوصول إلى السحابة حالياً.");
+                }
             }
         }
 
@@ -1257,6 +1282,12 @@
                 persistLocally();
                 renderTable();
             }
+        }
+
+        window.deleteStudentByIndex = function(className, index) {
+            const studentName = (classStudentsMap[className] || [])[index];
+            if (!studentName) return;
+            window.deleteStudent(className, studentName);
         }
 
         window.deleteStudent = function(className, studentName) {
