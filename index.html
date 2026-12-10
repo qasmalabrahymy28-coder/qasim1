@@ -272,7 +272,7 @@
                         </button>
                     </div>
                     <span id="cellSelectionHint" class="text-xs font-bold text-amber-900">
-                        الخانة الفارغة لا تُحسب؛ أما الصفر (٠) أو (غائب) فيُجمع ويُقسم على عدد الدرجات المدخلة.
+                        التنقل متاح بأسهم لوحة المفاتيح (↑ ↓ ← →) والماوس؛ والصفر أو (غائب) يُجمع ويُقسم على الدرجات المدخلة.
                     </span>
                 </div>
 
@@ -747,6 +747,51 @@
         let isDraggingNameSelection = false;
         let dragNameSelectionValue = true;
 
+        /* التنقل بأسهم لوحة المفاتيح بين خانات الدرجات */
+        function focusGradeCell(studentIndex, gradeIndex) {
+            const targetInput = document.querySelector(
+                `.grade-cell-editable[data-student-index="${studentIndex}"][data-grade-index="${gradeIndex}"] input`
+            );
+            if (!targetInput) return false;
+            targetInput.focus();
+            targetInput.select();
+            targetInput.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+            return true;
+        }
+
+        window.handleGradeArrowNavigation = function(event, currentStudentIndex, currentGradeIndex) {
+            const key = event.key;
+            if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(key)) return;
+
+            const currentClass = document.getElementById('classSectionSelect')?.value || 'الخامس الابتدائي - أ';
+            const totalStudents = (classStudentsMap[currentClass] || []).length;
+            if (totalStudents === 0) return;
+
+            let nextStudentIndex = currentStudentIndex;
+            let nextGradeIndex = currentGradeIndex;
+
+            if (key === 'ArrowUp') {
+                nextStudentIndex = Math.max(0, currentStudentIndex - 1);
+            } else if (key === 'ArrowDown') {
+                nextStudentIndex = Math.min(totalStudents - 1, currentStudentIndex + 1);
+            } else if (key === 'ArrowLeft') {
+                const pos = editableGradeIndices.indexOf(currentGradeIndex);
+                if (pos !== -1 && pos < editableGradeIndices.length - 1) {
+                    nextGradeIndex = editableGradeIndices[pos + 1];
+                }
+            } else if (key === 'ArrowRight') {
+                const pos = editableGradeIndices.indexOf(currentGradeIndex);
+                if (pos > 0) {
+                    nextGradeIndex = editableGradeIndices[pos - 1];
+                }
+            }
+
+            if (nextStudentIndex !== currentStudentIndex || nextGradeIndex !== currentGradeIndex) {
+                event.preventDefault();
+                focusGradeCell(nextStudentIndex, nextGradeIndex);
+            }
+        }
+
         /* يحلل الدرجة المدخلة: يحافظ على 'غائب' ككلمة مع اعتبارها 0 في الحساب، ويسمح بـ 0 اليدوي، و'نقل' و'فصل' */
         function parseGradeToken(rawInput, { stripLegacyZero = false } = {}) {
             if (rawInput === null || rawInput === undefined) return '';
@@ -992,7 +1037,6 @@
             return results;
         }
 
-        /* يستخرج الرموز الخاصة بالصوت: غائب، نقل، فصل، صفر */
         function extractSpokenStatusTokens(phrase) {
             const norm = normalizeArabicText(phrase);
             const tokens = [];
@@ -1640,7 +1684,7 @@
             if (hint) {
                 hint.innerText = cellSelectionMode
                     ? "انقر أو اسحب فوق الخلايا أو الأسماء لتحديدها، ثم انسخها أو الصقها أو عيّن حالة أو احذف الدرجات."
-                    : "الخانة الفارغة لا تُحسب؛ أما الصفر (٠) أو (غائب) فيُجمع ويُقسم على عدد الدرجات المدخلة.";
+                    : "التنقل متاح بأسهم لوحة المفاتيح (↑ ↓ ← →) والماوس؛ والصفر أو (غائب) يُجمع ويُقسم على الدرجات المدخلة.";
             }
         }
 
@@ -2680,7 +2724,7 @@
 
             return `
                 <td class="p-1 border-b border-r border-slate-400 grade-cell-editable ${isSelected ? 'grade-cell-selected' : ''}" data-student-index="${studentIndex}" data-grade-index="${gradeIndex}">
-                    <input type="text" value="${displayVal}" oninput="updateGrade('${currentSub}', ${studentIndex}, ${gradeIndex}, this)" onblur="normalizeGradeInputOnBlur('${currentSub}', ${studentIndex}, ${gradeIndex}, this)" placeholder="" class="w-full text-center ${statusClass || extraClasses} rounded border font-black outline-none focus:ring-2 focus:ring-indigo-400">
+                    <input type="text" value="${displayVal}" oninput="updateGrade('${currentSub}', ${studentIndex}, ${gradeIndex}, this)" onblur="normalizeGradeInputOnBlur('${currentSub}', ${studentIndex}, ${gradeIndex}, this)" onkeydown="handleGradeArrowNavigation(event, ${studentIndex}, ${gradeIndex})" placeholder="" class="w-full text-center ${statusClass || extraClasses} rounded border font-black outline-none focus:ring-2 focus:ring-indigo-400">
                 </td>
             `;
         }
