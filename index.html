@@ -747,8 +747,8 @@
         let isDraggingNameSelection = false;
         let dragNameSelectionValue = true;
 
-        /* يعالج الدرجات المدخلة فقط؛ الغائب يُعدّ صفراً (0) رقمياً، والنقل والفصل يبقيان كحالة ظاهرة */
-        function parseGradeToken(rawInput) {
+        /* ينظّف أي أصفار قديمة أو خانات فارغة لتبقى فارغة ما لم يُكتب "غائب" صراحةً */
+        function parseGradeToken(rawInput, { stripZero = false } = {}) {
             if (rawInput === null || rawInput === undefined) return '';
             const trimmed = normalizeWesternDigits(String(rawInput)).trim();
             if (trimmed === '') return '';
@@ -760,9 +760,15 @@
 
             const num = parseFloat(trimmed);
             if (!isNaN(num)) {
+                if (stripZero && num === 0) return '';
                 return num;
             }
             return trimmed;
+        }
+
+        function sanitizeGradesRow(row, stripZero = true) {
+            const base = Array.isArray(row) ? row : ['', '', '', '', '', '', '', ''];
+            return editableGradeIndices.map(idx => parseGradeToken(base[idx], { stripZero }));
         }
 
         function isDisplayOnlyStatus(val) {
@@ -1913,7 +1919,7 @@
                     if (cellVal === '') return;
                     const targetC = startCol + cOffset;
                     if (!editableGradeIndices.includes(targetC)) return;
-                    const parsedVal = parseGradeToken(cellVal);
+                    const parsedVal = parseGradeToken(cellVal, { stripZero: true });
                     if (parsedVal !== '') {
                         schoolDb.grades[currentSub][student][targetC] = parsedVal;
                         updatedCount++;
@@ -2068,7 +2074,7 @@
         }
 
         function computeStudentSubjectMetrics(g) {
-            const arr = Array.isArray(g) ? g.map(parseGradeToken) : ['', '', '', '', '', '', '', ''];
+            const arr = sanitizeGradesRow(g, true);
             const displayStatuses = arr.filter(v => isDisplayOnlyStatus(v));
             const primaryStatus = displayStatuses.length > 0 ? displayStatuses[displayStatuses.length - 1] : '';
 
@@ -2086,6 +2092,7 @@
             const finalGradeVal = canShowFinal ? calcEnteredAverage([annualVal, finalExamNum]) : null;
 
             return {
+                sanitized: arr,
                 m1: m1Val,
                 m2: m2Val,
                 annual: annualVal,
@@ -2136,7 +2143,7 @@
                 const cleanLine = normalizeWesternDigits(lines[i]).trim();
                 if (cleanLine === '') continue;
 
-                const parsed = parseGradeToken(cleanLine);
+                const parsed = parseGradeToken(cleanLine, { stripZero: true });
                 if (parsed !== '') {
                     if (!schoolDb.grades[currentSub][student]) {
                         schoolDb.grades[currentSub][student] = ['', '', '', '', '', '', '', ''];
@@ -2217,20 +2224,30 @@
         subjects.forEach(sub => { schoolDb.grades[sub] = {}; });
 
         function getStorageKey(academicYear) {
-            return "qasim44_local_db_" + normalizeWesternDigits(academicYear).replace(/\s+/g, '');
+            return "qasim45_local_db_" + normalizeWesternDigits(academicYear).replace(/\s+/g, '');
         }
 
         function persistLocally(academicYear = null) {
             try {
                 const yr = academicYear || document.getElementById('globalAcademicYear').value;
                 registerAcademicYear(yr);
+
+                const cleanedGrades = {};
+                subjects.forEach(sub => {
+                    cleanedGrades[sub] = {};
+                    const subMap = schoolDb.grades[sub] || {};
+                    Object.keys(subMap).forEach(st => {
+                        cleanedGrades[sub][st] = sanitizeGradesRow(subMap[st], true);
+                    });
+                });
+
                 const payload = {
                     customHeaders, globalPrincipalName, globalSchoolName, globalDirectorate,
                     teachersMap, classGuidesMap, deletedStudentsMap, classStudentsMap,
-                    grades: schoolDb.grades, savedYearsList, updatedAt: Date.now()
+                    grades: cleanedGrades, savedYearsList, updatedAt: Date.now()
                 };
                 localStorage.setItem(getStorageKey(yr), JSON.stringify(payload));
-                localStorage.setItem("qasim44_years_registry", JSON.stringify(savedYearsList));
+                localStorage.setItem("qasim45_years_registry", JSON.stringify(savedYearsList));
             } catch (err) {
                 console.error("تعذر الحفظ في التخزين المحلي:", err);
             }
@@ -2238,7 +2255,7 @@
 
         function loadYearsRegistry() {
             try {
-                const rawYears = localStorage.getItem("qasim44_years_registry");
+                const rawYears = localStorage.getItem("qasim45_years_registry");
                 if (rawYears) {
                     const parsed = JSON.parse(rawYears);
                     if (Array.isArray(parsed)) {
@@ -2280,7 +2297,9 @@
                     subjects.forEach(sub => {
                         if (!schoolDb.grades[sub]) schoolDb.grades[sub] = {};
                         if (data.grades[sub]) {
-                            schoolDb.grades[sub] = { ...schoolDb.grades[sub], ...data.grades[sub] };
+                            Object.keys(data.grades[sub]).forEach(st => {
+                                schoolDb.grades[sub][st] = sanitizeGradesRow(data.grades[sub][st], true);
+                            });
                         }
                     });
                 }
@@ -2338,18 +2357,15 @@
 
             Object.keys(incomingGrades).forEach(student => {
                 if (deleted.has(student)) return;
-                const incArr = incomingGrades[student];
-                if (!Array.isArray(incArr)) return;
-
+                const incArr = sanitizeGradesRow(incomingGrades[student], true);
                 const curArr = schoolDb.grades[sub][student];
                 if (!curArr) {
-                    schoolDb.grades[sub][student] = [...incArr];
+                    schoolDb.grades[sub][student] = incArr;
                 } else {
-                    const curHasEntered = curArr.some(v => !isEmptyGrade(v));
+                    const cleanCur = sanitizeGradesRow(curArr, true);
+                    const curHasEntered = cleanCur.some(v => !isEmptyGrade(v));
                     const incHasEntered = incArr.some(v => !isEmptyGrade(v));
-                    if (!curHasEntered && incHasEntered) {
-                        schoolDb.grades[sub][student] = [...incArr];
-                    }
+                    schoolDb.grades[sub][student] = curHasEntered ? cleanCur : (incHasEntered ? incArr : cleanCur);
                 }
             });
         }
@@ -2570,8 +2586,9 @@
             let columnStats = Array(12).fill().map(() => ({ passed: 0, failed: 0 }));
 
             studentsInClass.forEach(student => {
-                const g = (schoolDb.grades[currentSub] && schoolDb.grades[currentSub][student]) ? schoolDb.grades[currentSub][student].map(parseGradeToken) : ['', '', '', '', '', '', '', ''];
-                const metrics = computeStudentSubjectMetrics(g);
+                const rawRow = (schoolDb.grades[currentSub] && schoolDb.grades[currentSub][student]) ? schoolDb.grades[currentSub][student] : ['', '', '', '', '', '', '', ''];
+                const metrics = computeStudentSubjectMetrics(rawRow);
+                const g = metrics.sanitized;
 
                 const columnValues = [
                     g[0], g[1], g[2], metrics.m1,
@@ -2629,13 +2646,13 @@
         function buildGradeInputCell(currentSub, studentIndex, gradeIndex, rawVal, extraClasses = '') {
             const key = cellKey(studentIndex, gradeIndex);
             const isSelected = selectedGradeCells.has(key);
-            const val = parseGradeToken(rawVal);
+            const val = parseGradeToken(rawVal, { stripZero: true });
             const displayVal = formatGradeForDisplay(val);
             const statusClass = getGradeStatusBadgeClass(val);
 
             return `
                 <td class="p-1 border-b border-r border-slate-400 grade-cell-editable ${isSelected ? 'grade-cell-selected' : ''}" data-student-index="${studentIndex}" data-grade-index="${gradeIndex}">
-                    <input type="text" value="${displayVal}" oninput="updateGrade('${currentSub}', ${studentIndex}, ${gradeIndex}, this)" onblur="normalizeGradeInputOnBlur('${currentSub}', ${studentIndex}, ${gradeIndex}, this)" placeholder="-" class="w-full text-center ${statusClass || extraClasses} rounded border font-black outline-none focus:ring-2 focus:ring-indigo-400">
+                    <input type="text" value="${displayVal}" oninput="updateGrade('${currentSub}', ${studentIndex}, ${gradeIndex}, this)" onblur="normalizeGradeInputOnBlur('${currentSub}', ${studentIndex}, ${gradeIndex}, this)" placeholder="" class="w-full text-center ${statusClass || extraClasses} rounded border font-black outline-none focus:ring-2 focus:ring-indigo-400">
                 </td>
             `;
         }
@@ -2658,10 +2675,9 @@
 
             studentsInClass.forEach((student, index) => {
                 if (!schoolDb.grades[currentSub]) schoolDb.grades[currentSub] = {};
-                if (!schoolDb.grades[currentSub][student]) {
-                    schoolDb.grades[currentSub][student] = ['', '', '', '', '', '', '', ''];
-                }
-                const g = schoolDb.grades[currentSub][student];
+                const cleanedRow = sanitizeGradesRow(schoolDb.grades[currentSub][student], true);
+                schoolDb.grades[currentSub][student] = cleanedRow;
+                const g = cleanedRow;
                 const isNameSelected = selectedStudentIndices.has(index);
                 
                 const tr = document.createElement('tr');
@@ -2806,7 +2822,7 @@
             const student = (classStudentsMap[currentClass] || [])[studentIndex];
             if (!student) return;
 
-            const parsedVal = parseGradeToken(input.value);
+            const parsedVal = parseGradeToken(input.value, { stripZero: true });
             if (!schoolDb.grades[subject]) schoolDb.grades[subject] = {};
             if (!schoolDb.grades[subject][student]) {
                 schoolDb.grades[subject][student] = ['', '', '', '', '', '', '', ''];
@@ -2825,7 +2841,7 @@
             const student = (classStudentsMap[currentClass] || [])[studentIndex];
             if (!student) return;
 
-            const val = parseGradeToken(input.value);
+            const val = parseGradeToken(input.value, { stripZero: true });
             if (!schoolDb.grades[subject]) schoolDb.grades[subject] = {};
             if (!schoolDb.grades[subject][student]) {
                 schoolDb.grades[subject][student] = ['', '', '', '', '', '', '', ''];
@@ -2866,7 +2882,7 @@
                 let currentGrades = schoolDb.grades[currentSub] || {};
                 let cleanedGrades = {};
                 (classStudentsMap[currentClass] || []).forEach(st => {
-                    cleanedGrades[st] = currentGrades[st] || ['', '', '', '', '', '', '', ''];
+                    cleanedGrades[st] = sanitizeGradesRow(currentGrades[st], true);
                 });
 
                 await setDoc(docRef, {
@@ -3110,8 +3126,9 @@
                 let hasIncompleteData = false;
 
                 let studentSubjectsEvaluation = subjects.map(sub => {
-                    const g = (schoolDb.grades[sub] && schoolDb.grades[sub][student]) ? schoolDb.grades[sub][student].map(parseGradeToken) : ['', '', '', '', '', '', '', ''];
-                    const metrics = computeStudentSubjectMetrics(g);
+                    const rawRow = (schoolDb.grades[sub] && schoolDb.grades[sub][student]) ? schoolDb.grades[sub][student] : ['', '', '', '', '', '', '', ''];
+                    const metrics = computeStudentSubjectMetrics(rawRow);
+                    const g = metrics.sanitized;
                     const m1 = metrics.m1;
                     const m2 = metrics.m2;
                     const annual = metrics.annual;
