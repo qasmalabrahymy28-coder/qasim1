@@ -620,20 +620,12 @@
             const hasMidterm = Number(arr[3]) > 0;
             const hasFinalExam = Number(arr[7]) > 0;
 
-            const annualInputs = [];
-            if (hasTerm1 && m1 > 0) annualInputs.push(m1);
-            if (hasTerm2 && m2 > 0) annualInputs.push(m2);
-            if (hasMidterm) annualInputs.push(Number(arr[3]));
-
-            const annual = annualInputs.length > 0 ? calcDynamicAverage(annualInputs) : 0;
+            const canShowAnnual = hasTerm1 && hasMidterm && hasTerm2 && m1 > 0 && m2 > 0;
+            const annual = canShowAnnual ? calcDynamicAverage([m1, m2, Number(arr[3])]) : 0;
 
             let finalGrade = 0;
-            if (annualInputs.length > 0 && hasFinalExam) {
+            if (canShowAnnual && hasFinalExam) {
                 finalGrade = calcDynamicAverage([annual, Number(arr[7])]);
-            } else if (annualInputs.length > 0 && !hasFinalExam) {
-                finalGrade = 0;
-            } else if (annualInputs.length === 0 && hasFinalExam) {
-                finalGrade = schoolRound(Number(arr[7]));
             }
 
             return {
@@ -645,7 +637,7 @@
                 hasTerm2,
                 hasMidterm,
                 hasFinalExam,
-                hasAnyAnnualPart: annualInputs.length > 0
+                canShowAnnual
             };
         }
 
@@ -1551,7 +1543,7 @@
                     let isPassed = false;
                     let hasGrade = false;
 
-                    if (metrics.hasAnyAnnualPart && metrics.hasFinalExam) {
+                    if (metrics.canShowAnnual && metrics.hasFinalExam) {
                         hasGrade = true;
                         if (finalGrade >= 50) {
                             isPassed = true;
