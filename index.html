@@ -31,6 +31,16 @@
             background-color: #fef3c7 !important;
             color: #78350f !important;
         }
+
+        .name-cell-selected {
+            background-color: #dbeafe !important;
+            box-shadow: inset 0 0 0 2px #2563eb !important;
+        }
+        .name-cell-selected input {
+            background-color: #eff6ff !important;
+            color: #1e3a8a !important;
+        }
+
         .col-select-btn {
             display: block;
             width: 100%;
@@ -242,25 +252,55 @@
                 </div>
             </div>
 
-            <!-- شريط أدوات تحديد ومسح درجات الخلايا / الصفوف / الأعمدة -->
-            <div id="cellSelectionToolbar" class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 md:px-5 shadow-sm no-print flex flex-wrap gap-2 items-center justify-between">
-                <div class="flex flex-wrap gap-2 items-center">
-                    <button type="button" id="toggleCellSelectModeBtn" onclick="toggleCellSelectionMode()" class="bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold shadow transition">
-                        🎯 تفعيل وضع التحديد
-                    </button>
-                    <button type="button" onclick="selectAllGradeCells()" class="bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-xl text-xs font-bold transition">
-                        تحديد كل الدرجات
-                    </button>
-                    <button type="button" onclick="clearGradeCellSelection()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold transition">
-                        إلغاء التحديد
-                    </button>
-                    <button type="button" onclick="clearSelectedGradeValues()" class="bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold shadow transition">
-                        🧹 حذف درجات المحدد (<span id="selectedCellsCount">٠</span>)
-                    </button>
+            <!-- شريط أدوات تحديد ونسخ ولصق وحذف الأسماء والدرجات -->
+            <div id="cellSelectionToolbar" class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 md:px-5 shadow-sm no-print flex flex-col gap-2.5">
+                <div class="flex flex-wrap gap-2 items-center justify-between">
+                    <div class="flex flex-wrap gap-2 items-center">
+                        <button type="button" id="toggleCellSelectModeBtn" onclick="toggleCellSelectionMode()" class="bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold shadow transition">
+                            🎯 تفعيل وضع التحديد
+                        </button>
+                        <button type="button" onclick="selectAllGradeCells()" class="bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-xl text-xs font-bold transition">
+                            تحديد كل الدرجات
+                        </button>
+                        <button type="button" onclick="clearGradeCellSelection()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold transition">
+                            إلغاء التحديد
+                        </button>
+                        <button type="button" onclick="copySelectedGradesToClipboard()" class="bg-sky-600 hover:bg-sky-700 text-white px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold shadow transition">
+                            📋 نسخ الدرجات (<span id="selectedCellsCount">٠</span>)
+                        </button>
+                        <button type="button" onclick="pasteGradesFromClipboard()" class="bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold shadow transition">
+                            📥 لصق الدرجات
+                        </button>
+                        <button type="button" onclick="clearSelectedGradeValues()" class="bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold shadow transition">
+                            🧹 حذف درجات المحدد
+                        </button>
+                    </div>
+                    <span id="cellSelectionHint" class="text-xs font-bold text-amber-900">
+                        حدد خلايا أو صفوف أو أعمدة للنسخ/اللصق مع إكسل أو الحذف (يدعم Ctrl+C و Ctrl+V).
+                    </span>
                 </div>
-                <span id="cellSelectionHint" class="text-xs font-bold text-amber-900">
-                    اسحب أو انقر لتحديد خلايا، أو استخدم أزرار تحديد الصف/العمود ثم اضغط "حذف درجات المحدد".
-                </span>
+
+                <!-- شريط تحديد ونسخ ولصق الأسماء -->
+                <div class="flex flex-wrap gap-2 items-center justify-between pt-2 border-t border-amber-200/80">
+                    <div class="flex flex-wrap gap-2 items-center">
+                        <span class="text-xs font-black text-blue-950">الأسماء:</span>
+                        <button type="button" onclick="selectAllStudentNames()" class="bg-white hover:bg-blue-50 text-blue-900 border border-blue-300 px-3 py-1.5 rounded-xl text-xs font-bold transition">
+                            تحديد كل الأسماء
+                        </button>
+                        <button type="button" onclick="clearSelectedStudentNames()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold transition">
+                            إلغاء تحديد الأسماء
+                        </button>
+                        <button type="button" onclick="copySelectedStudentNamesToClipboard()" class="bg-blue-700 hover:bg-blue-800 text-white px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold shadow transition">
+                            📋 نسخ الأسماء (<span id="selectedNamesCount">٠</span>)
+                        </button>
+                        <button type="button" onclick="pasteStudentNamesFromClipboard()" class="bg-indigo-700 hover:bg-indigo-800 text-white px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold shadow transition">
+                            📥 لصق الأسماء
+                        </button>
+                    </div>
+                    <span class="text-[11px] font-bold text-blue-900">
+                        انقر على خانة الاسم أو اسحب لتحديد عدة أسماء، ثم انسخها مباشرة إلى إكسل أو الصق قائمة أسماء منها.
+                    </span>
+                </div>
             </div>
 
             <!-- سجل الدرجات -->
@@ -300,6 +340,7 @@
                                     <span class="print-header-text">ت</span>
                                 </th>
                                 <th rowspan="2" class="p-0 border-r border-slate-400 student-name-cell hover:bg-slate-300 transition-colors align-middle text-right">
+                                    <button type="button" onclick="selectAllStudentNames()" title="تحديد كل الأسماء" class="col-select-btn no-print">تحديد الأسماء</button>
                                     <textarea id="head_col_name" oninput="updateHeader('col_name', this.value)" class="header-input h-10 text-[11px] font-bold text-right pr-2">اسم الطالب</textarea>
                                     <span class="print-header-text text-right pr-2">اسم الطالب</span>
                                 </th>
@@ -475,7 +516,7 @@
         </section>
     </div>
 
-    <!-- نافذة إضافة طالب فردي (مع الإدخال الصوتي) -->
+    <!-- نافذة إضافة طالب فردي (مع الإدخال الصوتي واللصق) -->
     <div id="addStudentModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
             <div class="flex justify-between items-center border-b pb-3">
@@ -484,7 +525,7 @@
             </div>
             <div class="space-y-3 text-sm">
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">اسم الطالب (كتابة أو نطق صوتي):</label>
+                    <label class="block font-bold text-slate-700 mb-1">اسم الطالب (كتابة أو لصق أو نطق صوتي):</label>
                     <div class="flex gap-2">
                         <input type="text" id="newStudentNameInput" onkeypress="if(event.key==='Enter'){confirmAddStudent();}" placeholder="مثال: علي حسن كريم" class="flex-1 border rounded-xl px-3 py-2 bg-slate-50 font-bold text-right outline-none focus:ring-2 focus:ring-indigo-500">
                         <button type="button" id="singleStudentVoiceBtn" onclick="startSingleStudentVoice()" class="bg-cyan-600 hover:bg-cyan-700 text-white px-3 py-2 rounded-xl text-xs font-bold shadow transition whitespace-nowrap">
@@ -492,7 +533,7 @@
                         </button>
                     </div>
                     <p id="singleStudentVoiceStatus" class="text-[11px] text-cyan-800 font-semibold mt-1.5">
-                        اكتب اسم الطالب أو اضغط "نطق الاسم" للتحدث به مباشرة.
+                        اكتب اسم الطالب أو الصقه أو اضغط "نطق الاسم" للتحدث به مباشرة.
                     </p>
                 </div>
             </div>
@@ -687,8 +728,11 @@
 
         let cellSelectionMode = false;
         let selectedGradeCells = new Set();
-        let isDraggingSelection = false;
-        let dragSelectionValue = true;
+        let selectedStudentIndices = new Set();
+        let isDraggingGradeSelection = false;
+        let dragGradeSelectionValue = true;
+        let isDraggingNameSelection = false;
+        let dragNameSelectionValue = true;
 
         /* --- الإملاء الصوتي المتقدم ومنع التكرار والأوامر الصوتية --- */
         let bulkRecognition = null;
@@ -696,7 +740,7 @@
         let lastProcessedTranscript = '';
         let lastProcessedTimestamp = 0;
         let lastStudentIndexSpoken = -1;
-        let spokenStudentEntries = new Map(); // studentName -> { rowIndex, grade }
+        let spokenStudentEntries = new Map();
 
         /* --- الإملاء الصوتي لنافذة الاستيراد وإضافة طالب فردي --- */
         let importRecognition = null;
@@ -1145,7 +1189,7 @@
             lastProcessedTranscript = '';
         }
 
-        /* --- دوال الإملاء الصوتي لأسماء الطلاب (الاستيراد + إضافة طالب فردي) --- */
+        /* --- دوال الإملاء الصوتي لأسماء الطلاب --- */
         function cleanSpokenStudentName(raw) {
             return normalizeWesternDigits(String(raw || ''))
                 .replace(/[\d٠-٩.,،؛:!?()\-]+/g, ' ')
@@ -1205,7 +1249,6 @@
 
             let lines = getImportLines();
 
-            // 1. أمر استبدال اسم: "احذف [اسم] اجعلها [اسم جديد]" أو "استبدل [اسم] بـ [اسم جديد]"
             const replaceMatch = normKey.match(/^(?:احذف|امسح|الغ|استبدل|غير)\s+(.+?)\s+(?:اجعلها|اجعله|بدلها|بدله|ب)\s+(.+)$/);
             if (replaceMatch) {
                 const oldKey = normalizeArabicText(replaceMatch[1]);
@@ -1221,7 +1264,6 @@
                 return;
             }
 
-            // 2. أمر حذف اسم أو آخر اسم: "احذف [اسم]" أو "احذف آخر اسم"
             const deleteMatch = normKey.match(/^(?:احذف|امسح|الغ|اشطب)\s+(.+)$/);
             if (deleteMatch) {
                 const targetKey = normalizeArabicText(deleteMatch[1]);
@@ -1242,7 +1284,6 @@
                 return;
             }
 
-            // 3. إضافة اسم أو أسماء مفصولة بفاصلة أو "و" كسطر مستقل بدون تكرار
             const parts = normalized.split(/[،,\n]+/).map(p => cleanSpokenStudentName(p)).filter(Boolean);
             let addedNames = [];
             let skippedDuplicates = [];
@@ -1462,11 +1503,20 @@
             const countEl = document.getElementById('selectedCellsCount');
             if (countEl) countEl.innerText = toArabicDigits(selectedGradeCells.size);
 
+            const namesCountEl = document.getElementById('selectedNamesCount');
+            if (namesCountEl) namesCountEl.innerText = toArabicDigits(selectedStudentIndices.size);
+
             document.querySelectorAll('.grade-cell-editable').forEach(td => {
                 const sIdx = parseInt(td.dataset.studentIndex, 10);
                 const gIdx = parseInt(td.dataset.gradeIndex, 10);
                 const active = selectedGradeCells.has(cellKey(sIdx, gIdx));
                 td.classList.toggle('grade-cell-selected', active);
+            });
+
+            document.querySelectorAll('.student-name-cell').forEach(td => {
+                const sIdx = parseInt(td.dataset.studentIndex, 10);
+                const active = selectedStudentIndices.has(sIdx);
+                td.classList.toggle('name-cell-selected', active);
             });
         }
 
@@ -1485,8 +1535,8 @@
             }
             if (hint) {
                 hint.innerText = cellSelectionMode
-                    ? "انقر أو اسحب فوق الخلايا لتحديدها، ثم اضغط 'حذف درجات المحدد' لتصفيرها."
-                    : "يمكنك تحديد صف أو عمود فوراً من أزرار التحديد، أو تفعيل وضع التحديد للسحب بين الخلايا.";
+                    ? "انقر أو اسحب فوق الخلايا أو الأسماء لتحديدها، ثم انسخها أو الصقها أو احذف الدرجات."
+                    : "حدد خلايا أو صفوف أو أعمدة للنسخ/اللصق مع إكسل أو الحذف (يدعم Ctrl+C و Ctrl+V).";
             }
         }
 
@@ -1537,6 +1587,252 @@
             refreshSelectedCellsUI();
         }
 
+        window.selectAllStudentNames = function() {
+            const currentClass = document.getElementById('classSectionSelect').value;
+            const studentsInClass = classStudentsMap[currentClass] || [];
+            selectedStudentIndices.clear();
+            studentsInClass.forEach((_, sIdx) => {
+                selectedStudentIndices.add(sIdx);
+            });
+            refreshSelectedCellsUI();
+        }
+
+        window.clearSelectedStudentNames = function() {
+            selectedStudentIndices.clear();
+            refreshSelectedCellsUI();
+        }
+
+        async function writeTextToClipboard(text) {
+            if (!text) return false;
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                }
+            } catch (e) {}
+
+            try {
+                const helper = document.createElement('textarea');
+                helper.value = text;
+                helper.style.position = 'fixed';
+                helper.style.opacity = '0';
+                document.body.appendChild(helper);
+                helper.focus();
+                helper.select();
+                const ok = document.execCommand('copy');
+                document.body.removeChild(helper);
+                return ok;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        async function readTextFromClipboard() {
+            try {
+                if (navigator.clipboard && navigator.clipboard.readText) {
+                    const txt = await navigator.clipboard.readText();
+                    if (typeof txt === 'string') return txt;
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        window.copySelectedStudentNamesToClipboard = async function() {
+            const currentClass = document.getElementById('classSectionSelect').value;
+            const studentsInClass = classStudentsMap[currentClass] || [];
+            const indices = Array.from(selectedStudentIndices).sort((a, b) => a - b);
+
+            if (indices.length === 0) {
+                alert("يرجى تحديد اسم طالب أو أكثر أولاً (بالنقر أو السحب أو زر 'تحديد كل الأسماء').");
+                return;
+            }
+
+            const namesText = indices
+                .map(idx => studentsInClass[idx])
+                .filter(Boolean)
+                .join('\n');
+
+            const copied = await writeTextToClipboard(namesText);
+            if (copied) {
+                alert(`تم نسخ ${toArabicDigits(indices.length)} اسم بنجاح. يمكنك لصقها مباشرة في إكسل أو أي مكان آخر.`);
+            } else {
+                prompt("انسخ الأسماء المحددة يدوياً:", namesText);
+            }
+        }
+
+        function applyPastedStudentNamesText(rawText) {
+            const currentClass = document.getElementById('classSectionSelect').value;
+            const studentsInClass = classStudentsMap[currentClass] || [];
+            const rows = String(rawText || '')
+                .split(/\r?\n/)
+                .map(line => line.split('\t')[0].replace(/[\d٠-٩.]+$/g, '').trim())
+                .filter(Boolean);
+
+            if (rows.length === 0) {
+                alert("لا توجد أسماء صالحة للصق.");
+                return;
+            }
+
+            const sortedSelected = Array.from(selectedStudentIndices).sort((a, b) => a - b);
+            if (sortedSelected.length > 0) {
+                const limit = Math.min(sortedSelected.length, rows.length);
+                for (let i = 0; i < limit; i++) {
+                    const sIdx = sortedSelected[i];
+                    const oldName = studentsInClass[sIdx];
+                    const newName = rows[i];
+                    if (oldName && newName && oldName !== newName) {
+                        studentsInClass[sIdx] = newName;
+                        subjects.forEach(sub => {
+                            if (schoolDb.grades[sub] && schoolDb.grades[sub][oldName]) {
+                                schoolDb.grades[sub][newName] = schoolDb.grades[sub][oldName];
+                                delete schoolDb.grades[sub][oldName];
+                            }
+                        });
+                    }
+                }
+                persistLocally();
+                renderTable();
+                alert(`تم تحديث ${toArabicDigits(limit)} اسم من الأسماء المحددة.`);
+                return;
+            }
+
+            let addedCount = 0;
+            rows.forEach(namePart => {
+                if (deletedStudentsMap[currentClass]) {
+                    deletedStudentsMap[currentClass] = deletedStudentsMap[currentClass].filter(n => n !== namePart);
+                }
+                if (!studentsInClass.includes(namePart)) {
+                    studentsInClass.push(namePart);
+                    subjects.forEach(sub => {
+                        if (!schoolDb.grades[sub]) schoolDb.grades[sub] = {};
+                        if (!schoolDb.grades[sub][namePart]) {
+                            schoolDb.grades[sub][namePart] = [0,0,0,0,0,0,0,0];
+                        }
+                    });
+                    addedCount++;
+                }
+            });
+
+            persistLocally();
+            renderTable();
+            alert(`تم لصق وإضافة ${toArabicDigits(addedCount)} طالب جديد إلى الصف.`);
+        }
+
+        window.pasteStudentNamesFromClipboard = async function() {
+            const clipText = await readTextFromClipboard();
+            if (clipText !== null && clipText.trim() !== '') {
+                applyPastedStudentNamesText(clipText);
+                return;
+            }
+            const manual = prompt("الصق أسماء الطلاب هنا (اسم واحد في كل سطر):");
+            if (manual && manual.trim() !== '') {
+                applyPastedStudentNamesText(manual);
+            }
+        }
+
+        window.copySelectedGradesToClipboard = async function() {
+            if (selectedGradeCells.size === 0) {
+                alert("يرجى تحديد خلية أو صف أو عمود من الدرجات أولاً.");
+                return;
+            }
+
+            const currentSub = document.getElementById('subjectSelect').value;
+            const currentClass = document.getElementById('classSectionSelect').value;
+            const studentsInClass = classStudentsMap[currentClass] || [];
+
+            const parsed = Array.from(selectedGradeCells).map(key => {
+                const [sStr, gStr] = key.split(':');
+                return { r: parseInt(sStr, 10), c: parseInt(gStr, 10) };
+            });
+
+            const rowsSet = Array.from(new Set(parsed.map(p => p.r))).sort((a, b) => a - b);
+            const colsSet = Array.from(new Set(parsed.map(p => p.c))).sort((a, b) => a - b);
+
+            const tsvLines = rowsSet.map(rIdx => {
+                const student = studentsInClass[rIdx];
+                const g = (student && schoolDb.grades[currentSub] && schoolDb.grades[currentSub][student])
+                    ? schoolDb.grades[currentSub][student]
+                    : [0,0,0,0,0,0,0,0];
+                return colsSet.map(cIdx => {
+                    if (!selectedGradeCells.has(cellKey(rIdx, cIdx))) return '';
+                    const val = Number(g[cIdx] || 0);
+                    return val !== 0 ? String(val) : '0';
+                }).join('\t');
+            });
+
+            const tsvText = tsvLines.join('\n');
+            const copied = await writeTextToClipboard(tsvText);
+            if (copied) {
+                alert(`تم نسخ ${toArabicDigits(selectedGradeCells.size)} درجة بصيغة متوافقة مع إكسل.`);
+            } else {
+                prompt("انسخ الدرجات المحددة يدوياً:", tsvText);
+            }
+        }
+
+        function applyPastedGradesText(rawText) {
+            const currentSub = document.getElementById('subjectSelect').value;
+            const currentClass = document.getElementById('classSectionSelect').value;
+            const studentsInClass = classStudentsMap[currentClass] || [];
+            if (studentsInClass.length === 0) return;
+
+            const matrix = String(rawText || '')
+                .trim()
+                .split(/\r?\n/)
+                .map(line => line.split('\t').map(cell => normalizeWesternDigits(cell).trim()));
+
+            if (matrix.length === 0) return;
+
+            let startRow = 0;
+            let startCol = 0;
+            if (selectedGradeCells.size > 0) {
+                const coords = Array.from(selectedGradeCells).map(key => {
+                    const [sStr, gStr] = key.split(':');
+                    return { r: parseInt(sStr, 10), c: parseInt(gStr, 10) };
+                });
+                startRow = Math.min(...coords.map(x => x.r));
+                startCol = Math.min(...coords.map(x => x.c));
+            }
+
+            if (!schoolDb.grades[currentSub]) schoolDb.grades[currentSub] = {};
+            let updatedCount = 0;
+
+            matrix.forEach((rowCells, rOffset) => {
+                const targetR = startRow + rOffset;
+                if (targetR >= studentsInClass.length) return;
+                const student = studentsInClass[targetR];
+                if (!schoolDb.grades[currentSub][student]) {
+                    schoolDb.grades[currentSub][student] = [0,0,0,0,0,0,0,0];
+                }
+
+                rowCells.forEach((cellVal, cOffset) => {
+                    if (cellVal === '') return;
+                    const targetC = startCol + cOffset;
+                    if (!editableGradeIndices.includes(targetC)) return;
+                    const num = parseFloat(cellVal);
+                    if (!isNaN(num)) {
+                        schoolDb.grades[currentSub][student][targetC] = num;
+                        updatedCount++;
+                    }
+                });
+            });
+
+            persistLocally();
+            renderTable();
+            alert(`تم لصق وتحديث ${toArabicDigits(updatedCount)} درجة بنجاح.`);
+        }
+
+        window.pasteGradesFromClipboard = async function() {
+            const clipText = await readTextFromClipboard();
+            if (clipText !== null && clipText.trim() !== '') {
+                applyPastedGradesText(clipText);
+                return;
+            }
+            const manual = prompt("الصق الدرجات هنا (مفصولة بأسطر أو أعمدة إكسل):");
+            if (manual && manual.trim() !== '') {
+                applyPastedGradesText(manual);
+            }
+        }
+
         window.clearSelectedGradeValues = function() {
             if (selectedGradeCells.size === 0) {
                 alert("يرجى تحديد خلية أو صف أو عمود من الدرجات أولاً.");
@@ -1575,7 +1871,35 @@
         }
 
         document.addEventListener('mouseup', () => {
-            isDraggingSelection = false;
+            isDraggingGradeSelection = false;
+            isDraggingNameSelection = false;
+        });
+
+        document.addEventListener('keydown', async (e) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            const isTypingInField = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
+            if (isTypingInField) return;
+            if (document.getElementById('tab-entry')?.classList.contains('hidden')) return;
+
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
+                if (selectedGradeCells.size > 0) {
+                    e.preventDefault();
+                    await copySelectedGradesToClipboard();
+                } else if (selectedStudentIndices.size > 0) {
+                    e.preventDefault();
+                    await copySelectedStudentNamesToClipboard();
+                }
+            } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
+                const clipText = await readTextFromClipboard();
+                if (!clipText || !clipText.trim()) return;
+                if (selectedGradeCells.size > 0) {
+                    e.preventDefault();
+                    applyPastedGradesText(clipText);
+                } else if (selectedStudentIndices.size > 0) {
+                    e.preventDefault();
+                    applyPastedStudentNamesText(clipText);
+                }
+            }
         });
 
         function toArabicDigits(num) {
@@ -1743,6 +2067,7 @@
             }
             registerAcademicYear(yr);
             selectedGradeCells.clear();
+            selectedStudentIndices.clear();
             loadSubjectData();
             if (!document.getElementById('tab-report').classList.contains('hidden')) {
                 updateReportStudentsList();
@@ -2210,6 +2535,7 @@
                     schoolDb.grades[currentSub][student] = [0,0,0,0,0,0,0,0];
                 }
                 const g = schoolDb.grades[currentSub][student];
+                const isNameSelected = selectedStudentIndices.has(index);
                 
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
@@ -2220,7 +2546,7 @@
                         <div>${toArabicDigits(index + 1)}</div>
                         <button type="button" onclick="selectGradeRow(${index})" title="تحديد صف الطالب" class="row-select-btn no-print">صف</button>
                     </td>
-                    <td class="p-2 border-b border-r border-slate-400 text-right student-name-cell">
+                    <td class="p-2 border-b border-r border-slate-400 text-right student-name-cell ${isNameSelected ? 'name-cell-selected' : ''}" data-student-index="${index}">
                         <input type="text" value="${student.replace(/"/g, '&quot;')}" onchange="updateStudentName('${currentClass}', ${index}, this.value)" class="student-name-input w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 font-bold text-slate-900 text-sm md:text-base outline-none focus:ring-2 focus:ring-indigo-500">
                         <span class="print-student-name">${student}</span>
                     </td>
@@ -2239,6 +2565,32 @@
                     <td class="p-1 border-b no-print"><button onclick="deleteStudentByIndex('${currentClass}', ${index})" class="text-red-500 hover:text-red-700 font-bold">✕</button></td>
                 `;
 
+                const nameTd = tr.querySelector('.student-name-cell');
+                if (nameTd) {
+                    nameTd.addEventListener('mousedown', (e) => {
+                        if (!cellSelectionMode && !e.shiftKey) return;
+                        isDraggingNameSelection = true;
+                        const already = selectedStudentIndices.has(index);
+                        dragNameSelectionValue = !already;
+                        if (dragNameSelectionValue) {
+                            selectedStudentIndices.add(index);
+                        } else {
+                            selectedStudentIndices.delete(index);
+                        }
+                        refreshSelectedCellsUI();
+                    });
+
+                    nameTd.addEventListener('mouseenter', () => {
+                        if (!isDraggingNameSelection) return;
+                        if (dragNameSelectionValue) {
+                            selectedStudentIndices.add(index);
+                        } else {
+                            selectedStudentIndices.delete(index);
+                        }
+                        refreshSelectedCellsUI();
+                    });
+                }
+
                 tr.querySelectorAll('.grade-cell-editable').forEach(td => {
                     const sIdx = parseInt(td.dataset.studentIndex, 10);
                     const gIdx = parseInt(td.dataset.gradeIndex, 10);
@@ -2247,10 +2599,10 @@
                     td.addEventListener('mousedown', (e) => {
                         if (!cellSelectionMode) return;
                         e.preventDefault();
-                        isDraggingSelection = true;
+                        isDraggingGradeSelection = true;
                         const alreadySelected = selectedGradeCells.has(key);
-                        dragSelectionValue = !alreadySelected;
-                        if (dragSelectionValue) {
+                        dragGradeSelectionValue = !alreadySelected;
+                        if (dragGradeSelectionValue) {
                             selectedGradeCells.add(key);
                         } else {
                             selectedGradeCells.delete(key);
@@ -2259,8 +2611,8 @@
                     });
 
                     td.addEventListener('mouseenter', () => {
-                        if (!cellSelectionMode || !isDraggingSelection) return;
-                        if (dragSelectionValue) {
+                        if (!cellSelectionMode || !isDraggingGradeSelection) return;
+                        if (dragGradeSelectionValue) {
                             selectedGradeCells.add(key);
                         } else {
                             selectedGradeCells.delete(key);
@@ -2315,6 +2667,7 @@
                 });
 
                 selectedGradeCells.clear();
+                selectedStudentIndices.clear();
                 persistLocally();
                 renderTable();
                 alert("تم حذف الطلاب المحددين وتثبيت الحذف محلياً. اضغط على 'حفظ في السحابة' لمزامنة الحذف سحابياً.");
@@ -2424,7 +2777,7 @@
             const inputEl = document.getElementById('newStudentNameInput');
             const statusEl = document.getElementById('singleStudentVoiceStatus');
             if (inputEl) inputEl.value = '';
-            if (statusEl) statusEl.innerText = 'اكتب اسم الطالب أو اضغط "نطق الاسم" للتحدث به مباشرة.';
+            if (statusEl) statusEl.innerText = 'اكتب اسم الطالب أو الصقه أو اضغط "نطق الاسم" للتحدث به مباشرة.';
             document.getElementById('addStudentModal').classList.remove('hidden');
             if (inputEl) inputEl.focus();
         }
@@ -2476,6 +2829,7 @@
                     }
                 });
                 selectedGradeCells.clear();
+                selectedStudentIndices.clear();
                 persistLocally();
                 renderTable();
             }
