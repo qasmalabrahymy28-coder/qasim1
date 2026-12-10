@@ -272,7 +272,7 @@
                         </button>
                     </div>
                     <span id="cellSelectionHint" class="text-xs font-bold text-amber-900">
-                        الخانة الفارغة لا تُحسب؛ أما الصفر (٠) اليدوي فيُكتب ويُجمع ويُقسم على عدد الدرجات المدخلة.
+                        الخانة الفارغة لا تُحسب؛ أما الصفر (٠) أو (غائب) فيُجمع ويُقسم على عدد الدرجات المدخلة.
                     </span>
                 </div>
 
@@ -582,7 +582,7 @@
 
                 <div class="bg-cyan-50 border border-cyan-200 rounded-xl p-3 space-y-2">
                     <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <span class="text-xs font-bold text-cyan-950">إملاء الدرجات بالصوت (أرقام أو: غائب، نقل، فصل):</span>
+                        <span class="text-xs font-bold text-cyan-950">إملاء الدرجات بالصوت (أرقام أو: غائب، صفر، نقل، فصل):</span>
                         <div class="flex gap-2">
                             <button type="button" id="bulkVoiceBtn" onclick="toggleBulkVoiceDictation()" class="bg-cyan-600 hover:bg-cyan-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow transition">
                                 🎙️ بدء الإملاء الصوتي
@@ -593,14 +593,14 @@
                         </div>
                     </div>
                     <p id="bulkVoiceStatus" class="text-[11px] text-cyan-800 font-semibold">
-                        انطق الدرجات أو الحالات (مثال: 68 أو 0 أو غائب أو نقل أو فصل) أو قل: "احذف طيبة مشتاق، اجعلها 45".
+                        انطق الدرجة أو قل (غائب / صفر / نقل / فصل) — يُدرج مباشرة في الدرجات (الغائب كـ غائب ويُحسب كصفر).
                     </p>
                 </div>
 
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">الدرجات أو الحالات (قيمة واحدة في كل سطر حسب تسلسل الطلاب):</label>
-                    <textarea id="bulkGradesTextarea" rows="8" placeholder="68&#10;0&#10;غائب&#10;نقل" class="w-full border rounded-xl p-3 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-teal-500 font-bold text-center"></textarea>
-                    <p class="text-[11px] text-slate-500 mt-1">يمكن كتابة رقم (بما فيه 0) أو (نقل / فصل / غائب) في كل سطر؛ وتبقى الأسطر الفارغة فارغة.</p>
+                    <textarea id="bulkGradesTextarea" rows="8" placeholder="68&#10;غائب&#10;صفر&#10;نقل" class="w-full border rounded-xl p-3 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-teal-500 font-bold text-center"></textarea>
+                    <p class="text-[11px] text-slate-500 mt-1">يمكن كتابة رقم أو (غائب / صفر / نقل / فصل) في كل سطر؛ وتبقى الأسطر الفارغة فارغة.</p>
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-3 border-t">
@@ -708,7 +708,7 @@
         ];
 
         const editableGradeIndices = [0, 1, 2, 3, 4, 5, 6, 7];
-        const DISPLAY_ONLY_STATUSES = new Set(['نقل', 'فصل']);
+        const DISPLAY_ONLY_STATUSES = new Set(['نقل', 'فصل', 'غائب']);
 
         let customHeaders = {
             col_no: 'ت', col_name: 'اسم الطالب', rep_sub: 'الدروس', rep_note: 'الملاحظات',
@@ -747,7 +747,7 @@
         let isDraggingNameSelection = false;
         let dragNameSelectionValue = true;
 
-        /* يحلل الدرجة المدخلة: يسمح بـ 0 عند الإدخال اليدوي، وينظف الأصفار القديمة عند قراءة السجلات السابقة */
+        /* يحلل الدرجة المدخلة: يحافظ على 'غائب' ككلمة مع اعتبارها 0 في الحساب، ويسمح بـ 0 اليدوي، و'نقل' و'فصل' */
         function parseGradeToken(rawInput, { stripLegacyZero = false } = {}) {
             if (rawInput === null || rawInput === undefined) return '';
             const trimmed = normalizeWesternDigits(String(rawInput)).trim();
@@ -756,7 +756,7 @@
             const lower = trimmed.toLowerCase();
             if (lower === 'نقل' || lower === 'منقول') return 'نقل';
             if (lower === 'فصل' || lower === 'مفصول') return 'فصل';
-            if (lower === 'غائب' || lower === 'غايب' || lower === 'غ') return 0;
+            if (lower === 'غائب' || lower === 'غايب' || lower === 'غ') return 'غائب';
 
             const num = parseFloat(trimmed);
             if (!isNaN(num)) {
@@ -780,12 +780,15 @@
         }
 
         function isNumericGrade(val) {
-            if (isEmptyGrade(val) || isDisplayOnlyStatus(val)) return false;
+            if (isEmptyGrade(val)) return false;
+            if (val === 'غائب') return true;
+            if (isDisplayOnlyStatus(val)) return false;
             const num = typeof val === 'number' ? val : parseFloat(normalizeWesternDigits(String(val)));
             return !isNaN(num) && num >= 0;
         }
 
         function toNumericGradeValue(val) {
+            if (val === 'غائب') return 0;
             if (typeof val === 'number' && !isNaN(val)) return val;
             const num = parseFloat(normalizeWesternDigits(String(val)));
             return !isNaN(num) ? num : null;
@@ -802,6 +805,7 @@
         function getGradeStatusBadgeClass(val) {
             if (val === 'نقل') return 'bg-purple-100 text-purple-900 border-purple-400 text-xs';
             if (val === 'فصل') return 'bg-red-100 text-red-900 border-red-400 text-xs';
+            if (val === 'غائب') return 'bg-orange-100 text-orange-950 border-orange-400 text-xs';
             return '';
         }
 
@@ -988,12 +992,20 @@
             return results;
         }
 
-        function extractSpokenStatusToken(phrase) {
+        /* يستخرج الرموز الخاصة بالصوت: غائب، نقل، فصل، صفر */
+        function extractSpokenStatusTokens(phrase) {
             const norm = normalizeArabicText(phrase);
-            if (/\b(?:نقل|منقول)\b/.test(norm)) return 'نقل';
-            if (/\b(?:فصل|مفصول)\b/.test(norm)) return 'فصل';
-            if (/\b(?:غائب|غايب)\b/.test(norm)) return 'غائب';
-            return null;
+            const tokens = [];
+            const regex = /\b(?:نقل|منقول|فصل|مفصول|غائب|غايب|صفر)\b/g;
+            let m;
+            while ((m = regex.exec(norm)) !== null) {
+                const word = m[0];
+                if (word === 'نقل' || word === 'منقول') tokens.push('نقل');
+                else if (word === 'فصل' || word === 'مفصول') tokens.push('فصل');
+                else if (word === 'غائب' || word === 'غايب') tokens.push('غائب');
+                else if (word === 'صفر') tokens.push(0);
+            }
+            return tokens;
         }
 
         function tryHandleVoiceCommand(rawText, statusEl) {
@@ -1012,9 +1024,9 @@
                 }
 
                 const newStudentIdx = findMatchingStudentIndex(newTarget);
-                const statusToken = extractSpokenStatusToken(newTarget);
+                const statusTokens = extractSpokenStatusTokens(newTarget);
                 const numsInNew = extractGradeNumbersFromPhrase(newTarget);
-                const replacementVal = statusToken !== null ? statusToken : (numsInNew.length > 0 ? numsInNew[numsInNew.length - 1] : '');
+                const replacementVal = statusTokens.length > 0 ? statusTokens[statusTokens.length - 1] : (numsInNew.length > 0 ? numsInNew[numsInNew.length - 1] : '');
 
                 if (newStudentIdx !== -1) {
                     const newStudentName = (classStudentsMap[document.getElementById('classSectionSelect').value] || [])[newStudentIdx];
@@ -1022,10 +1034,7 @@
                     if (replacementVal !== '') {
                         setGradeAtRowIndex(newStudentIdx, replacementVal);
                         lastStudentIndexSpoken = newStudentIdx;
-                        if (statusEl) statusEl.innerText = `تم حذف "${oldTarget}" وتعيين "${newStudentName}" إلى ${replacementVal}.`;
-                    } else {
-                        lastStudentIndexSpoken = newStudentIdx;
-                        if (statusEl) statusEl.innerText = `تم حذف "${oldTarget}" وتحديد الطالب "${newStudentName}".`;
+                        if (statusEl) statusEl.innerText = `تم تعيين "${newStudentName}" إلى ${formatGradeForDisplay(replacementVal)}.`;
                     }
                     return true;
                 }
@@ -1034,19 +1043,19 @@
                     const targetRow = oldIdx !== -1 ? oldIdx : (lastStudentIndexSpoken >= 0 ? lastStudentIndexSpoken : 0);
                     setGradeAtRowIndex(targetRow, replacementVal);
                     lastStudentIndexSpoken = targetRow;
-                    if (statusEl) statusEl.innerText = `تم تعديل القيمة إلى ${replacementVal}.`;
+                    if (statusEl) statusEl.innerText = `تم تعديل القيمة إلى ${formatGradeForDisplay(replacementVal)}.`;
                     return true;
                 }
             }
 
             const editGradeOnly = norm.match(/^(?:اجعلها|اجعله|غيرها|غيره|عدلها|عدله)(?:\s+(?:الى|إلى|ب))?\s+(.+)$/);
             if (editGradeOnly) {
-                const statusToken = extractSpokenStatusToken(editGradeOnly[1]);
+                const statusTokens = extractSpokenStatusTokens(editGradeOnly[1]);
                 const nums = extractGradeNumbersFromPhrase(editGradeOnly[1]);
-                const valToSet = statusToken !== null ? statusToken : (nums.length > 0 ? nums[nums.length - 1] : null);
+                const valToSet = statusTokens.length > 0 ? statusTokens[statusTokens.length - 1] : (nums.length > 0 ? nums[nums.length - 1] : null);
                 if (valToSet !== null && lastStudentIndexSpoken >= 0) {
                     setGradeAtRowIndex(lastStudentIndexSpoken, valToSet);
-                    if (statusEl) statusEl.innerText = `تم تعديل السطر ${toArabicDigits(lastStudentIndexSpoken + 1)} إلى ${valToSet}.`;
+                    if (statusEl) statusEl.innerText = `تم تعديل السطر ${toArabicDigits(lastStudentIndexSpoken + 1)} إلى ${formatGradeForDisplay(valToSet)}.`;
                     return true;
                 }
             }
@@ -1082,15 +1091,11 @@
 
             const now = Date.now();
             const normKey = normalizeArabicText(normalized);
-            if (normKey === lastProcessedTranscript && (now - lastProcessedTimestamp) < 2000) {
+            if (normKey === lastProcessedTranscript && (now - lastProcessedTimestamp) < 900) {
                 return;
             }
             lastProcessedTranscript = normKey;
             lastProcessedTimestamp = now;
-
-            if (statusEl) {
-                statusEl.innerText = `سمعت: "${normalized}"`;
-            }
 
             if (tryHandleVoiceCommand(normalized, statusEl)) {
                 return;
@@ -1101,9 +1106,42 @@
                 return;
             }
 
-            const statusToken = extractSpokenStatusToken(normalized);
+            const statusTokens = extractSpokenStatusTokens(normalized);
             const numsFound = extractGradeNumbersFromPhrase(normalized);
-            const valFound = statusToken !== null ? statusToken : (numsFound.length > 0 ? numsFound[numsFound.length - 1] : null);
+
+            const combinedSequence = [];
+            const wordStream = normalizeArabicText(normalized).split(' ').filter(Boolean);
+            for (let i = 0; i < wordStream.length; i++) {
+                const w = wordStream[i];
+                if (w === 'نقل' || w === 'منقول') {
+                    combinedSequence.push('نقل');
+                } else if (w === 'فصل' || w === 'مفصول') {
+                    combinedSequence.push('فصل');
+                } else if (w === 'غائب' || w === 'غايب') {
+                    combinedSequence.push('غائب');
+                } else if (w === 'صفر') {
+                    combinedSequence.push(0);
+                } else {
+                    const p3 = i + 2 < wordStream.length ? `${wordStream[i]} ${wordStream[i+1]} ${wordStream[i+2]}` : '';
+                    const p2 = i + 1 < wordStream.length ? `${wordStream[i]} ${wordStream[i+1]}` : '';
+                    const v3 = p3 ? parseArabicNumberWords(p3) : null;
+                    const v2 = p2 ? parseArabicNumberWords(p2) : null;
+                    const v1 = parseArabicNumberWords(w);
+                    if (v3 !== null && v3 >= 0 && v3 <= 100) {
+                        combinedSequence.push(v3);
+                        i += 2;
+                    } else if (v2 !== null && v2 >= 0 && v2 <= 100) {
+                        combinedSequence.push(v2);
+                        i += 1;
+                    } else if (v1 !== null && v1 >= 0 && v1 <= 100) {
+                        combinedSequence.push(v1);
+                    }
+                }
+            }
+
+            const valFound = combinedSequence.length > 0
+                ? combinedSequence[combinedSequence.length - 1]
+                : (statusTokens.length > 0 ? statusTokens[statusTokens.length - 1] : (numsFound.length > 0 ? numsFound[numsFound.length - 1] : null));
 
             let namePart = normalized;
             numsFound.forEach(n => {
@@ -1117,43 +1155,32 @@
                 const currentClass = document.getElementById('classSectionSelect')?.value || 'الخامس الابتدائي - أ';
                 const studentName = (classStudentsMap[currentClass] || [])[matchedStudentIdx];
 
-                const prevEntry = spokenStudentEntries.get(studentName);
-                if (prevEntry && prevEntry.grade === valFound) {
-                    if (statusEl) {
-                        statusEl.innerText = `تم تجاهل التكرار: "${studentName}" بقيمة ${valFound} مسجلة مسبقاً.`;
-                    }
-                    return;
-                }
-
                 spokenStudentEntries.set(studentName, { rowIndex: matchedStudentIdx, grade: valFound });
                 setGradeAtRowIndex(matchedStudentIdx, valFound);
                 lastStudentIndexSpoken = matchedStudentIdx;
                 if (statusEl) {
-                    statusEl.innerText = `تم تسجيل "${studentName}" (تسلسل ${toArabicDigits(matchedStudentIdx + 1)}) بقيمة ${valFound}.`;
+                    statusEl.innerText = `تم إدراج "${formatGradeForDisplay(valFound)}" للطالب "${studentName}" (تسلسل ${toArabicDigits(matchedStudentIdx + 1)}).`;
                 }
                 return;
             }
 
-            if (statusToken !== null) {
-                appendGradeLineToBulk(statusToken);
-                if (statusEl) {
-                    statusEl.innerText = `تمت إضافة الحالة في سطر مستقل: ${statusToken}`;
-                }
-                return;
-            }
+            const itemsToAppend = combinedSequence.length > 0
+                ? combinedSequence
+                : (statusTokens.length > 0 ? statusTokens : numsFound);
 
-            if (numsFound.length > 0) {
-                numsFound.forEach(val => {
-                    appendGradeLineToBulk(val);
+            if (itemsToAppend.length > 0) {
+                itemsToAppend.forEach(item => {
+                    appendGradeLineToBulk(item);
                 });
                 if (statusEl) {
-                    statusEl.innerText = `تمت إضافة الدرجات في أسطر مستقلة: ${numsFound.join(' ، ')}`;
+                    const labels = itemsToAppend.map(x => formatGradeForDisplay(x));
+                    statusEl.innerText = `تم الإدراج في الدرجات: ${labels.join(' ، ')}`;
                 }
                 return;
             }
 
             if (statusEl) {
-                statusEl.innerText = `لم أميّز درجة أو حالة أو أمراً في: "${normalized}"`;
+                statusEl.innerText = `لم يُدرج نص كلامي؛ انطق الدرجة أو (غائب / صفر / نقل / فصل).`;
             }
         }
 
@@ -1199,7 +1226,7 @@
                 btnEl.innerText = "⏹️ إيقاف الاستماع";
             }
             if (statusEl) {
-                statusEl.innerText = "🎤 جاري الاستماع... انطق الدرجات أو 0 أو (غائب / نقل / فصل).";
+                statusEl.innerText = "🎤 جاري الاستماع... انطق الدرجة أو (غائب / صفر / نقل / فصل) ليُدرج مباشرة.";
             }
 
             bulkRecognition.onresult = function(event) {
@@ -1613,7 +1640,7 @@
             if (hint) {
                 hint.innerText = cellSelectionMode
                     ? "انقر أو اسحب فوق الخلايا أو الأسماء لتحديدها، ثم انسخها أو الصقها أو عيّن حالة أو احذف الدرجات."
-                    : "الخانة الفارغة لا تُحسب؛ أما الصفر (٠) اليدوي فيُكتب ويُجمع ويُقسم على عدد الدرجات المدخلة.";
+                    : "الخانة الفارغة لا تُحسب؛ أما الصفر (٠) أو (غائب) فيُجمع ويُقسم على عدد الدرجات المدخلة.";
             }
         }
 
@@ -2076,8 +2103,8 @@
 
         function computeStudentSubjectMetrics(g, { stripLegacyZero = false } = {}) {
             const arr = sanitizeGradesRow(g, stripLegacyZero);
-            const displayStatuses = arr.filter(v => isDisplayOnlyStatus(v));
-            const primaryStatus = displayStatuses.length > 0 ? displayStatuses[displayStatuses.length - 1] : '';
+            const blockingStatuses = arr.filter(v => v === 'نقل' || v === 'فصل');
+            const primaryStatus = blockingStatuses.length > 0 ? blockingStatuses[blockingStatuses.length - 1] : '';
 
             const m1Val = calcEnteredAverage([arr[0], arr[1], arr[2]]);
             const m2Val = calcEnteredAverage([arr[4], arr[5], arr[6]]);
