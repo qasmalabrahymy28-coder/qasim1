@@ -7,15 +7,16 @@
     <link rel="icon" href="data:,">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* توحيد قياس أعمدة الدرجات في الشاشة والطباعة */
+        /* توحيد قياس أعمدة الدرجات في الشاشة والطباعة مع إتاحة مساحة للأسماء الطويلة */
         #subjectTable {
             table-layout: fixed;
             width: 100%;
+            min-width: 1180px;
         }
         #subjectTable .col-check { width: 36px; }
-        #subjectTable .col-seq { width: 38px; }
-        #subjectTable .col-name { width: 215px; }
-        #subjectTable .col-grade { width: 58px; }
+        #subjectTable .col-seq { width: 42px; }
+        #subjectTable .col-name { width: 210px; }
+        #subjectTable .col-grade { width: 76px; }
         #subjectTable .col-del { width: 42px; }
 
         .grade-cell-editable {
@@ -34,12 +35,13 @@
             display: block;
             width: 100%;
             font-size: 9px;
-            line-height: 1.1;
-            padding: 1px 0;
+            line-height: 1.15;
+            padding: 2px 0;
             background-color: rgba(15, 23, 42, 0.06);
             color: #1e293b;
             border-bottom: 1px solid rgba(148, 163, 184, 0.5);
             cursor: pointer;
+            white-space: nowrap;
         }
         .col-select-btn:hover {
             background-color: #f59e0b;
@@ -68,7 +70,7 @@
                 margin: 4mm !important; 
             }
 
-            table { font-size: 11px !important; border-collapse: collapse !important; width: 100% !important; table-layout: fixed !important; }
+            table { font-size: 11px !important; border-collapse: collapse !important; width: 100% !important; min-width: 0 !important; table-layout: fixed !important; }
 
             /* توحيد قياس أعمدة الدرجات الـ 12 بالتساوي عند الطباعة */
             #subjectTable .col-seq { width: 4.5% !important; }
@@ -163,10 +165,12 @@
             resize: none;
             outline: none;
             overflow: hidden;
-            line-height: 1.3;
-            padding: 4px 2px;
+            line-height: 1.25;
+            padding: 3px 2px;
             margin: 0;
             transition: background-color 0.2s;
+            word-break: normal;
+            overflow-wrap: break-word;
         }
         .header-input:focus {
             background-color: white;
@@ -292,78 +296,78 @@
                                     <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll(this)" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
                                 </th>
                                 <th rowspan="2" class="p-0 border-r border-slate-400 hover:bg-slate-300 transition-colors align-middle">
-                                    <textarea id="head_col_no" oninput="updateHeader('col_no', this.value)" class="header-input h-10 text-[10px] md:text-xs">ت</textarea>
+                                    <textarea id="head_col_no" oninput="updateHeader('col_no', this.value)" class="header-input h-10 text-[11px] font-bold">ت</textarea>
                                     <span class="print-header-text">ت</span>
                                 </th>
                                 <th rowspan="2" class="p-0 border-r border-slate-400 student-name-cell hover:bg-slate-300 transition-colors align-middle text-right">
-                                    <textarea id="head_col_name" oninput="updateHeader('col_name', this.value)" class="header-input h-10 text-[10px] md:text-xs text-right pr-2">اسم الطالب</textarea>
+                                    <textarea id="head_col_name" oninput="updateHeader('col_name', this.value)" class="header-input h-10 text-[11px] font-bold text-right pr-2">اسم الطالب</textarea>
                                     <span class="print-header-text text-right pr-2">اسم الطالب</span>
                                 </th>
                                 <th colspan="4" class="p-0 border-r border-slate-400 bg-blue-100 hover:bg-blue-200 transition-colors">
-                                    <textarea id="head_top_1" oninput="updateHeader('top_1', this.value)" class="header-input h-10 text-[10px] md:text-xs">النصف الأول</textarea>
+                                    <textarea id="head_top_1" oninput="updateHeader('top_1', this.value)" class="header-input h-9 text-[11px] font-bold">النصف الأول</textarea>
                                     <span class="print-header-text">النصف الأول</span>
                                 </th>
                                 <th rowspan="2" class="p-0 border-r border-slate-400 bg-amber-100 hover:bg-amber-200 transition-colors align-middle">
-                                    <button type="button" onclick="selectGradeColumn(3)" title="تحديد عمود نصف السنة" class="col-select-btn no-print">تحديد العمود</button>
-                                    <textarea id="head_top_2" oninput="updateHeader('top_2', this.value)" class="header-input h-16 text-[10px] md:text-xs">نصف السنة</textarea>
+                                    <button type="button" onclick="selectGradeColumn(3)" title="تحديد عمود نصف السنة" class="col-select-btn no-print">تحديد</button>
+                                    <textarea id="head_top_2" oninput="updateHeader('top_2', this.value)" class="header-input h-16 text-[11px] font-bold">نصف السنة</textarea>
                                     <span class="print-header-text">نصف السنة</span>
                                 </th>
                                 <th colspan="4" class="p-0 border-r border-slate-400 bg-emerald-100 hover:bg-emerald-200 transition-colors">
-                                    <textarea id="head_top_3" oninput="updateHeader('top_3', this.value)" class="header-input h-10 text-[10px] md:text-xs">النصف الثاني</textarea>
+                                    <textarea id="head_top_3" oninput="updateHeader('top_3', this.value)" class="header-input h-9 text-[11px] font-bold">النصف الثاني</textarea>
                                     <span class="print-header-text">النصف الثاني</span>
                                 </th>
                                 <th rowspan="2" class="p-0 border-r border-slate-400 bg-purple-100 hover:bg-purple-200 transition-colors align-middle">
-                                    <textarea id="head_top_4" oninput="updateHeader('top_4', this.value)" class="header-input h-20 text-[10px] md:text-xs">المعدل السنوي</textarea>
+                                    <textarea id="head_top_4" oninput="updateHeader('top_4', this.value)" class="header-input h-20 text-[11px] font-bold">المعدل السنوي</textarea>
                                     <span class="print-header-text">المعدل السنوي</span>
                                 </th>
                                 <th rowspan="2" class="p-0 border-r border-slate-400 bg-rose-100 hover:bg-rose-200 transition-colors align-middle">
-                                    <button type="button" onclick="selectGradeColumn(7)" title="تحديد عمود الامتحان النهائي" class="col-select-btn no-print">تحديد العمود</button>
-                                    <textarea id="head_top_5" oninput="updateHeader('top_5', this.value)" class="header-input h-16 text-[10px] md:text-xs">الامتحان النهائي</textarea>
+                                    <button type="button" onclick="selectGradeColumn(7)" title="تحديد عمود الامتحان النهائي" class="col-select-btn no-print">تحديد</button>
+                                    <textarea id="head_top_5" oninput="updateHeader('top_5', this.value)" class="header-input h-16 text-[11px] font-bold">الامتحان النهائي</textarea>
                                     <span class="print-header-text">الامتحان النهائي</span>
                                 </th>
                                 <th rowspan="2" class="p-0 border-r border-slate-400 bg-indigo-100 hover:bg-indigo-200 transition-colors align-middle">
-                                    <textarea id="head_top_6" oninput="updateHeader('top_6', this.value)" class="header-input h-20 text-indigo-950 text-[10px] md:text-xs">الدرجة النهائية</textarea>
+                                    <textarea id="head_top_6" oninput="updateHeader('top_6', this.value)" class="header-input h-20 text-indigo-950 text-[11px] font-bold">الدرجة النهائية</textarea>
                                     <span class="print-header-text">الدرجة النهائية</span>
                                 </th>
                                 <th rowspan="2" class="p-2 no-print">حذف</th>
                             </tr>
                             <tr class="bg-slate-100 text-slate-800 border-b border-slate-400 align-middle">
                                 <th class="p-0 border-r border-slate-400 bg-blue-50 hover:bg-blue-100 transition-colors">
-                                    <button type="button" onclick="selectGradeColumn(0)" title="تحديد عمود ت ١" class="col-select-btn no-print">تحديد</button>
-                                    <textarea id="head_bot_1" oninput="updateHeader('bot_1', this.value)" class="header-input h-8 text-[10px] md:text-xs">ت ١</textarea>
+                                    <button type="button" onclick="selectGradeColumn(0)" title="تحديد العمود" class="col-select-btn no-print">تحديد</button>
+                                    <textarea id="head_bot_1" oninput="updateHeader('bot_1', this.value)" class="header-input h-11 text-[11px] font-bold">ت ١</textarea>
                                     <span class="print-header-text">ت ١</span>
                                 </th>
                                 <th class="p-0 border-r border-slate-400 bg-blue-50 hover:bg-blue-100 transition-colors">
-                                    <button type="button" onclick="selectGradeColumn(1)" title="تحديد عمود ت ٢" class="col-select-btn no-print">تحديد</button>
-                                    <textarea id="head_bot_2" oninput="updateHeader('bot_2', this.value)" class="header-input h-8 text-[10px] md:text-xs">ت ٢</textarea>
+                                    <button type="button" onclick="selectGradeColumn(1)" title="تحديد العمود" class="col-select-btn no-print">تحديد</button>
+                                    <textarea id="head_bot_2" oninput="updateHeader('bot_2', this.value)" class="header-input h-11 text-[11px] font-bold">ت ٢</textarea>
                                     <span class="print-header-text">ت ٢</span>
                                 </th>
                                 <th class="p-0 border-r border-slate-400 bg-blue-50 hover:bg-blue-100 transition-colors">
-                                    <button type="button" onclick="selectGradeColumn(2)" title="تحديد عمود ك ١" class="col-select-btn no-print">تحديد</button>
-                                    <textarea id="head_bot_3" oninput="updateHeader('bot_3', this.value)" class="header-input h-8 text-[10px] md:text-xs">ك ١</textarea>
+                                    <button type="button" onclick="selectGradeColumn(2)" title="تحديد العمود" class="col-select-btn no-print">تحديد</button>
+                                    <textarea id="head_bot_3" oninput="updateHeader('bot_3', this.value)" class="header-input h-11 text-[11px] font-bold">ك ١</textarea>
                                     <span class="print-header-text">ك ١</span>
                                 </th>
                                 <th class="p-0 border-r border-slate-400 bg-blue-200 hover:bg-blue-300 transition-colors">
-                                    <textarea id="head_bot_4" oninput="updateHeader('bot_4', this.value)" class="header-input h-10 text-[10px] md:text-xs">المعدل</textarea>
+                                    <textarea id="head_bot_4" oninput="updateHeader('bot_4', this.value)" class="header-input h-12 text-[11px] font-bold">المعدل</textarea>
                                     <span class="print-header-text">المعدل</span>
                                 </th>
                                 <th class="p-0 border-r border-slate-400 bg-emerald-50 hover:bg-emerald-100 transition-colors">
-                                    <button type="button" onclick="selectGradeColumn(4)" title="تحديد عمود آذار" class="col-select-btn no-print">تحديد</button>
-                                    <textarea id="head_bot_5" oninput="updateHeader('bot_5', this.value)" class="header-input h-8 text-[10px] md:text-xs">آذار</textarea>
+                                    <button type="button" onclick="selectGradeColumn(4)" title="تحديد العمود" class="col-select-btn no-print">تحديد</button>
+                                    <textarea id="head_bot_5" oninput="updateHeader('bot_5', this.value)" class="header-input h-11 text-[11px] font-bold">آذار</textarea>
                                     <span class="print-header-text">آذار</span>
                                 </th>
                                 <th class="p-0 border-r border-slate-400 bg-emerald-50 hover:bg-emerald-100 transition-colors">
-                                    <button type="button" onclick="selectGradeColumn(5)" title="تحديد عمود نيسان" class="col-select-btn no-print">تحديد</button>
-                                    <textarea id="head_bot_6" oninput="updateHeader('bot_6', this.value)" class="header-input h-8 text-[10px] md:text-xs">نيسان</textarea>
+                                    <button type="button" onclick="selectGradeColumn(5)" title="تحديد العمود" class="col-select-btn no-print">تحديد</button>
+                                    <textarea id="head_bot_6" oninput="updateHeader('bot_6', this.value)" class="header-input h-11 text-[11px] font-bold">نيسان</textarea>
                                     <span class="print-header-text">نيسان</span>
                                 </th>
                                 <th class="p-0 border-r border-slate-400 bg-emerald-50 hover:bg-emerald-100 transition-colors">
-                                    <button type="button" onclick="selectGradeColumn(6)" title="تحديد عمود أيار" class="col-select-btn no-print">تحديد</button>
-                                    <textarea id="head_bot_7" oninput="updateHeader('bot_7', this.value)" class="header-input h-8 text-[10px] md:text-xs">أيار</textarea>
+                                    <button type="button" onclick="selectGradeColumn(6)" title="تحديد العمود" class="col-select-btn no-print">تحديد</button>
+                                    <textarea id="head_bot_7" oninput="updateHeader('bot_7', this.value)" class="header-input h-11 text-[11px] font-bold">أيار</textarea>
                                     <span class="print-header-text">أيار</span>
                                 </th>
                                 <th class="p-0 border-r border-slate-400 bg-emerald-200 hover:bg-emerald-300 transition-colors">
-                                    <textarea id="head_bot_8" oninput="updateHeader('bot_8', this.value)" class="header-input h-10 text-[10px] md:text-xs">المعدل</textarea>
+                                    <textarea id="head_bot_8" oninput="updateHeader('bot_8', this.value)" class="header-input h-12 text-[11px] font-bold">المعدل</textarea>
                                     <span class="print-header-text">المعدل</span>
                                 </th>
                             </tr>
@@ -631,6 +635,39 @@
         let isDraggingSelection = false;
         let dragSelectionValue = true;
 
+        function getCurrentHeaderLabel(key, fallback) {
+            const val = (customHeaders[key] || '').trim();
+            return val || fallback;
+        }
+
+        function syncBulkGradesOptions() {
+            const selectEl = document.getElementById('bulkTargetCol');
+            if (!selectEl) return;
+            const prevVal = selectEl.value || '0';
+
+            const term1Title = getCurrentHeaderLabel('top_1', 'النصف الأول');
+            const midtermTitle = getCurrentHeaderLabel('top_2', 'نصف السنة');
+            const term2Title = getCurrentHeaderLabel('top_3', 'النصف الثاني');
+            const finalExamTitle = getCurrentHeaderLabel('top_5', 'الامتحان النهائي');
+
+            const optionsSpec = [
+                { value: '0', label: `${getCurrentHeaderLabel('bot_1', 'ت ١')} (${term1Title})` },
+                { value: '1', label: `${getCurrentHeaderLabel('bot_2', 'ت ٢')} (${term1Title})` },
+                { value: '2', label: `${getCurrentHeaderLabel('bot_3', 'ك ١')} (${term1Title})` },
+                { value: '3', label: midtermTitle },
+                { value: '4', label: `${getCurrentHeaderLabel('bot_5', 'آذار')} (${term2Title})` },
+                { value: '5', label: `${getCurrentHeaderLabel('bot_6', 'نيسان')} (${term2Title})` },
+                { value: '6', label: `${getCurrentHeaderLabel('bot_7', 'أيار')} (${term2Title})` },
+                { value: '7', label: finalExamTitle }
+            ];
+
+            selectEl.innerHTML = optionsSpec
+                .map(opt => `<option value="${opt.value}">${opt.label}</option>`)
+                .join('');
+
+            selectEl.value = prevVal;
+        }
+
         function cellKey(studentIndex, gradeIndex) {
             return `${studentIndex}:${gradeIndex}`;
         }
@@ -844,6 +881,7 @@
         }
 
         window.openBulkGradesModal = function() {
+            syncBulkGradesOptions();
             document.getElementById('bulkGradesTextarea').value = '';
             document.getElementById('bulkGradesModal').classList.remove('hidden');
             document.getElementById('bulkGradesTextarea').focus();
@@ -1048,6 +1086,7 @@
                     if (span) span.innerText = customHeaders[key];
                 }
             }
+            syncBulkGradesOptions();
             const dirEl = document.getElementById('directorateInput');
             const schEl = document.getElementById('schoolNameInput');
             const prinEl = document.getElementById('principalNameEntry');
@@ -1131,6 +1170,7 @@
                 const span = ta.parentElement.querySelector('.print-header-text');
                 if(span) span.innerText = value;
             });
+            syncBulkGradesOptions();
             persistLocally();
         }
 
