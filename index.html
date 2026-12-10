@@ -272,17 +272,14 @@
                         </button>
                     </div>
                     <span id="cellSelectionHint" class="text-xs font-bold text-amber-900">
-                        الخانة الفارغة تبقى فارغة دون صفر تلقائي؛ اكتب الصفر أو اختر حالة عند الحاجة.
+                        الخانة الفارغة تبقى فارغة دون إضافة أصفار؛ ويمكن تعيين حالة (غائب / نقل / فصل) للمحدد عند الحاجة.
                     </span>
                 </div>
 
-                <!-- شريط تعيين الحالات الخاصة والصفر للخلايا المحددة -->
+                <!-- شريط تعيين الحالات الخاصة للخلايا المحددة -->
                 <div class="flex flex-wrap gap-2 items-center justify-between pt-2 border-t border-amber-200/80">
                     <div class="flex flex-wrap gap-2 items-center">
                         <span class="text-xs font-black text-slate-900">تعيين للمحدد:</span>
-                        <button type="button" onclick="setStatusForSelectedCells('٠')" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-1 rounded-xl text-xs font-bold shadow transition">
-                            صفر (٠)
-                        </button>
                         <button type="button" onclick="setStatusForSelectedCells('غائب')" class="bg-orange-600 hover:bg-orange-700 text-white px-3 py-1 rounded-xl text-xs font-bold shadow transition">
                             غائب (كالصفر)
                         </button>
@@ -585,7 +582,7 @@
 
                 <div class="bg-cyan-50 border border-cyan-200 rounded-xl p-3 space-y-2">
                     <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <span class="text-xs font-bold text-cyan-950">إملاء الدرجات بالصوت (يدعم الأرقام، الصفر، غائب، نقل، فصل):</span>
+                        <span class="text-xs font-bold text-cyan-950">إملاء الدرجات بالصوت (أرقام أو: غائب، نقل، فصل):</span>
                         <div class="flex gap-2">
                             <button type="button" id="bulkVoiceBtn" onclick="toggleBulkVoiceDictation()" class="bg-cyan-600 hover:bg-cyan-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow transition">
                                 🎙️ بدء الإملاء الصوتي
@@ -596,14 +593,14 @@
                         </div>
                     </div>
                     <p id="bulkVoiceStatus" class="text-[11px] text-cyan-800 font-semibold">
-                        انطق الدرجات أو الحالات (مثال: 68 ثم 0 أو غائب أو نقل أو فصل) أو قل: "احذف طيبة مشتاق، اجعلها 45".
+                        انطق الدرجات أو الحالات (مثال: 68 أو غائب أو نقل أو فصل) أو قل: "احذف طيبة مشتاق، اجعلها 45".
                     </p>
                 </div>
 
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">الدرجات أو الحالات (قيمة واحدة في كل سطر حسب تسلسل الطلاب):</label>
-                    <textarea id="bulkGradesTextarea" rows="8" placeholder="68&#10;0&#10;غائب&#10;نقل&#10;فصل" class="w-full border rounded-xl p-3 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-teal-500 font-bold text-center"></textarea>
-                    <p class="text-[11px] text-slate-500 mt-1">يمكن كتابة رقم أو (0 / ٠) أو (نقل / فصل / غائب) في كل سطر؛ وتبقى الأسطر الفارغة فارغة.</p>
+                    <textarea id="bulkGradesTextarea" rows="8" placeholder="68&#10;غائب&#10;نقل&#10;فصل" class="w-full border rounded-xl p-3 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-teal-500 font-bold text-center"></textarea>
+                    <p class="text-[11px] text-slate-500 mt-1">يمكن كتابة رقم أو (نقل / فصل / غائب) في كل سطر؛ وتبقى الأسطر الفارغة فارغة.</p>
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-3 border-t">
@@ -750,7 +747,7 @@
         let isDraggingNameSelection = false;
         let dragNameSelectionValue = true;
 
-        /* لا يحوّل الفراغ إلى صفر تلقائياً؛ فقط عند الإدخال الصريح لصفر أو غائب */
+        /* يعالج الدرجات المدخلة فقط؛ الغائب يُعدّ صفراً (0) رقمياً، والنقل والفصل يبقيان كحالة ظاهرة */
         function parseGradeToken(rawInput) {
             if (rawInput === null || rawInput === undefined) return '';
             const trimmed = normalizeWesternDigits(String(rawInput)).trim();
@@ -759,13 +756,11 @@
             const lower = trimmed.toLowerCase();
             if (lower === 'نقل' || lower === 'منقول') return 'نقل';
             if (lower === 'فصل' || lower === 'مفصول') return 'فصل';
-            if (lower === 'غائب' || lower === 'غايب' || lower === 'غ' || lower === 'صفر' || lower === '0') {
-                return 0;
-            }
+            if (lower === 'غائب' || lower === 'غايب' || lower === 'غ') return 0;
 
             const num = parseFloat(trimmed);
             if (!isNaN(num)) {
-                return num === 0 ? 0 : num;
+                return num;
             }
             return trimmed;
         }
@@ -774,23 +769,17 @@
             return typeof val === 'string' && DISPLAY_ONLY_STATUSES.has(val);
         }
 
-        function isExplicitZero(val) {
-            return val === 0 || val === '0' || val === '٠';
-        }
-
         function isEmptyGrade(val) {
             return val === null || val === undefined || String(val).trim() === '';
         }
 
-        function isNumericOrZeroGrade(val) {
+        function isNumericGrade(val) {
             if (isEmptyGrade(val) || isDisplayOnlyStatus(val)) return false;
-            if (isExplicitZero(val)) return true;
             const num = typeof val === 'number' ? val : parseFloat(normalizeWesternDigits(String(val)));
             return !isNaN(num) && num >= 0;
         }
 
         function toNumericGradeValue(val) {
-            if (isExplicitZero(val)) return 0;
             if (typeof val === 'number' && !isNaN(val)) return val;
             const num = parseFloat(normalizeWesternDigits(String(val)));
             return !isNaN(num) ? num : null;
@@ -799,7 +788,6 @@
         function formatGradeForDisplay(val) {
             if (isEmptyGrade(val)) return '';
             if (isDisplayOnlyStatus(val)) return val;
-            if (isExplicitZero(val)) return '٠';
             const num = parseFloat(val);
             if (!isNaN(num)) return toArabicDigits(num);
             return String(val);
@@ -808,7 +796,6 @@
         function getGradeStatusBadgeClass(val) {
             if (val === 'نقل') return 'bg-purple-100 text-purple-900 border-purple-400 text-xs';
             if (val === 'فصل') return 'bg-red-100 text-red-900 border-red-400 text-xs';
-            if (isExplicitZero(val)) return 'bg-slate-200 text-slate-950 border-slate-500 text-base';
             return '';
         }
 
@@ -921,7 +908,7 @@
             if (/^\d+(\.\d+)?$/.test(s)) return parseFloat(s);
 
             const ones = {
-                'صفر': 0, 'واحد': 1, 'واحدة': 1, 'اثنان': 2, 'اثنين': 2, 'ثنين': 2, 'ثنتان': 2, 'ثنتين': 2,
+                'واحد': 1, 'واحدة': 1, 'اثنان': 2, 'اثنين': 2, 'ثنين': 2, 'ثنتان': 2, 'ثنتين': 2,
                 'ثلاثة': 3, 'ثلاث': 3, 'اربعة': 4, 'أربعة': 4, 'اربع': 4, 'أربع': 4,
                 'خمسة': 5, 'خمس': 5, 'ستة': 6, 'ست': 6, 'سبعة': 7, 'سبع': 7,
                 'ثمانية': 8, 'ثماني': 8, 'ثمان': 8, 'ثمن': 8, 'تسعة': 9, 'تسع': 9,
@@ -967,7 +954,7 @@
             let m;
             while ((m = numRegex.exec(clean)) !== null) {
                 const val = parseFloat(m[0]);
-                if (!isNaN(val) && val >= 0 && val <= 100) {
+                if (!isNaN(val) && val > 0 && val <= 100) {
                     results.push(val);
                 }
             }
@@ -981,13 +968,13 @@
                 const v2 = pair2 ? parseArabicNumberWords(pair2) : null;
                 const v1 = parseArabicNumberWords(words[i]);
 
-                if (v3 !== null && v3 >= 0 && v3 <= 100) {
+                if (v3 !== null && v3 > 0 && v3 <= 100) {
                     results.push(v3);
                     i += 2;
-                } else if (v2 !== null && v2 >= 0 && v2 <= 100) {
+                } else if (v2 !== null && v2 > 0 && v2 <= 100) {
                     results.push(v2);
                     i += 1;
-                } else if (v1 !== null && v1 >= 0 && v1 <= 100) {
+                } else if (v1 !== null && v1 > 0 && v1 <= 100) {
                     results.push(v1);
                 }
             }
@@ -998,7 +985,7 @@
             const norm = normalizeArabicText(phrase);
             if (/\b(?:نقل|منقول)\b/.test(norm)) return 'نقل';
             if (/\b(?:فصل|مفصول)\b/.test(norm)) return 'فصل';
-            if (/\b(?:غائب|غايب|صفر)\b/.test(norm)) return 0;
+            if (/\b(?:غائب|غايب)\b/.test(norm)) return 'غائب';
             return null;
         }
 
@@ -1115,7 +1102,7 @@
             numsFound.forEach(n => {
                 namePart = namePart.replace(new RegExp(`\\b${n}\\b`, 'g'), ' ');
             });
-            namePart = namePart.replace(/\b(?:غائب|غايب|نقل|منقول|فصل|مفصول|صفر)\b/g, ' ');
+            namePart = namePart.replace(/\b(?:غائب|غايب|نقل|منقول|فصل|مفصول)\b/g, ' ');
             namePart = namePart.replace(/[،,.\-]+/g, ' ').replace(/\s+/g, ' ').trim();
 
             const matchedStudentIdx = findMatchingStudentIndex(namePart);
@@ -1143,7 +1130,7 @@
             if (statusToken !== null) {
                 appendGradeLineToBulk(statusToken);
                 if (statusEl) {
-                    statusEl.innerText = `تمت إضافة القيمة في سطر مستقل: ${statusToken}`;
+                    statusEl.innerText = `تمت إضافة الحالة في سطر مستقل: ${statusToken}`;
                 }
                 return;
             }
@@ -1205,7 +1192,7 @@
                 btnEl.innerText = "⏹️ إيقاف الاستماع";
             }
             if (statusEl) {
-                statusEl.innerText = "🎤 جاري الاستماع... انطق الدرجات أو الصفر أو (غائب / نقل / فصل).";
+                statusEl.innerText = "🎤 جاري الاستماع... انطق الدرجات أو (غائب / نقل / فصل).";
             }
 
             bulkRecognition.onresult = function(event) {
@@ -1619,7 +1606,7 @@
             if (hint) {
                 hint.innerText = cellSelectionMode
                     ? "انقر أو اسحب فوق الخلايا أو الأسماء لتحديدها، ثم انسخها أو الصقها أو عيّن حالة أو احذف الدرجات."
-                    : "الخانة الفارغة تبقى فارغة دون صفر تلقائي؛ اكتب الصفر أو اختر حالة عند الحاجة.";
+                    : "الخانة الفارغة تبقى فارغة دون إضافة أصفار؛ ويمكن تعيين حالة (غائب / نقل / فصل) للمحدد عند الحاجة.";
             }
         }
 
@@ -1873,7 +1860,6 @@
                     const val = g[cIdx];
                     if (isEmptyGrade(val)) return '';
                     if (isDisplayOnlyStatus(val)) return val;
-                    if (isExplicitZero(val)) return '0';
                     const num = parseFloat(val);
                     return !isNaN(num) ? String(num) : String(val);
                 }).join('\t');
@@ -2021,7 +2007,6 @@
             }
         });
 
-        /* يرجع نصاً فارغاً '' إذا كانت القيمة فارغة أو غير صالحة ولا يولّد '٠' تلقائياً */
         function toArabicDigits(num) {
             if (num === undefined || num === null || num === '') return '';
             const s = String(num).trim();
@@ -2075,7 +2060,7 @@
         function calcEnteredAverage(values) {
             const numericItems = values
                 .map(v => parseGradeToken(v))
-                .filter(v => isNumericOrZeroGrade(v))
+                .filter(v => isNumericGrade(v))
                 .map(v => toNumericGradeValue(v));
             if (numericItems.length === 0) return null;
             const sum = numericItems.reduce((acc, cur) => acc + cur, 0);
@@ -2089,9 +2074,9 @@
 
             const m1Val = calcEnteredAverage([arr[0], arr[1], arr[2]]);
             const m2Val = calcEnteredAverage([arr[4], arr[5], arr[6]]);
-            const hasMidterm = isNumericOrZeroGrade(arr[3]);
+            const hasMidterm = isNumericGrade(arr[3]);
             const midtermNum = hasMidterm ? toNumericGradeValue(arr[3]) : null;
-            const hasFinalExam = isNumericOrZeroGrade(arr[7]);
+            const hasFinalExam = isNumericGrade(arr[7]);
             const finalExamNum = hasFinalExam ? toNumericGradeValue(arr[7]) : null;
 
             const canShowAnnual = !primaryStatus && m1Val !== null && hasMidterm && m2Val !== null;
@@ -2232,7 +2217,7 @@
         subjects.forEach(sub => { schoolDb.grades[sub] = {}; });
 
         function getStorageKey(academicYear) {
-            return "qasim43_local_db_" + normalizeWesternDigits(academicYear).replace(/\s+/g, '');
+            return "qasim44_local_db_" + normalizeWesternDigits(academicYear).replace(/\s+/g, '');
         }
 
         function persistLocally(academicYear = null) {
@@ -2245,7 +2230,7 @@
                     grades: schoolDb.grades, savedYearsList, updatedAt: Date.now()
                 };
                 localStorage.setItem(getStorageKey(yr), JSON.stringify(payload));
-                localStorage.setItem("qasim43_years_registry", JSON.stringify(savedYearsList));
+                localStorage.setItem("qasim44_years_registry", JSON.stringify(savedYearsList));
             } catch (err) {
                 console.error("تعذر الحفظ في التخزين المحلي:", err);
             }
@@ -2253,7 +2238,7 @@
 
         function loadYearsRegistry() {
             try {
-                const rawYears = localStorage.getItem("qasim43_years_registry");
+                const rawYears = localStorage.getItem("qasim44_years_registry");
                 if (rawYears) {
                     const parsed = JSON.parse(rawYears);
                     if (Array.isArray(parsed)) {
