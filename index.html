@@ -189,6 +189,7 @@
                 </div>
                 <div class="flex gap-2 flex-wrap items-center">
                     <button onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition flex items-center gap-1">🖨️ طباعة السجل</button>
+                    <button onclick="openBulkGradesModal()" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition flex items-center gap-1">📋 لصق درجات دفعة واحدة</button>
                     <button onclick="openImportModal()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition flex items-center gap-1">📥 استيراد وإضافة بيانات</button>
                     <button onclick="addNewStudent()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition">➕ إضافة طالب</button>
                     <button onclick="deleteSelectedStudents()" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition flex items-center gap-1">🗑️ حذف المحدد</button>
@@ -400,6 +401,40 @@
         </section>
     </div>
 
+    <!-- نافذة لصق درجات دفعة واحدة -->
+    <div id="bulkGradesModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="font-bold text-lg text-teal-900">لصق درجات جميع الطلاب دفعة واحدة</h3>
+                <button onclick="closeBulkGradesModal()" class="text-slate-400 hover:text-slate-600 font-bold text-lg">✕</button>
+            </div>
+            <div class="space-y-3 text-sm">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">اختر عمود الدرجة المستهدف:</label>
+                    <select id="bulkTargetCol" class="w-full border rounded-xl px-3 py-2 bg-slate-50 font-bold text-teal-900 outline-none focus:ring-2 focus:ring-teal-500">
+                        <option value="0">ت ١ (النصف الأول)</option>
+                        <option value="1">ت ٢ (النصف الأول)</option>
+                        <option value="2">ك ١ (النصف الأول)</option>
+                        <option value="3">نصف السنة</option>
+                        <option value="4">آذار (النصف الثاني)</option>
+                        <option value="5">نيسان (النصف الثاني)</option>
+                        <option value="6">أيار (النصف الثاني)</option>
+                        <option value="7">الامتحان النهائي</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">الصق الدرجات (درجة واحدة في كل سطر حسب تسلسل الطلاب):</label>
+                    <textarea id="bulkGradesTextarea" rows="8" placeholder="85&#10;90&#10;78&#10;..." class="w-full border rounded-xl p-3 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-teal-500 font-bold text-center"></textarea>
+                    <p class="text-[11px] text-slate-500 mt-1">يدعم الأرقام العربية والإنجليزية والنسخ المباشر من عمود في Excel. اترك السطر فارغاً لتجاوز الطالب أو تصفير درجته.</p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-3 border-t">
+                <button onclick="closeBulkGradesModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 rounded-xl font-medium text-sm transition">إلغاء</button>
+                <button onclick="applyBulkGrades()" class="bg-teal-600 hover:bg-teal-700 text-white px-5 py-2 rounded-xl font-medium text-sm transition">تطبيق الدرجات</button>
+            </div>
+        </div>
+    </div>
+
     <!-- نافذة إضافة سنة دراسية -->
     <div id="customYearModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
@@ -564,6 +599,54 @@
                 statusEl.innerText = "محفوظ محلياً (تعذر الاتصال بالسحابة) ⚠️";
                 statusEl.className = "text-xs bg-amber-600 text-white px-3 py-1 rounded-full font-semibold";
             }
+        }
+
+        window.openBulkGradesModal = function() {
+            document.getElementById('bulkGradesTextarea').value = '';
+            document.getElementById('bulkGradesModal').classList.remove('hidden');
+            document.getElementById('bulkGradesTextarea').focus();
+        }
+
+        window.closeBulkGradesModal = function() {
+            document.getElementById('bulkGradesModal').classList.add('hidden');
+        }
+
+        window.applyBulkGrades = function() {
+            const currentSub = document.getElementById('subjectSelect').value;
+            const currentClass = document.getElementById('classSectionSelect').value;
+            const colIndex = parseInt(document.getElementById('bulkTargetCol').value, 10);
+            const rawText = document.getElementById('bulkGradesTextarea').value || '';
+
+            const studentsInClass = classStudentsMap[currentClass] || [];
+            if (studentsInClass.length === 0) {
+                alert("لا توجد أسماء طلاب في هذا الصف.");
+                return;
+            }
+
+            const lines = rawText.split(/\r?\n/);
+            let updatedCount = 0;
+
+            if (!schoolDb.grades[currentSub]) schoolDb.grades[currentSub] = {};
+
+            for (let i = 0; i < Math.min(lines.length, studentsInClass.length); i++) {
+                const student = studentsInClass[i];
+                const cleanLine = normalizeWesternDigits(lines[i]).trim();
+                if (cleanLine === '') continue;
+
+                const parsed = parseFloat(cleanLine);
+                if (!isNaN(parsed)) {
+                    if (!schoolDb.grades[currentSub][student]) {
+                        schoolDb.grades[currentSub][student] = [0,0,0,0,0,0,0,0];
+                    }
+                    schoolDb.grades[currentSub][student][colIndex] = parsed;
+                    updatedCount++;
+                }
+            }
+
+            persistLocally();
+            closeBulkGradesModal();
+            renderTable();
+            alert(`تم لصق وتحديث درجات ${updatedCount} طالب بنجاح.`);
         }
 
         window.openCustomYearModal = function() {
@@ -796,7 +879,6 @@
                 updateReportStudentsList();
             }
         }
-
         function schoolRound(val) { return Math.round(val); }
 
         window.updateHeader = function(key, value) {
@@ -900,7 +982,7 @@
                         mergeClassStudents(currentClass, data.students);
                     }
                     if (data.grades) {
-                        mergeSubjectGrades(currentSub, data.grades, currentClass);
+                        mergeSubjectGrades(sub = currentSub, data.grades, currentClass);
                     }
                     if (data.schoolInfo) {
                         if (data.schoolInfo.principal) globalPrincipalName = data.schoolInfo.principal;
@@ -1436,6 +1518,7 @@
                 cardDiv.className = "bg-white rounded-xl p-2 md:p-3 shadow-sm print-card border-2 border-slate-800 space-y-0.5";
                 
                 let totalSum = 0;
+                let gradedSubjectsCount = 0;
                 let hasIncompleteData = false;
 
                 let studentSubjectsEvaluation = subjects.map(sub => {
@@ -1521,6 +1604,7 @@
 
                     if (item.hasGrade) {
                         totalSum += item.finalGrade;
+                        gradedSubjectsCount++;
                     }
 
                     tableRowsHtml += `
@@ -1543,7 +1627,9 @@
                     `;
                 });
 
-                const finalSumDisplay = isAllPassed && totalSum > 0 ? toArabicDigits(totalSum) : '';
+                const finalAverageDisplay = isAllPassed && gradedSubjectsCount > 0
+                    ? toArabicDigits(schoolRound(totalSum / gradedSubjectsCount))
+                    : '';
 
                 cardDiv.innerHTML = `
                     <div class="text-center border-b border-slate-800 pb-0.5 flex flex-col items-center justify-center relative">
@@ -1590,9 +1676,9 @@
 
                     <div class="flex justify-between items-center px-1 my-0">
                         <div class="flex gap-2">
-                            ${finalSumDisplay !== '' ? `
+                            ${finalAverageDisplay !== '' ? `
                             <div class="bg-amber-100 border border-amber-400 px-2.5 py-0.5 rounded text-[12px] font-normal text-amber-950 shadow-sm">
-                                المجموع: ${finalSumDisplay}
+                                المعدل: ${finalAverageDisplay}
                             </div>` : ''}
                         </div>
                     </div>
