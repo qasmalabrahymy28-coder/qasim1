@@ -424,8 +424,8 @@
                 </div>
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">الصق الدرجات (درجة واحدة في كل سطر حسب تسلسل الطلاب):</label>
-                    <textarea id="bulkGradesTextarea" rows="8" placeholder="85&#10;90&#10;78&#10;..." class="w-full border rounded-xl p-3 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-teal-500 font-bold text-center"></textarea>
-                    <p class="text-[11px] text-slate-500 mt-1">يدعم الأرقام العربية والإنجليزية والنسخ المباشر من عمود في Excel. اترك السطر فارغاً لتجاوز الطالب أو تصفير درجته.</p>
+                    <textarea id="bulkGradesTextarea" rows="8" placeholder="70&#10;80&#10;90&#10;..." class="w-full border rounded-xl p-3 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-teal-500 font-bold text-center"></textarea>
+                    <p class="text-[11px] text-slate-500 mt-1">يدعم الأرقام العربية والإنجليزية والنسخ المباشر من عمود في Excel. اترك السطر فارغاً لتجاوز الطالب.</p>
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-3 border-t">
@@ -599,6 +599,54 @@
                 statusEl.innerText = "محفوظ محلياً (تعذر الاتصال بالسحابة) ⚠️";
                 statusEl.className = "text-xs bg-amber-600 text-white px-3 py-1 rounded-full font-semibold";
             }
+        }
+
+        /* حساب المتوسط الفعلي لعدد الدرجات المُدخلة فقط */
+        function calcDynamicAverage(values) {
+            const validNums = values
+                .map(v => parseFloat(v))
+                .filter(v => !isNaN(v) && v > 0);
+            if (validNums.length === 0) return 0;
+            const sum = validNums.reduce((acc, cur) => acc + cur, 0);
+            return schoolRound(sum / validNums.length);
+        }
+
+        function computeStudentSubjectMetrics(g) {
+            const arr = Array.isArray(g) ? g : [0, 0, 0, 0, 0, 0, 0, 0];
+            const m1 = calcDynamicAverage([arr[0], arr[1], arr[2]]);
+            const m2 = calcDynamicAverage([arr[4], arr[5], arr[6]]);
+            const hasTerm1 = (Number(arr[0]) > 0 || Number(arr[1]) > 0 || Number(arr[2]) > 0);
+            const hasTerm2 = (Number(arr[4]) > 0 || Number(arr[5]) > 0 || Number(arr[6]) > 0);
+            const hasMidterm = Number(arr[3]) > 0;
+            const hasFinalExam = Number(arr[7]) > 0;
+
+            const annualInputs = [];
+            if (hasTerm1 && m1 > 0) annualInputs.push(m1);
+            if (hasTerm2 && m2 > 0) annualInputs.push(m2);
+            if (hasMidterm) annualInputs.push(Number(arr[3]));
+
+            const annual = annualInputs.length > 0 ? calcDynamicAverage(annualInputs) : 0;
+
+            let finalGrade = 0;
+            if (annualInputs.length > 0 && hasFinalExam) {
+                finalGrade = calcDynamicAverage([annual, Number(arr[7])]);
+            } else if (annualInputs.length > 0 && !hasFinalExam) {
+                finalGrade = 0;
+            } else if (annualInputs.length === 0 && hasFinalExam) {
+                finalGrade = schoolRound(Number(arr[7]));
+            }
+
+            return {
+                m1,
+                m2,
+                annual,
+                finalGrade,
+                hasTerm1,
+                hasTerm2,
+                hasMidterm,
+                hasFinalExam,
+                hasAnyAnnualPart: annualInputs.length > 0
+            };
         }
 
         window.openBulkGradesModal = function() {
@@ -879,6 +927,7 @@
                 updateReportStudentsList();
             }
         }
+
         function schoolRound(val) { return Math.round(val); }
 
         window.updateHeader = function(key, value) {
@@ -982,7 +1031,7 @@
                         mergeClassStudents(currentClass, data.students);
                     }
                     if (data.grades) {
-                        mergeSubjectGrades(sub = currentSub, data.grades, currentClass);
+                        mergeSubjectGrades(currentSub, data.grades, currentClass);
                     }
                     if (data.schoolInfo) {
                         if (data.schoolInfo.principal) globalPrincipalName = data.schoolInfo.principal;
@@ -1071,25 +1120,13 @@
 
             studentsInClass.forEach(student => {
                 const g = (schoolDb.grades[currentSub] && schoolDb.grades[currentSub][student]) ? schoolDb.grades[currentSub][student] : [0,0,0,0,0,0,0,0];
-                
-                const m1 = schoolRound((g[0] + g[1] + g[2]) / 3);
-                const m2 = schoolRound((g[4] + g[5] + g[6]) / 3);
-                const hasTerm1 = (g[0] > 0 || g[1] > 0 || g[2] > 0);
-                const hasTerm2 = (g[4] > 0 || g[5] > 0 || g[6] > 0);
-                
-                let annual = 0, finalGrade = 0;
-                if (hasTerm1 && hasTerm2 && g[3] > 0) {
-                    annual = schoolRound((m1 + m2 + g[3]) / 3);
-                    if (g[7] > 0) {
-                        finalGrade = schoolRound((annual + g[7]) / 2);
-                    }
-                }
+                const metrics = computeStudentSubjectMetrics(g);
 
                 const columnValues = [
-                    g[0], g[1], g[2], m1,
+                    g[0], g[1], g[2], metrics.m1,
                     g[3],
-                    g[4], g[5], g[6], m2,
-                    annual, g[7], finalGrade
+                    g[4], g[5], g[6], metrics.m2,
+                    metrics.annual, g[7], metrics.finalGrade
                 ];
 
                 columnValues.forEach((val, colIndex) => {
@@ -1248,29 +1285,12 @@
         }
 
         window.calcRowValues = function(row, g) {
-            const m1 = schoolRound((g[0] + g[1] + g[2]) / 3);
-            const m2 = schoolRound((g[4] + g[5] + g[6]) / 3);
+            const metrics = computeStudentSubjectMetrics(g);
 
-            row.querySelector('.calc-m1').innerText = toArabicDigits(m1);
-            row.querySelector('.calc-m2').innerText = toArabicDigits(m2);
-
-            const hasTerm1 = (g[0] > 0 || g[1] > 0 || g[2] > 0);
-            const hasTerm2 = (g[4] > 0 || g[5] > 0 || g[6] > 0);
-
-            if (hasTerm1 && hasTerm2 && g[3] > 0) {
-                const annual = schoolRound((m1 + m2 + g[3]) / 3);
-                row.querySelector('.calc-annual').innerText = toArabicDigits(annual);
-
-                if (g[7] > 0) {
-                    const finalGrade = schoolRound((annual + g[7]) / 2);
-                    row.querySelector('.calc-final').innerText = toArabicDigits(finalGrade);
-                } else {
-                    row.querySelector('.calc-final').innerText = '٠';
-                }
-            } else {
-                row.querySelector('.calc-annual').innerText = '٠';
-                row.querySelector('.calc-final').innerText = '٠';
-            }
+            row.querySelector('.calc-m1').innerText = toArabicDigits(metrics.m1);
+            row.querySelector('.calc-m2').innerText = toArabicDigits(metrics.m2);
+            row.querySelector('.calc-annual').innerText = toArabicDigits(metrics.annual);
+            row.querySelector('.calc-final').innerText = toArabicDigits(metrics.finalGrade);
         }
 
         window.saveDataToCloud = async function() {
@@ -1523,26 +1543,18 @@
 
                 let studentSubjectsEvaluation = subjects.map(sub => {
                     const g = (schoolDb.grades[sub] && schoolDb.grades[sub][student]) ? schoolDb.grades[sub][student] : [0,0,0,0,0,0,0,0];
-                    const m1 = schoolRound((g[0] + g[1] + g[2]) / 3);
-                    const m2 = schoolRound((g[4] + g[5] + g[6]) / 3);
-                    
-                    const hasTerm1 = (g[0] > 0 || g[1] > 0 || g[2] > 0);
-                    const hasTerm2 = (g[4] > 0 || g[5] > 0 || g[6] > 0);
-                    
-                    let annual = 0, finalGrade = 0;
+                    const metrics = computeStudentSubjectMetrics(g);
+                    const m1 = metrics.m1;
+                    const m2 = metrics.m2;
+                    const annual = metrics.annual;
+                    let finalGrade = metrics.finalGrade;
                     let isPassed = false;
                     let hasGrade = false;
 
-                    if (hasTerm1 && hasTerm2 && g[3] > 0) {
-                        annual = schoolRound((m1 + m2 + g[3]) / 3);
-                        if (g[7] > 0) {
-                            finalGrade = schoolRound((annual + g[7]) / 2);
-                            hasGrade = true;
-                            if (finalGrade >= 50) {
-                                isPassed = true;
-                            }
-                        } else {
-                            hasIncompleteData = true;
+                    if (metrics.hasAnyAnnualPart && metrics.hasFinalExam) {
+                        hasGrade = true;
+                        if (finalGrade >= 50) {
+                            isPassed = true;
                         }
                     } else {
                         hasIncompleteData = true;
@@ -1577,7 +1589,7 @@
 
                 let tableRowsHtml = '';
                 studentSubjectsEvaluation.forEach(item => {
-                    let annualTxt = item.hasGrade || item.annual > 0 ? toArabicDigits(item.annual) : '٠';
+                    let annualTxt = item.annual > 0 ? toArabicDigits(item.annual) : '٠';
                     let finalTxt = item.hasGrade ? toArabicDigits(item.finalGrade) : '٠';
                     let note = '--';
                     let noteColor = "text-slate-500 font-medium";
@@ -1628,7 +1640,7 @@
                 });
 
                 const finalAverageDisplay = isAllPassed && gradedSubjectsCount > 0
-                    ? toArabicDigits(schoolRound(totalSum / gradedSubjectsCount))
+                    ? toArabicDigits(calcDynamicAverage(studentSubjectsEvaluation.filter(i => i.hasGrade).map(i => i.finalGrade)))
                     : '';
 
                 cardDiv.innerHTML = `
