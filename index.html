@@ -16,7 +16,7 @@
         #subjectTable .col-check { width: 36px; }
         #subjectTable .col-seq { width: 42px; }
         #subjectTable .col-name { width: 210px; }
-        #subjectTable .col-grade { width: 76px; }
+        #subjectTable .col-grade { width: 78px; }
         #subjectTable .col-del { width: 42px; }
 
         .grade-cell-editable {
@@ -252,7 +252,7 @@
                 </div>
             </div>
 
-            <!-- شريط أدوات تحديد ونسخ ولصق وحذف الأسماء والدرجات -->
+            <!-- شريط أدوات تحديد ونسخ ولصق وحذف وحالات الأسماء والدرجات -->
             <div id="cellSelectionToolbar" class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 md:px-5 shadow-sm no-print flex flex-col gap-2.5">
                 <div class="flex flex-wrap gap-2 items-center justify-between">
                     <div class="flex flex-wrap gap-2 items-center">
@@ -276,7 +276,29 @@
                         </button>
                     </div>
                     <span id="cellSelectionHint" class="text-xs font-bold text-amber-900">
-                        حدد خلايا أو صفوف أو أعمدة للنسخ/اللصق مع إكسل أو الحذف (يدعم Ctrl+C و Ctrl+V).
+                        اكتب درجة أو (٠ / نقل / فصل / غائب) في الخلية مباشرة، أو حدد خلايا للنسخ/اللصق أو تعيين حالة.
+                    </span>
+                </div>
+
+                <!-- شريط تعيين الحالات الخاصة والصفر للخلايا المحددة -->
+                <div class="flex flex-wrap gap-2 items-center justify-between pt-2 border-t border-amber-200/80">
+                    <div class="flex flex-wrap gap-2 items-center">
+                        <span class="text-xs font-black text-slate-900">تعيين للمحدد:</span>
+                        <button type="button" onclick="setStatusForSelectedCells('٠')" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-1 rounded-xl text-xs font-bold shadow transition">
+                            صفر (٠)
+                        </button>
+                        <button type="button" onclick="setStatusForSelectedCells('غائب')" class="bg-orange-600 hover:bg-orange-700 text-white px-3 py-1 rounded-xl text-xs font-bold shadow transition">
+                            غائب
+                        </button>
+                        <button type="button" onclick="setStatusForSelectedCells('نقل')" class="bg-purple-700 hover:bg-purple-800 text-white px-3 py-1 rounded-xl text-xs font-bold shadow transition">
+                            نقل
+                        </button>
+                        <button type="button" onclick="setStatusForSelectedCells('فصل')" class="bg-red-700 hover:bg-red-800 text-white px-3 py-1 rounded-xl text-xs font-bold shadow transition">
+                            فصل
+                        </button>
+                    </div>
+                    <span class="text-[11px] font-bold text-slate-700">
+                        يمكن كتابة (نقل، فصل، غائب، 0 أو ٠) مباشرة داخل أي خانة درجة أيضاً.
                     </span>
                 </div>
 
@@ -569,7 +591,7 @@
                 <!-- شريط الإملاء الصوتي داخل نافذة الدفعة -->
                 <div class="bg-cyan-50 border border-cyan-200 rounded-xl p-3 space-y-2">
                     <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <span class="text-xs font-bold text-cyan-950">إملاء الدرجات بالصوت (كل درجة بسطر مستقل بدون تكرار):</span>
+                        <span class="text-xs font-bold text-cyan-950">إملاء الدرجات بالصوت (يدعم الأرقام، الصفر، غائب، نقل، فصل):</span>
                         <div class="flex gap-2">
                             <button type="button" id="bulkVoiceBtn" onclick="toggleBulkVoiceDictation()" class="bg-cyan-600 hover:bg-cyan-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow transition">
                                 🎙️ بدء الإملاء الصوتي
@@ -580,14 +602,14 @@
                         </div>
                     </div>
                     <p id="bulkVoiceStatus" class="text-[11px] text-cyan-800 font-semibold">
-                        انطق الدرجات (مثال: 68 ثم 54 ثم 65) أو قل: "احذف طيبة مشتاق، اجعلها 45" أو "اجعلها عباس 56".
+                        انطق الدرجات أو الحالات (مثال: 68 ثم 0 أو غائب أو نقل أو فصل) أو قل: "احذف طيبة مشتاق، اجعلها 45".
                     </p>
                 </div>
 
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">الدرجات (درجة واحدة في كل سطر حسب تسلسل الطلاب):</label>
-                    <textarea id="bulkGradesTextarea" rows="8" placeholder="68&#10;54&#10;65&#10;..." class="w-full border rounded-xl p-3 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-teal-500 font-bold text-center"></textarea>
-                    <p class="text-[11px] text-slate-500 mt-1">يفصل كل درجة بسطر مستقل تلقائياً، ويمنع تكرار نفس الطالب والدرجة، ويدعم أوامر الحذف والتعديل الصوتية.</p>
+                    <label class="block font-bold text-slate-700 mb-1">الدرجات أو الحالات (قيمة واحدة في كل سطر حسب تسلسل الطلاب):</label>
+                    <textarea id="bulkGradesTextarea" rows="8" placeholder="68&#10;0&#10;غائب&#10;نقل&#10;فصل" class="w-full border rounded-xl p-3 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-teal-500 font-bold text-center"></textarea>
+                    <p class="text-[11px] text-slate-500 mt-1">يمكن كتابة رقم أو (0 / ٠) أو (نقل / فصل / غائب) في كل سطر.</p>
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-3 border-t">
@@ -696,6 +718,7 @@
         ];
 
         const editableGradeIndices = [0, 1, 2, 3, 4, 5, 6, 7];
+        const SPECIAL_GRADE_LABELS = new Set(['نقل', 'فصل', 'غائب']);
 
         let customHeaders = {
             col_no: 'ت', col_name: 'اسم الطالب', rep_sub: 'الدروس', rep_note: 'الملاحظات',
@@ -733,6 +756,54 @@
         let dragGradeSelectionValue = true;
         let isDraggingNameSelection = false;
         let dragNameSelectionValue = true;
+
+        /* --- معالجة قيم الدرجات (أرقام، صفر صريح، نقل، فصل، غائب) --- */
+        function parseGradeToken(rawInput) {
+            if (rawInput === null || rawInput === undefined) return '';
+            const trimmed = normalizeWesternDigits(String(rawInput)).trim();
+            if (trimmed === '') return '';
+
+            const lower = trimmed.toLowerCase();
+            if (lower === 'نقل' || lower === 'منقول') return 'نقل';
+            if (lower === 'فصل' || lower === 'مفصول') return 'فصل';
+            if (lower === 'غائب' || lower === 'غايب' || lower === 'غ') return 'غائب';
+            if (lower === 'صفر' || lower === '0') return 0;
+
+            const num = parseFloat(trimmed);
+            if (!isNaN(num)) {
+                return num === 0 ? 0 : num;
+            }
+            return trimmed;
+        }
+
+        function isSpecialGradeStatus(val) {
+            return typeof val === 'string' && SPECIAL_GRADE_LABELS.has(val);
+        }
+
+        function isExplicitZero(val) {
+            return val === 0 || val === '0' || val === '٠';
+        }
+
+        function isEmptyOrUnsetGrade(val) {
+            return val === null || val === undefined || val === '';
+        }
+
+        function formatGradeForDisplay(val) {
+            if (isSpecialGradeStatus(val)) return val;
+            if (isExplicitZero(val)) return '٠';
+            if (isEmptyOrUnsetGrade(val)) return '';
+            const num = parseFloat(val);
+            if (!isNaN(num)) return toArabicDigits(num);
+            return String(val);
+        }
+
+        function getGradeStatusBadgeClass(val) {
+            if (val === 'غائب') return 'bg-orange-100 text-orange-900 border-orange-400 text-xs';
+            if (val === 'نقل') return 'bg-purple-100 text-purple-900 border-purple-400 text-xs';
+            if (val === 'فصل') return 'bg-red-100 text-red-900 border-red-400 text-xs';
+            if (isExplicitZero(val)) return 'bg-slate-200 text-slate-950 border-slate-500 text-base';
+            return '';
+        }
 
         /* --- الإملاء الصوتي المتقدم ومنع التكرار والأوامر الصوتية --- */
         let bulkRecognition = null;
@@ -917,6 +988,15 @@
             return results;
         }
 
+        function extractSpokenStatusToken(phrase) {
+            const norm = normalizeArabicText(phrase);
+            if (/\b(?:غائب|غايب)\b/.test(norm)) return 'غائب';
+            if (/\b(?:نقل|منقول)\b/.test(norm)) return 'نقل';
+            if (/\b(?:فصل|مفصول)\b/.test(norm)) return 'فصل';
+            if (/\bصفر\b/.test(norm)) return 0;
+            return null;
+        }
+
         function tryHandleVoiceCommand(rawText, statusEl) {
             const norm = normalizeArabicText(rawText);
 
@@ -933,16 +1013,17 @@
                 }
 
                 const newStudentIdx = findMatchingStudentIndex(newTarget);
+                const statusToken = extractSpokenStatusToken(newTarget);
                 const numsInNew = extractGradeNumbersFromPhrase(newTarget);
+                const replacementVal = statusToken !== null ? statusToken : (numsInNew.length > 0 ? numsInNew[numsInNew.length - 1] : '');
 
                 if (newStudentIdx !== -1) {
                     const newStudentName = (classStudentsMap[document.getElementById('classSectionSelect').value] || [])[newStudentIdx];
-                    const gradeVal = numsInNew.length > 0 ? numsInNew[numsInNew.length - 1] : '';
-                    spokenStudentEntries.set(newStudentName, { rowIndex: newStudentIdx, grade: gradeVal });
-                    if (gradeVal !== '') {
-                        setGradeAtRowIndex(newStudentIdx, gradeVal);
+                    spokenStudentEntries.set(newStudentName, { rowIndex: newStudentIdx, grade: replacementVal });
+                    if (replacementVal !== '') {
+                        setGradeAtRowIndex(newStudentIdx, replacementVal);
                         lastStudentIndexSpoken = newStudentIdx;
-                        if (statusEl) statusEl.innerText = `تم حذف "${oldTarget}" وتعيين "${newStudentName}" بدرجة ${gradeVal}.`;
+                        if (statusEl) statusEl.innerText = `تم حذف "${oldTarget}" وتعيين "${newStudentName}" إلى ${replacementVal}.`;
                     } else {
                         lastStudentIndexSpoken = newStudentIdx;
                         if (statusEl) statusEl.innerText = `تم حذف "${oldTarget}" وتحديد الطالب "${newStudentName}".`;
@@ -950,36 +1031,23 @@
                     return true;
                 }
 
-                let nameWithoutGrade = newTarget;
-                numsInNew.forEach(n => {
-                    nameWithoutGrade = nameWithoutGrade.replace(new RegExp(`\\b${n}\\b`, 'g'), ' ');
-                });
-                const possibleStudentIdx = findMatchingStudentIndex(nameWithoutGrade);
-                if (possibleStudentIdx !== -1 && numsInNew.length > 0) {
-                    const stName = (classStudentsMap[document.getElementById('classSectionSelect').value] || [])[possibleStudentIdx];
-                    const gVal = numsInNew[numsInNew.length - 1];
-                    spokenStudentEntries.set(stName, { rowIndex: possibleStudentIdx, grade: gVal });
-                    setGradeAtRowIndex(possibleStudentIdx, gVal);
-                    lastStudentIndexSpoken = possibleStudentIdx;
-                    if (statusEl) statusEl.innerText = `تم التحديث إلى "${stName}" بدرجة ${gVal}.`;
-                    return true;
-                }
-
-                if (numsInNew.length > 0) {
+                if (replacementVal !== '') {
                     const targetRow = oldIdx !== -1 ? oldIdx : (lastStudentIndexSpoken >= 0 ? lastStudentIndexSpoken : 0);
-                    setGradeAtRowIndex(targetRow, numsInNew[numsInNew.length - 1]);
+                    setGradeAtRowIndex(targetRow, replacementVal);
                     lastStudentIndexSpoken = targetRow;
-                    if (statusEl) statusEl.innerText = `تم تعديل الدرجة إلى ${numsInNew[numsInNew.length - 1]}.`;
+                    if (statusEl) statusEl.innerText = `تم تعديل القيمة إلى ${replacementVal}.`;
                     return true;
                 }
             }
 
             const editGradeOnly = norm.match(/^(?:اجعلها|اجعله|غيرها|غيره|عدلها|عدله)(?:\s+(?:الى|إلى|ب))?\s+(.+)$/);
             if (editGradeOnly) {
+                const statusToken = extractSpokenStatusToken(editGradeOnly[1]);
                 const nums = extractGradeNumbersFromPhrase(editGradeOnly[1]);
-                if (nums.length > 0 && lastStudentIndexSpoken >= 0) {
-                    setGradeAtRowIndex(lastStudentIndexSpoken, nums[nums.length - 1]);
-                    if (statusEl) statusEl.innerText = `تم تعديل الدرجة في السطر ${toArabicDigits(lastStudentIndexSpoken + 1)} إلى ${nums[nums.length - 1]}.`;
+                const valToSet = statusToken !== null ? statusToken : (nums.length > 0 ? nums[nums.length - 1] : null);
+                if (valToSet !== null && lastStudentIndexSpoken >= 0) {
+                    setGradeAtRowIndex(lastStudentIndexSpoken, valToSet);
+                    if (statusEl) statusEl.innerText = `تم تعديل السطر ${toArabicDigits(lastStudentIndexSpoken + 1)} إلى ${valToSet}.`;
                     return true;
                 }
             }
@@ -1034,32 +1102,43 @@
                 return;
             }
 
+            const statusToken = extractSpokenStatusToken(normalized);
             const numsFound = extractGradeNumbersFromPhrase(normalized);
+            const valFound = statusToken !== null ? statusToken : (numsFound.length > 0 ? numsFound[numsFound.length - 1] : null);
+
             let namePart = normalized;
             numsFound.forEach(n => {
                 namePart = namePart.replace(new RegExp(`\\b${n}\\b`, 'g'), ' ');
             });
+            namePart = namePart.replace(/\b(?:غائب|غايب|نقل|منقول|فصل|مفصول|صفر)\b/g, ' ');
             namePart = namePart.replace(/[،,.\-]+/g, ' ').replace(/\s+/g, ' ').trim();
 
             const matchedStudentIdx = findMatchingStudentIndex(namePart);
-            if (matchedStudentIdx !== -1 && numsFound.length > 0) {
+            if (matchedStudentIdx !== -1 && valFound !== null) {
                 const currentClass = document.getElementById('classSectionSelect')?.value || 'الخامس الابتدائي - أ';
                 const studentName = (classStudentsMap[currentClass] || [])[matchedStudentIdx];
-                const gradeVal = numsFound[numsFound.length - 1];
 
                 const prevEntry = spokenStudentEntries.get(studentName);
-                if (prevEntry && prevEntry.grade === gradeVal) {
+                if (prevEntry && prevEntry.grade === valFound) {
                     if (statusEl) {
-                        statusEl.innerText = `تم تجاهل التكرار: "${studentName}" بدرجة ${gradeVal} مسجلة مسبقاً.`;
+                        statusEl.innerText = `تم تجاهل التكرار: "${studentName}" بقيمة ${valFound} مسجلة مسبقاً.`;
                     }
                     return;
                 }
 
-                spokenStudentEntries.set(studentName, { rowIndex: matchedStudentIdx, grade: gradeVal });
-                setGradeAtRowIndex(matchedStudentIdx, gradeVal);
+                spokenStudentEntries.set(studentName, { rowIndex: matchedStudentIdx, grade: valFound });
+                setGradeAtRowIndex(matchedStudentIdx, valFound);
                 lastStudentIndexSpoken = matchedStudentIdx;
                 if (statusEl) {
-                    statusEl.innerText = `تم تسجيل "${studentName}" (تسلسل ${toArabicDigits(matchedStudentIdx + 1)}) بدرجة ${gradeVal}.`;
+                    statusEl.innerText = `تم تسجيل "${studentName}" (تسلسل ${toArabicDigits(matchedStudentIdx + 1)}) بقيمة ${valFound}.`;
+                }
+                return;
+            }
+
+            if (statusToken !== null) {
+                appendGradeLineToBulk(statusToken);
+                if (statusEl) {
+                    statusEl.innerText = `تمت إضافة الحالة في سطر مستقل: ${statusToken}`;
                 }
                 return;
             }
@@ -1075,7 +1154,7 @@
             }
 
             if (statusEl) {
-                statusEl.innerText = `لم أميّز درجة أو أمراً في: "${normalized}"`;
+                statusEl.innerText = `لم أميّز درجة أو حالة أو أمراً في: "${normalized}"`;
             }
         }
 
@@ -1121,7 +1200,7 @@
                 btnEl.innerText = "⏹️ إيقاف الاستماع";
             }
             if (statusEl) {
-                statusEl.innerText = "🎤 جاري الاستماع... انطق الدرجات أو الأسماء والدرجات أو أوامر الحذف والتعديل.";
+                statusEl.innerText = "🎤 جاري الاستماع... انطق الدرجات أو الصفر أو (غائب / نقل / فصل).";
             }
 
             bulkRecognition.onresult = function(event) {
@@ -1535,8 +1614,8 @@
             }
             if (hint) {
                 hint.innerText = cellSelectionMode
-                    ? "انقر أو اسحب فوق الخلايا أو الأسماء لتحديدها، ثم انسخها أو الصقها أو احذف الدرجات."
-                    : "حدد خلايا أو صفوف أو أعمدة للنسخ/اللصق مع إكسل أو الحذف (يدعم Ctrl+C و Ctrl+V).";
+                    ? "انقر أو اسحب فوق الخلايا أو الأسماء لتحديدها، ثم انسخها أو الصقها أو عيّن حالة أو احذف الدرجات."
+                    : "اكتب درجة أو (٠ / نقل / فصل / غائب) في الخلية مباشرة، أو حدد خلايا للنسخ/اللصق أو تعيين حالة.";
             }
         }
 
@@ -1600,6 +1679,38 @@
         window.clearSelectedStudentNames = function() {
             selectedStudentIndices.clear();
             refreshSelectedCellsUI();
+        }
+
+        window.setStatusForSelectedCells = function(statusToken) {
+            if (selectedGradeCells.size === 0) {
+                alert("يرجى تحديد خلية أو صف أو عمود من الدرجات أولاً.");
+                return;
+            }
+            const currentSub = document.getElementById('subjectSelect').value;
+            const currentClass = document.getElementById('classSectionSelect').value;
+            const studentsInClass = classStudentsMap[currentClass] || [];
+            if (!schoolDb.grades[currentSub]) schoolDb.grades[currentSub] = {};
+
+            const parsedVal = parseGradeToken(statusToken);
+            let count = 0;
+
+            selectedGradeCells.forEach(key => {
+                const [sStr, gStr] = key.split(':');
+                const sIdx = parseInt(sStr, 10);
+                const gIdx = parseInt(gStr, 10);
+                const student = studentsInClass[sIdx];
+                if (!student || !editableGradeIndices.includes(gIdx)) return;
+
+                if (!schoolDb.grades[currentSub][student]) {
+                    schoolDb.grades[currentSub][student] = ['', '', '', '', '', '', '', ''];
+                }
+                schoolDb.grades[currentSub][student][gIdx] = parsedVal;
+                count++;
+            });
+
+            persistLocally();
+            renderTable();
+            alert(`تم تعيين (${statusToken}) لـ ${toArabicDigits(count)} خلية محددة.`);
         }
 
         async function writeTextToClipboard(text) {
@@ -1706,7 +1817,7 @@
                     subjects.forEach(sub => {
                         if (!schoolDb.grades[sub]) schoolDb.grades[sub] = {};
                         if (!schoolDb.grades[sub][namePart]) {
-                            schoolDb.grades[sub][namePart] = [0,0,0,0,0,0,0,0];
+                            schoolDb.grades[sub][namePart] = ['', '', '', '', '', '', '', ''];
                         }
                     });
                     addedCount++;
@@ -1752,20 +1863,24 @@
                 const student = studentsInClass[rIdx];
                 const g = (student && schoolDb.grades[currentSub] && schoolDb.grades[currentSub][student])
                     ? schoolDb.grades[currentSub][student]
-                    : [0,0,0,0,0,0,0,0];
+                    : ['', '', '', '', '', '', '', ''];
                 return colsSet.map(cIdx => {
                     if (!selectedGradeCells.has(cellKey(rIdx, cIdx))) return '';
-                    const val = Number(g[cIdx] || 0);
-                    return val !== 0 ? String(val) : '0';
+                    const val = g[cIdx];
+                    if (isSpecialGradeStatus(val)) return val;
+                    if (isExplicitZero(val)) return '0';
+                    if (isEmptyOrUnsetGrade(val)) return '';
+                    const num = parseFloat(val);
+                    return !isNaN(num) ? String(num) : String(val);
                 }).join('\t');
             });
 
             const tsvText = tsvLines.join('\n');
             const copied = await writeTextToClipboard(tsvText);
             if (copied) {
-                alert(`تم نسخ ${toArabicDigits(selectedGradeCells.size)} درجة بصيغة متوافقة مع إكسل.`);
+                alert(`تم نسخ ${toArabicDigits(selectedGradeCells.size)} قيمة بصيغة متوافقة مع إكسل.`);
             } else {
-                prompt("انسخ الدرجات المحددة يدوياً:", tsvText);
+                prompt("انسخ القيم المحددة يدوياً:", tsvText);
             }
         }
 
@@ -1776,8 +1891,8 @@
             if (studentsInClass.length === 0) return;
 
             const matrix = String(rawText || '')
-                .trim()
-                .split(/\r?\n/)
+                .replace(/\r/g, '')
+                .split('\n')
                 .map(line => line.split('\t').map(cell => normalizeWesternDigits(cell).trim()));
 
             if (matrix.length === 0) return;
@@ -1801,16 +1916,16 @@
                 if (targetR >= studentsInClass.length) return;
                 const student = studentsInClass[targetR];
                 if (!schoolDb.grades[currentSub][student]) {
-                    schoolDb.grades[currentSub][student] = [0,0,0,0,0,0,0,0];
+                    schoolDb.grades[currentSub][student] = ['', '', '', '', '', '', '', ''];
                 }
 
                 rowCells.forEach((cellVal, cOffset) => {
                     if (cellVal === '') return;
                     const targetC = startCol + cOffset;
                     if (!editableGradeIndices.includes(targetC)) return;
-                    const num = parseFloat(cellVal);
-                    if (!isNaN(num)) {
-                        schoolDb.grades[currentSub][student][targetC] = num;
+                    const parsedVal = parseGradeToken(cellVal);
+                    if (parsedVal !== '') {
+                        schoolDb.grades[currentSub][student][targetC] = parsedVal;
                         updatedCount++;
                     }
                 });
@@ -1818,7 +1933,7 @@
 
             persistLocally();
             renderTable();
-            alert(`تم لصق وتحديث ${toArabicDigits(updatedCount)} درجة بنجاح.`);
+            alert(`تم لصق وتحديث ${toArabicDigits(updatedCount)} خانة بنجاح.`);
         }
 
         window.pasteGradesFromClipboard = async function() {
@@ -1827,7 +1942,7 @@
                 applyPastedGradesText(clipText);
                 return;
             }
-            const manual = prompt("الصق الدرجات هنا (مفصولة بأسطر أو أعمدة إكسل):");
+            const manual = prompt("الصق الدرجات أو الحالات هنا (مفصولة بأسطر أو أعمدة إكسل):");
             if (manual && manual.trim() !== '') {
                 applyPastedGradesText(manual);
             }
@@ -1843,7 +1958,7 @@
             const currentClass = document.getElementById('classSectionSelect').value;
             const studentsInClass = classStudentsMap[currentClass] || [];
 
-            if (!confirm(`هل أنت متأكد من حذف درجات ${toArabicDigits(selectedGradeCells.size)} خلية محددة؟`)) {
+            if (!confirm(`هل أنت متأكد من مسح محتوى ${toArabicDigits(selectedGradeCells.size)} خلية محددة؟`)) {
                 return;
             }
 
@@ -1858,16 +1973,16 @@
                 if (!student || !editableGradeIndices.includes(gIdx)) return;
 
                 if (!schoolDb.grades[currentSub][student]) {
-                    schoolDb.grades[currentSub][student] = [0,0,0,0,0,0,0,0];
+                    schoolDb.grades[currentSub][student] = ['', '', '', '', '', '', '', ''];
                 }
-                schoolDb.grades[currentSub][student][gIdx] = 0;
+                schoolDb.grades[currentSub][student][gIdx] = '';
                 clearedCount++;
             });
 
             selectedGradeCells.clear();
             persistLocally();
             renderTable();
-            alert(`تم حذف درجات ${toArabicDigits(clearedCount)} خلية بنجاح.`);
+            alert(`تم مسح محتوى ${toArabicDigits(clearedCount)} خلية بنجاح.`);
         }
 
         document.addEventListener('mouseup', () => {
@@ -1951,34 +2066,41 @@
         }
 
         function calcDynamicAverage(values) {
-            const validNums = values
-                .map(v => parseFloat(v))
-                .filter(v => !isNaN(v) && v > 0);
-            if (validNums.length === 0) return 0;
-            const sum = validNums.reduce((acc, cur) => acc + cur, 0);
-            return schoolRound(sum / validNums.length);
+            const numericItems = values
+                .map(v => parseGradeToken(v))
+                .filter(v => typeof v === 'number' && !isNaN(v) && v >= 0);
+            if (numericItems.length === 0) return 0;
+            const sum = numericItems.reduce((acc, cur) => acc + cur, 0);
+            return schoolRound(sum / numericItems.length);
         }
 
         function computeStudentSubjectMetrics(g) {
-            const arr = Array.isArray(g) ? g : [0, 0, 0, 0, 0, 0, 0, 0];
-            const m1 = calcDynamicAverage([arr[0], arr[1], arr[2]]);
-            const m2 = calcDynamicAverage([arr[4], arr[5], arr[6]]);
-            const hasTerm1 = (Number(arr[0]) > 0 || Number(arr[1]) > 0 || Number(arr[2]) > 0);
-            const hasTerm2 = (Number(arr[4]) > 0 || Number(arr[5]) > 0 || Number(arr[6]) > 0);
-            const hasMidterm = Number(arr[3]) > 0;
-            const hasFinalExam = Number(arr[7]) > 0;
+            const arr = Array.isArray(g) ? g.map(parseGradeToken) : ['', '', '', '', '', '', '', ''];
+            const statuses = arr.filter(v => isSpecialGradeStatus(v));
+            const primaryStatus = statuses.length > 0 ? statuses[statuses.length - 1] : '';
 
-            const canShowAnnual = hasTerm1 && hasMidterm && hasTerm2 && m1 > 0 && m2 > 0;
-            const annual = canShowAnnual ? calcDynamicAverage([m1, m2, Number(arr[3])]) : 0;
+            const hasTerm1 = [arr[0], arr[1], arr[2]].some(v => typeof v === 'number' && !isNaN(v));
+            const hasTerm2 = [arr[4], arr[5], arr[6]].some(v => typeof v === 'number' && !isNaN(v));
+            const hasMidterm = typeof arr[3] === 'number' && !isNaN(arr[3]);
+            const hasFinalExam = typeof arr[7] === 'number' && !isNaN(arr[7]);
+
+            const m1 = hasTerm1 ? calcDynamicAverage([arr[0], arr[1], arr[2]]) : 0;
+            const m2 = hasTerm2 ? calcDynamicAverage([arr[4], arr[5], arr[6]]) : 0;
+
+            const canShowAnnual = !primaryStatus && hasTerm1 && hasMidterm && hasTerm2;
+            const annual = canShowAnnual ? calcDynamicAverage([m1, m2, arr[3]]) : 0;
 
             let finalGrade = 0;
-            if (canShowAnnual && hasFinalExam) {
-                finalGrade = calcDynamicAverage([annual, Number(arr[7])]);
+            const canShowFinal = canShowAnnual && hasFinalExam;
+            if (canShowFinal) {
+                finalGrade = calcDynamicAverage([annual, arr[7]]);
             }
 
             return {
                 m1, m2, annual, finalGrade,
-                hasTerm1, hasTerm2, hasMidterm, hasFinalExam, canShowAnnual
+                hasTerm1, hasTerm2, hasMidterm, hasFinalExam,
+                canShowAnnual, canShowFinal,
+                specialStatus: primaryStatus
             };
         }
 
@@ -2018,10 +2140,10 @@
                 const cleanLine = normalizeWesternDigits(lines[i]).trim();
                 if (cleanLine === '') continue;
 
-                const parsed = parseFloat(cleanLine);
-                if (!isNaN(parsed)) {
+                const parsed = parseGradeToken(cleanLine);
+                if (parsed !== '') {
                     if (!schoolDb.grades[currentSub][student]) {
-                        schoolDb.grades[currentSub][student] = [0,0,0,0,0,0,0,0];
+                        schoolDb.grades[currentSub][student] = ['', '', '', '', '', '', '', ''];
                     }
                     schoolDb.grades[currentSub][student][colIndex] = parsed;
                     updatedCount++;
@@ -2031,7 +2153,7 @@
             persistLocally();
             closeBulkGradesModal();
             renderTable();
-            alert(`تم لصق وتحديث درجات ${updatedCount} طالب بنجاح.`);
+            alert(`تم لصق وتحديث ${updatedCount} خانة بنجاح.`);
         }
 
         window.openCustomYearModal = function() {
@@ -2227,8 +2349,8 @@
                 if (!curArr) {
                     schoolDb.grades[sub][student] = [...incArr];
                 } else {
-                    const curHasNonZero = curArr.some(v => Number(v) !== 0);
-                    const incHasNonZero = incArr.some(v => Number(v) !== 0);
+                    const curHasNonZero = curArr.some(v => v !== 0 && v !== '' && v !== null && v !== undefined);
+                    const incHasNonZero = incArr.some(v => v !== 0 && v !== '' && v !== null && v !== undefined);
                     if (!curHasNonZero && incHasNonZero) {
                         schoolDb.grades[sub][student] = [...incArr];
                     }
@@ -2452,7 +2574,7 @@
             let columnStats = Array(12).fill().map(() => ({ passed: 0, failed: 0 }));
 
             studentsInClass.forEach(student => {
-                const g = (schoolDb.grades[currentSub] && schoolDb.grades[currentSub][student]) ? schoolDb.grades[currentSub][student] : [0,0,0,0,0,0,0,0];
+                const g = (schoolDb.grades[currentSub] && schoolDb.grades[currentSub][student]) ? schoolDb.grades[currentSub][student].map(parseGradeToken) : ['', '', '', '', '', '', '', ''];
                 const metrics = computeStudentSubjectMetrics(g);
 
                 const columnValues = [
@@ -2463,7 +2585,12 @@
                 ];
 
                 columnValues.forEach((val, colIndex) => {
-                    if (val >= 50) {
+                    if (isSpecialGradeStatus(val)) {
+                        columnStats[colIndex].failed++;
+                        return;
+                    }
+                    const numVal = typeof val === 'number' ? val : parseFloat(val);
+                    if (!isNaN(numVal) && numVal >= 50) {
                         columnStats[colIndex].passed++;
                     } else {
                         columnStats[colIndex].failed++;
@@ -2503,12 +2630,16 @@
             tfoot.innerHTML = tfootHtml;
         }
 
-        function buildGradeInputCell(currentSub, studentIndex, gradeIndex, val, extraClasses = '') {
+        function buildGradeInputCell(currentSub, studentIndex, gradeIndex, rawVal, extraClasses = '') {
             const key = cellKey(studentIndex, gradeIndex);
             const isSelected = selectedGradeCells.has(key);
+            const val = parseGradeToken(rawVal);
+            const displayVal = formatGradeForDisplay(val);
+            const statusClass = getGradeStatusBadgeClass(val);
+
             return `
                 <td class="p-1 border-b border-r border-slate-400 grade-cell-editable ${isSelected ? 'grade-cell-selected' : ''}" data-student-index="${studentIndex}" data-grade-index="${gradeIndex}">
-                    <input type="number" value="${val !== 0 ? val : ''}" oninput="updateGrade('${currentSub}', ${studentIndex}, ${gradeIndex}, this)" class="w-full text-center ${extraClasses} rounded border text-lg font-black">
+                    <input type="text" value="${displayVal}" oninput="updateGrade('${currentSub}', ${studentIndex}, ${gradeIndex}, this)" onblur="normalizeGradeInputOnBlur('${currentSub}', ${studentIndex}, ${gradeIndex}, this)" placeholder="-" class="w-full text-center ${statusClass || extraClasses} rounded border font-black outline-none focus:ring-2 focus:ring-indigo-400">
                 </td>
             `;
         }
@@ -2532,7 +2663,7 @@
             studentsInClass.forEach((student, index) => {
                 if (!schoolDb.grades[currentSub]) schoolDb.grades[currentSub] = {};
                 if (!schoolDb.grades[currentSub][student]) {
-                    schoolDb.grades[currentSub][student] = [0,0,0,0,0,0,0,0];
+                    schoolDb.grades[currentSub][student] = ['', '', '', '', '', '', '', ''];
                 }
                 const g = schoolDb.grades[currentSub][student];
                 const isNameSelected = selectedStudentIndices.has(index);
@@ -2550,17 +2681,17 @@
                         <input type="text" value="${student.replace(/"/g, '&quot;')}" onchange="updateStudentName('${currentClass}', ${index}, this.value)" class="student-name-input w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 font-bold text-slate-900 text-sm md:text-base outline-none focus:ring-2 focus:ring-indigo-500">
                         <span class="print-student-name">${student}</span>
                     </td>
-                    ${buildGradeInputCell(currentSub, index, 0, g[0], 'bg-slate-50')}
-                    ${buildGradeInputCell(currentSub, index, 1, g[1], 'bg-slate-50')}
-                    ${buildGradeInputCell(currentSub, index, 2, g[2], 'bg-slate-50')}
+                    ${buildGradeInputCell(currentSub, index, 0, g[0], 'bg-slate-50 text-lg')}
+                    ${buildGradeInputCell(currentSub, index, 1, g[1], 'bg-slate-50 text-lg')}
+                    ${buildGradeInputCell(currentSub, index, 2, g[2], 'bg-slate-50 text-lg')}
                     <td class="p-1 border-b border-r border-slate-400 font-black text-blue-900 bg-blue-50/50 calc-m1 text-lg">٠</td>
-                    ${buildGradeInputCell(currentSub, index, 3, g[3], 'bg-amber-50')}
-                    ${buildGradeInputCell(currentSub, index, 4, g[4], 'bg-slate-50')}
-                    ${buildGradeInputCell(currentSub, index, 5, g[5], 'bg-slate-50')}
-                    ${buildGradeInputCell(currentSub, index, 6, g[6], 'bg-slate-50')}
+                    ${buildGradeInputCell(currentSub, index, 3, g[3], 'bg-amber-50 text-lg')}
+                    ${buildGradeInputCell(currentSub, index, 4, g[4], 'bg-slate-50 text-lg')}
+                    ${buildGradeInputCell(currentSub, index, 5, g[5], 'bg-slate-50 text-lg')}
+                    ${buildGradeInputCell(currentSub, index, 6, g[6], 'bg-slate-50 text-lg')}
                     <td class="p-1 border-b border-r border-slate-400 font-black text-emerald-900 bg-emerald-50/50 calc-m2 text-lg">٠</td>
                     <td class="p-1 border-b border-r border-slate-400 font-black text-purple-900 bg-purple-50/50 calc-annual text-lg">٠</td>
-                    ${buildGradeInputCell(currentSub, index, 7, g[7], 'bg-rose-50')}
+                    ${buildGradeInputCell(currentSub, index, 7, g[7], 'bg-rose-50 text-lg')}
                     <td class="p-1 border-b border-r border-slate-400 font-black text-indigo-950 bg-slate-100 calc-final text-lg">٠</td>
                     <td class="p-1 border-b no-print"><button onclick="deleteStudentByIndex('${currentClass}', ${index})" class="text-red-500 hover:text-red-700 font-bold">✕</button></td>
                 `;
@@ -2679,14 +2810,13 @@
             const student = (classStudentsMap[currentClass] || [])[studentIndex];
             if (!student) return;
 
-            let val = input.value === "" ? 0 : parseFloat(input.value);
-            if(isNaN(val)) val = 0;
-            if(!schoolDb.grades[subject]) schoolDb.grades[subject] = {};
-            if(!schoolDb.grades[subject][student]) {
-                schoolDb.grades[subject][student] = [0,0,0,0,0,0,0,0];
+            const parsedVal = parseGradeToken(input.value);
+            if (!schoolDb.grades[subject]) schoolDb.grades[subject] = {};
+            if (!schoolDb.grades[subject][student]) {
+                schoolDb.grades[subject][student] = ['', '', '', '', '', '', '', ''];
             }
-            schoolDb.grades[subject][student][index] = val;
-            
+            schoolDb.grades[subject][student][index] = parsedVal;
+
             const row = input.closest('tr');
             calcRowValues(row, schoolDb.grades[subject][student]);
             
@@ -2694,13 +2824,28 @@
             persistLocally();
         }
 
+        window.normalizeGradeInputOnBlur = function(subject, studentIndex, index, input) {
+            const currentClass = document.getElementById('classSectionSelect').value;
+            const student = (classStudentsMap[currentClass] || [])[studentIndex];
+            if (!student) return;
+
+            const val = parseGradeToken(input.value);
+            if (!schoolDb.grades[subject]) schoolDb.grades[subject] = {};
+            if (!schoolDb.grades[subject][student]) {
+                schoolDb.grades[subject][student] = ['', '', '', '', '', '', '', ''];
+            }
+            schoolDb.grades[subject][student][index] = val;
+            input.value = formatGradeForDisplay(val);
+            persistLocally();
+        }
+
         window.calcRowValues = function(row, g) {
             const metrics = computeStudentSubjectMetrics(g);
 
-            row.querySelector('.calc-m1').innerText = toArabicDigits(metrics.m1);
-            row.querySelector('.calc-m2').innerText = toArabicDigits(metrics.m2);
-            row.querySelector('.calc-annual').innerText = toArabicDigits(metrics.annual);
-            row.querySelector('.calc-final').innerText = toArabicDigits(metrics.finalGrade);
+            row.querySelector('.calc-m1').innerText = metrics.specialStatus || toArabicDigits(metrics.m1);
+            row.querySelector('.calc-m2').innerText = metrics.specialStatus || toArabicDigits(metrics.m2);
+            row.querySelector('.calc-annual').innerText = metrics.specialStatus || (metrics.canShowAnnual ? toArabicDigits(metrics.annual) : '٠');
+            row.querySelector('.calc-final').innerText = metrics.specialStatus || (metrics.canShowFinal ? toArabicDigits(metrics.finalGrade) : '٠');
         }
 
         window.saveDataToCloud = async function() {
@@ -2725,7 +2870,7 @@
                 let currentGrades = schoolDb.grades[currentSub] || {};
                 let cleanedGrades = {};
                 (classStudentsMap[currentClass] || []).forEach(st => {
-                    cleanedGrades[st] = currentGrades[st] || [0,0,0,0,0,0,0,0];
+                    cleanedGrades[st] = currentGrades[st] || ['', '', '', '', '', '', '', ''];
                 });
 
                 await setDoc(docRef, {
@@ -2801,7 +2946,7 @@
                 subjects.forEach(sub => {
                     if(!schoolDb.grades[sub]) schoolDb.grades[sub] = {};
                     if(!schoolDb.grades[sub][cleanName]) {
-                        schoolDb.grades[sub][cleanName] = [0,0,0,0,0,0,0,0];
+                        schoolDb.grades[sub][cleanName] = ['', '', '', '', '', '', '', ''];
                     }
                 });
                 persistLocally();
@@ -2883,7 +3028,7 @@
                             subjects.forEach(sub => {
                                 if(!schoolDb.grades[sub]) schoolDb.grades[sub] = {};
                                 if(!schoolDb.grades[sub][namePart]) {
-                                    schoolDb.grades[sub][namePart] = [0,0,0,0,0,0,0,0];
+                                    schoolDb.grades[sub][namePart] = ['', '', '', '', '', '', '', ''];
                                 }
                             });
                             addedCount++;
@@ -2969,7 +3114,7 @@
                 let hasIncompleteData = false;
 
                 let studentSubjectsEvaluation = subjects.map(sub => {
-                    const g = (schoolDb.grades[sub] && schoolDb.grades[sub][student]) ? schoolDb.grades[sub][student] : [0,0,0,0,0,0,0,0];
+                    const g = (schoolDb.grades[sub] && schoolDb.grades[sub][student]) ? schoolDb.grades[sub][student].map(parseGradeToken) : ['', '', '', '', '', '', '', ''];
                     const metrics = computeStudentSubjectMetrics(g);
                     const m1 = metrics.m1;
                     const m2 = metrics.m2;
@@ -2978,7 +3123,9 @@
                     let isPassed = false;
                     let hasGrade = false;
 
-                    if (metrics.canShowAnnual && metrics.hasFinalExam) {
+                    if (metrics.specialStatus) {
+                        hasIncompleteData = true;
+                    } else if (metrics.canShowFinal) {
                         hasGrade = true;
                         if (finalGrade >= 50) {
                             isPassed = true;
@@ -2987,7 +3134,7 @@
                         hasIncompleteData = true;
                     }
 
-                    return { sub, g, m1, m2, annual, finalGrade, isPassed, hasGrade, byGrace: false };
+                    return { sub, g, m1, m2, annual, finalGrade, isPassed, hasGrade, byGrace: false, specialStatus: metrics.specialStatus, canShowFinal: metrics.canShowFinal };
                 });
 
                 if (decisionMode === 'enabled') {
@@ -3016,12 +3163,17 @@
 
                 let tableRowsHtml = '';
                 studentSubjectsEvaluation.forEach(item => {
-                    let annualTxt = item.annual > 0 ? toArabicDigits(item.annual) : '٠';
-                    let finalTxt = item.hasGrade ? toArabicDigits(item.finalGrade) : '٠';
+                    let annualTxt = item.specialStatus || (item.annual > 0 ? toArabicDigits(item.annual) : (isExplicitZero(item.annual) ? '٠' : '٠'));
+                    let finalTxt = item.specialStatus || (item.canShowFinal ? toArabicDigits(item.finalGrade) : '٠');
                     let note = '--';
                     let noteColor = "text-slate-500 font-medium";
 
-                    if (item.hasGrade) {
+                    if (item.specialStatus) {
+                        note = item.specialStatus;
+                        noteColor = item.specialStatus === 'غائب'
+                            ? "text-orange-700 font-bold"
+                            : (item.specialStatus === 'نقل' ? "text-purple-700 font-bold" : "text-red-700 font-bold");
+                    } else if (item.hasGrade) {
                         if (item.isPassed) {
                             if (item.byGrace) {
                                 note = "ناجح بقرار";
@@ -3046,20 +3198,29 @@
                         gradedSubjectsCount++;
                     }
 
+                    const c0 = formatGradeForDisplay(item.g[0]) || '٠';
+                    const c1 = formatGradeForDisplay(item.g[1]) || '٠';
+                    const c2 = formatGradeForDisplay(item.g[2]) || '٠';
+                    const c3 = formatGradeForDisplay(item.g[3]) || '٠';
+                    const c4 = formatGradeForDisplay(item.g[4]) || '٠';
+                    const c5 = formatGradeForDisplay(item.g[5]) || '٠';
+                    const c6 = formatGradeForDisplay(item.g[6]) || '٠';
+                    const c7 = formatGradeForDisplay(item.g[7]) || '٠';
+
                     tableRowsHtml += `
                         <tr>
                             <td class="p-1 border border-slate-600 font-bold text-right text-slate-900 text-[11px] md:text-[12px] w-[19%]">${item.sub}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${item.g[0] !== 0 ? toArabicDigits(item.g[0]) : '٠'}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${item.g[1] !== 0 ? toArabicDigits(item.g[1]) : '٠'}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${item.g[2] !== 0 ? toArabicDigits(item.g[2]) : '٠'}</td>
+                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${c0}</td>
+                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${c1}</td>
+                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${c2}</td>
                             <td class="p-1 border border-slate-600 font-normal text-blue-950 bg-blue-50/60 text-[11px] md:text-[12px] w-[6%]">${toArabicDigits(item.m1)}</td>
-                            <td class="p-1 border border-slate-600 bg-amber-50 font-normal text-slate-950 text-[11px] md:text-[12px] w-[6%]">${item.g[3] !== 0 ? toArabicDigits(item.g[3]) : '٠'}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${item.g[4] !== 0 ? toArabicDigits(item.g[4]) : '٠'}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${item.g[5] !== 0 ? toArabicDigits(item.g[5]) : '٠'}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${item.g[6] !== 0 ? toArabicDigits(item.g[6]) : '٠'}</td>
+                            <td class="p-1 border border-slate-600 bg-amber-50 font-normal text-slate-950 text-[11px] md:text-[12px] w-[6%]">${c3}</td>
+                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${c4}</td>
+                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${c5}</td>
+                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${c6}</td>
                             <td class="p-1 border border-slate-600 font-normal text-emerald-950 bg-emerald-50/60 text-[11px] md:text-[12px] w-[6%]">${toArabicDigits(item.m2)}</td>
                             <td class="p-1 border border-slate-600 font-normal text-purple-950 bg-purple-50/60 text-[11px] md:text-[12px] w-[6%]">${annualTxt}</td>
-                            <td class="p-1 border border-slate-600 bg-rose-50 font-normal text-slate-950 text-[11px] md:text-[12px] w-[6%]">${item.g[7] !== 0 ? toArabicDigits(item.g[7]) : '٠'}</td>
+                            <td class="p-1 border border-slate-600 bg-rose-50 font-normal text-slate-950 text-[11px] md:text-[12px] w-[6%]">${c7}</td>
                             <td class="p-1 border border-slate-600 bg-indigo-50 font-normal text-indigo-950 text-[11px] md:text-[12px] w-[6%]">${finalTxt}</td>
                             <td class="p-1 border border-slate-600 ${noteColor} text-[10px] md:text-[11px] w-[9%]">${note}</td>
                         </tr>
