@@ -276,7 +276,7 @@
                         </button>
                     </div>
                     <span id="cellSelectionHint" class="text-xs font-bold text-amber-900">
-                        اكتب درجة أو (٠ / نقل / فصل / غائب) في الخلية مباشرة، أو حدد خلايا للنسخ/اللصق أو تعيين حالة.
+                        اكتب درجة أو (٠ / نقل / فصل / غائب) في الخلية عند الحاجة، وتبقى الخانات غير المدخلة فارغة.
                     </span>
                 </div>
 
@@ -288,7 +288,7 @@
                             صفر (٠)
                         </button>
                         <button type="button" onclick="setStatusForSelectedCells('غائب')" class="bg-orange-600 hover:bg-orange-700 text-white px-3 py-1 rounded-xl text-xs font-bold shadow transition">
-                            غائب
+                            غائب (كالصفر)
                         </button>
                         <button type="button" onclick="setStatusForSelectedCells('نقل')" class="bg-purple-700 hover:bg-purple-800 text-white px-3 py-1 rounded-xl text-xs font-bold shadow transition">
                             نقل
@@ -298,7 +298,7 @@
                         </button>
                     </div>
                     <span class="text-[11px] font-bold text-slate-700">
-                        يمكن كتابة (نقل، فصل، غائب، 0 أو ٠) مباشرة داخل أي خانة درجة أيضاً.
+                        الغائب يُحسب كصفر، والنقل والفصل يظهران للجميع بوضوح.
                     </span>
                 </div>
 
@@ -609,7 +609,7 @@
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">الدرجات أو الحالات (قيمة واحدة في كل سطر حسب تسلسل الطلاب):</label>
                     <textarea id="bulkGradesTextarea" rows="8" placeholder="68&#10;0&#10;غائب&#10;نقل&#10;فصل" class="w-full border rounded-xl p-3 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-teal-500 font-bold text-center"></textarea>
-                    <p class="text-[11px] text-slate-500 mt-1">يمكن كتابة رقم أو (0 / ٠) أو (نقل / فصل / غائب) في كل سطر.</p>
+                    <p class="text-[11px] text-slate-500 mt-1">يمكن كتابة رقم أو (0 / ٠) أو (نقل / فصل / غائب) في كل سطر؛ وتبقى الأسطر الفارغة فارغة.</p>
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-3 border-t">
@@ -718,7 +718,9 @@
         ];
 
         const editableGradeIndices = [0, 1, 2, 3, 4, 5, 6, 7];
-        const SPECIAL_GRADE_LABELS = new Set(['نقل', 'فصل', 'غائب']);
+        /* الحالات الخاصة التي تبقى ظاهرة كحالة ولا تحسب كدرجة رقمية: نقل و فصل فقط.
+           أما غائب فيُعامل كالصفر (0) رقمياً. */
+        const DISPLAY_ONLY_STATUSES = new Set(['نقل', 'فصل']);
 
         let customHeaders = {
             col_no: 'ت', col_name: 'اسم الطالب', rep_sub: 'الدروس', rep_note: 'الملاحظات',
@@ -757,7 +759,10 @@
         let isDraggingNameSelection = false;
         let dragNameSelectionValue = true;
 
-        /* --- معالجة قيم الدرجات (أرقام، صفر صريح، نقل، فصل، غائب) --- */
+        /* --- معالجة قيم الدرجات:
+           - الخانة غير المدخلة تبقى '' (فارغة) ولا تظهر صفراً تلقائياً.
+           - '0' أو '٠' أو 'صفر' أو 'غائب' تُعامل كقيمة صفرية رقمية (0).
+           - 'نقل' و 'فصل' يبقيان كحالتين ظاهرتين للجميع. --- */
         function parseGradeToken(rawInput) {
             if (rawInput === null || rawInput === undefined) return '';
             const trimmed = normalizeWesternDigits(String(rawInput)).trim();
@@ -766,8 +771,9 @@
             const lower = trimmed.toLowerCase();
             if (lower === 'نقل' || lower === 'منقول') return 'نقل';
             if (lower === 'فصل' || lower === 'مفصول') return 'فصل';
-            if (lower === 'غائب' || lower === 'غايب' || lower === 'غ') return 'غائب';
-            if (lower === 'صفر' || lower === '0') return 0;
+            if (lower === 'غائب' || lower === 'غايب' || lower === 'غ' || lower === 'صفر' || lower === '0') {
+                return 0;
+            }
 
             const num = parseFloat(trimmed);
             if (!isNaN(num)) {
@@ -776,29 +782,43 @@
             return trimmed;
         }
 
-        function isSpecialGradeStatus(val) {
-            return typeof val === 'string' && SPECIAL_GRADE_LABELS.has(val);
+        function isDisplayOnlyStatus(val) {
+            return typeof val === 'string' && DISPLAY_ONLY_STATUSES.has(val);
         }
 
         function isExplicitZero(val) {
             return val === 0 || val === '0' || val === '٠';
         }
 
-        function isEmptyOrUnsetGrade(val) {
+        function isEmptyGrade(val) {
             return val === null || val === undefined || val === '';
         }
 
+        function isNumericOrZeroGrade(val) {
+            if (isEmptyGrade(val) || isDisplayOnlyStatus(val)) return false;
+            if (isExplicitZero(val)) return true;
+            const num = typeof val === 'number' ? val : parseFloat(normalizeWesternDigits(String(val)));
+            return !isNaN(num) && num >= 0;
+        }
+
+        function toNumericGradeValue(val) {
+            if (isExplicitZero(val)) return 0;
+            if (typeof val === 'number' && !isNaN(val)) return val;
+            const num = parseFloat(normalizeWesternDigits(String(val)));
+            return !isNaN(num) ? num : null;
+        }
+
+        /* لا يعرض '٠' إلا إذا كانت القيمة صفراً صريحاً مُدخَلاً؛ وإلا يبقى فارغاً '' */
         function formatGradeForDisplay(val) {
-            if (isSpecialGradeStatus(val)) return val;
+            if (isEmptyGrade(val)) return '';
+            if (isDisplayOnlyStatus(val)) return val;
             if (isExplicitZero(val)) return '٠';
-            if (isEmptyOrUnsetGrade(val)) return '';
             const num = parseFloat(val);
             if (!isNaN(num)) return toArabicDigits(num);
             return String(val);
         }
 
         function getGradeStatusBadgeClass(val) {
-            if (val === 'غائب') return 'bg-orange-100 text-orange-900 border-orange-400 text-xs';
             if (val === 'نقل') return 'bg-purple-100 text-purple-900 border-purple-400 text-xs';
             if (val === 'فصل') return 'bg-red-100 text-red-900 border-red-400 text-xs';
             if (isExplicitZero(val)) return 'bg-slate-200 text-slate-950 border-slate-500 text-base';
@@ -990,10 +1010,9 @@
 
         function extractSpokenStatusToken(phrase) {
             const norm = normalizeArabicText(phrase);
-            if (/\b(?:غائب|غايب)\b/.test(norm)) return 'غائب';
             if (/\b(?:نقل|منقول)\b/.test(norm)) return 'نقل';
             if (/\b(?:فصل|مفصول)\b/.test(norm)) return 'فصل';
-            if (/\bصفر\b/.test(norm)) return 0;
+            if (/\b(?:غائب|غايب|صفر)\b/.test(norm)) return 0;
             return null;
         }
 
@@ -1138,7 +1157,7 @@
             if (statusToken !== null) {
                 appendGradeLineToBulk(statusToken);
                 if (statusEl) {
-                    statusEl.innerText = `تمت إضافة الحالة في سطر مستقل: ${statusToken}`;
+                    statusEl.innerText = `تمت إضافة القيمة في سطر مستقل: ${statusToken}`;
                 }
                 return;
             }
@@ -1615,7 +1634,7 @@
             if (hint) {
                 hint.innerText = cellSelectionMode
                     ? "انقر أو اسحب فوق الخلايا أو الأسماء لتحديدها، ثم انسخها أو الصقها أو عيّن حالة أو احذف الدرجات."
-                    : "اكتب درجة أو (٠ / نقل / فصل / غائب) في الخلية مباشرة، أو حدد خلايا للنسخ/اللصق أو تعيين حالة.";
+                    : "اكتب درجة أو (٠ / نقل / فصل / غائب) في الخلية عند الحاجة، وتبقى الخانات غير المدخلة فارغة.";
             }
         }
 
@@ -1867,9 +1886,9 @@
                 return colsSet.map(cIdx => {
                     if (!selectedGradeCells.has(cellKey(rIdx, cIdx))) return '';
                     const val = g[cIdx];
-                    if (isSpecialGradeStatus(val)) return val;
+                    if (isEmptyGrade(val)) return '';
+                    if (isDisplayOnlyStatus(val)) return val;
                     if (isExplicitZero(val)) return '0';
-                    if (isEmptyOrUnsetGrade(val)) return '';
                     const num = parseFloat(val);
                     return !isNaN(num) ? String(num) : String(val);
                 }).join('\t');
@@ -2065,41 +2084,46 @@
             }
         }
 
-        function calcDynamicAverage(values) {
+        /* يحسب المعدل فقط للقيم المدخلة فعلياً (بما فيها الصفر والغائب الذي يُعدّ صفراً) */
+        function calcEnteredAverage(values) {
             const numericItems = values
                 .map(v => parseGradeToken(v))
-                .filter(v => typeof v === 'number' && !isNaN(v) && v >= 0);
-            if (numericItems.length === 0) return 0;
+                .filter(v => isNumericOrZeroGrade(v))
+                .map(v => toNumericGradeValue(v));
+            if (numericItems.length === 0) return null;
             const sum = numericItems.reduce((acc, cur) => acc + cur, 0);
             return schoolRound(sum / numericItems.length);
         }
 
         function computeStudentSubjectMetrics(g) {
             const arr = Array.isArray(g) ? g.map(parseGradeToken) : ['', '', '', '', '', '', '', ''];
-            const statuses = arr.filter(v => isSpecialGradeStatus(v));
-            const primaryStatus = statuses.length > 0 ? statuses[statuses.length - 1] : '';
+            const displayStatuses = arr.filter(v => isDisplayOnlyStatus(v));
+            const primaryStatus = displayStatuses.length > 0 ? displayStatuses[displayStatuses.length - 1] : '';
 
-            const hasTerm1 = [arr[0], arr[1], arr[2]].some(v => typeof v === 'number' && !isNaN(v));
-            const hasTerm2 = [arr[4], arr[5], arr[6]].some(v => typeof v === 'number' && !isNaN(v));
-            const hasMidterm = typeof arr[3] === 'number' && !isNaN(arr[3]);
-            const hasFinalExam = typeof arr[7] === 'number' && !isNaN(arr[7]);
+            const m1Val = calcEnteredAverage([arr[0], arr[1], arr[2]]);
+            const m2Val = calcEnteredAverage([arr[4], arr[5], arr[6]]);
+            const hasMidterm = isNumericOrZeroGrade(arr[3]);
+            const midtermNum = hasMidterm ? toNumericGradeValue(arr[3]) : null;
+            const hasFinalExam = isNumericOrZeroGrade(arr[7]);
+            const finalExamNum = hasFinalExam ? toNumericGradeValue(arr[7]) : null;
 
-            const m1 = hasTerm1 ? calcDynamicAverage([arr[0], arr[1], arr[2]]) : 0;
-            const m2 = hasTerm2 ? calcDynamicAverage([arr[4], arr[5], arr[6]]) : 0;
+            const canShowAnnual = !primaryStatus && m1Val !== null && hasMidterm && m2Val !== null;
+            const annualVal = canShowAnnual ? calcEnteredAverage([m1Val, m2Val, midtermNum]) : null;
 
-            const canShowAnnual = !primaryStatus && hasTerm1 && hasMidterm && hasTerm2;
-            const annual = canShowAnnual ? calcDynamicAverage([m1, m2, arr[3]]) : 0;
-
-            let finalGrade = 0;
             const canShowFinal = canShowAnnual && hasFinalExam;
-            if (canShowFinal) {
-                finalGrade = calcDynamicAverage([annual, arr[7]]);
-            }
+            const finalGradeVal = canShowFinal ? calcEnteredAverage([annualVal, finalExamNum]) : null;
 
             return {
-                m1, m2, annual, finalGrade,
-                hasTerm1, hasTerm2, hasMidterm, hasFinalExam,
-                canShowAnnual, canShowFinal,
+                m1: m1Val,
+                m2: m2Val,
+                annual: annualVal,
+                finalGrade: finalGradeVal,
+                hasTerm1: m1Val !== null,
+                hasTerm2: m2Val !== null,
+                hasMidterm,
+                hasFinalExam,
+                canShowAnnual,
+                canShowFinal,
                 specialStatus: primaryStatus
             };
         }
@@ -2221,7 +2245,7 @@
         subjects.forEach(sub => { schoolDb.grades[sub] = {}; });
 
         function getStorageKey(academicYear) {
-            return "qasim41_local_db_" + normalizeWesternDigits(academicYear).replace(/\s+/g, '');
+            return "qasim42_local_db_" + normalizeWesternDigits(academicYear).replace(/\s+/g, '');
         }
 
         function persistLocally(academicYear = null) {
@@ -2234,7 +2258,7 @@
                     grades: schoolDb.grades, savedYearsList, updatedAt: Date.now()
                 };
                 localStorage.setItem(getStorageKey(yr), JSON.stringify(payload));
-                localStorage.setItem("qasim41_years_registry", JSON.stringify(savedYearsList));
+                localStorage.setItem("qasim42_years_registry", JSON.stringify(savedYearsList));
             } catch (err) {
                 console.error("تعذر الحفظ في التخزين المحلي:", err);
             }
@@ -2242,7 +2266,7 @@
 
         function loadYearsRegistry() {
             try {
-                const rawYears = localStorage.getItem("qasim41_years_registry");
+                const rawYears = localStorage.getItem("qasim42_years_registry");
                 if (rawYears) {
                     const parsed = JSON.parse(rawYears);
                     if (Array.isArray(parsed)) {
@@ -2349,9 +2373,9 @@
                 if (!curArr) {
                     schoolDb.grades[sub][student] = [...incArr];
                 } else {
-                    const curHasNonZero = curArr.some(v => v !== 0 && v !== '' && v !== null && v !== undefined);
-                    const incHasNonZero = incArr.some(v => v !== 0 && v !== '' && v !== null && v !== undefined);
-                    if (!curHasNonZero && incHasNonZero) {
+                    const curHasEntered = curArr.some(v => !isEmptyGrade(v));
+                    const incHasEntered = incArr.some(v => !isEmptyGrade(v));
+                    if (!curHasEntered && incHasEntered) {
                         schoolDb.grades[sub][student] = [...incArr];
                     }
                 }
@@ -2585,7 +2609,7 @@
                 ];
 
                 columnValues.forEach((val, colIndex) => {
-                    if (isSpecialGradeStatus(val)) {
+                    if (isEmptyGrade(val) || isDisplayOnlyStatus(val)) {
                         columnStats[colIndex].failed++;
                         return;
                     }
@@ -2684,15 +2708,15 @@
                     ${buildGradeInputCell(currentSub, index, 0, g[0], 'bg-slate-50 text-lg')}
                     ${buildGradeInputCell(currentSub, index, 1, g[1], 'bg-slate-50 text-lg')}
                     ${buildGradeInputCell(currentSub, index, 2, g[2], 'bg-slate-50 text-lg')}
-                    <td class="p-1 border-b border-r border-slate-400 font-black text-blue-900 bg-blue-50/50 calc-m1 text-lg">٠</td>
+                    <td class="p-1 border-b border-r border-slate-400 font-black text-blue-900 bg-blue-50/50 calc-m1 text-lg"></td>
                     ${buildGradeInputCell(currentSub, index, 3, g[3], 'bg-amber-50 text-lg')}
                     ${buildGradeInputCell(currentSub, index, 4, g[4], 'bg-slate-50 text-lg')}
                     ${buildGradeInputCell(currentSub, index, 5, g[5], 'bg-slate-50 text-lg')}
                     ${buildGradeInputCell(currentSub, index, 6, g[6], 'bg-slate-50 text-lg')}
-                    <td class="p-1 border-b border-r border-slate-400 font-black text-emerald-900 bg-emerald-50/50 calc-m2 text-lg">٠</td>
-                    <td class="p-1 border-b border-r border-slate-400 font-black text-purple-900 bg-purple-50/50 calc-annual text-lg">٠</td>
+                    <td class="p-1 border-b border-r border-slate-400 font-black text-emerald-900 bg-emerald-50/50 calc-m2 text-lg"></td>
+                    <td class="p-1 border-b border-r border-slate-400 font-black text-purple-900 bg-purple-50/50 calc-annual text-lg"></td>
                     ${buildGradeInputCell(currentSub, index, 7, g[7], 'bg-rose-50 text-lg')}
-                    <td class="p-1 border-b border-r border-slate-400 font-black text-indigo-950 bg-slate-100 calc-final text-lg">٠</td>
+                    <td class="p-1 border-b border-r border-slate-400 font-black text-indigo-950 bg-slate-100 calc-final text-lg"></td>
                     <td class="p-1 border-b no-print"><button onclick="deleteStudentByIndex('${currentClass}', ${index})" class="text-red-500 hover:text-red-700 font-bold">✕</button></td>
                 `;
 
@@ -2839,13 +2863,14 @@
             persistLocally();
         }
 
+        /* لا يظهر في خانات المعدل المحسوبة إلا ما تم إدخاله فعلياً؛ وما لم يُدخل يبقى فارغاً */
         window.calcRowValues = function(row, g) {
             const metrics = computeStudentSubjectMetrics(g);
 
-            row.querySelector('.calc-m1').innerText = metrics.specialStatus || toArabicDigits(metrics.m1);
-            row.querySelector('.calc-m2').innerText = metrics.specialStatus || toArabicDigits(metrics.m2);
-            row.querySelector('.calc-annual').innerText = metrics.specialStatus || (metrics.canShowAnnual ? toArabicDigits(metrics.annual) : '٠');
-            row.querySelector('.calc-final').innerText = metrics.specialStatus || (metrics.canShowFinal ? toArabicDigits(metrics.finalGrade) : '٠');
+            row.querySelector('.calc-m1').innerText = metrics.specialStatus || (metrics.m1 !== null ? toArabicDigits(metrics.m1) : '');
+            row.querySelector('.calc-m2').innerText = metrics.specialStatus || (metrics.m2 !== null ? toArabicDigits(metrics.m2) : '');
+            row.querySelector('.calc-annual').innerText = metrics.specialStatus || (metrics.canShowAnnual && metrics.annual !== null ? toArabicDigits(metrics.annual) : '');
+            row.querySelector('.calc-final').innerText = metrics.specialStatus || (metrics.canShowFinal && metrics.finalGrade !== null ? toArabicDigits(metrics.finalGrade) : '');
         }
 
         window.saveDataToCloud = async function() {
@@ -3125,7 +3150,7 @@
 
                     if (metrics.specialStatus) {
                         hasIncompleteData = true;
-                    } else if (metrics.canShowFinal) {
+                    } else if (metrics.canShowFinal && finalGrade !== null) {
                         hasGrade = true;
                         if (finalGrade >= 50) {
                             isPassed = true;
@@ -3145,7 +3170,7 @@
                         if (b.finalGrade !== a.finalGrade) {
                             return b.finalGrade - a.finalGrade;
                         }
-                        return a.annual - b.annual;
+                        return (a.annual || 0) - (b.annual || 0);
                     });
 
                     failingItems.forEach(item => {
@@ -3163,16 +3188,14 @@
 
                 let tableRowsHtml = '';
                 studentSubjectsEvaluation.forEach(item => {
-                    let annualTxt = item.specialStatus || (item.annual > 0 ? toArabicDigits(item.annual) : (isExplicitZero(item.annual) ? '٠' : '٠'));
-                    let finalTxt = item.specialStatus || (item.canShowFinal ? toArabicDigits(item.finalGrade) : '٠');
+                    let annualTxt = item.specialStatus || (item.annual !== null ? toArabicDigits(item.annual) : '');
+                    let finalTxt = item.specialStatus || (item.canShowFinal && item.finalGrade !== null ? toArabicDigits(item.finalGrade) : '');
                     let note = '--';
                     let noteColor = "text-slate-500 font-medium";
 
                     if (item.specialStatus) {
                         note = item.specialStatus;
-                        noteColor = item.specialStatus === 'غائب'
-                            ? "text-orange-700 font-bold"
-                            : (item.specialStatus === 'نقل' ? "text-purple-700 font-bold" : "text-red-700 font-bold");
+                        noteColor = item.specialStatus === 'نقل' ? "text-purple-700 font-bold" : "text-red-700 font-bold";
                     } else if (item.hasGrade) {
                         if (item.isPassed) {
                             if (item.byGrace) {
@@ -3198,14 +3221,14 @@
                         gradedSubjectsCount++;
                     }
 
-                    const c0 = formatGradeForDisplay(item.g[0]) || '٠';
-                    const c1 = formatGradeForDisplay(item.g[1]) || '٠';
-                    const c2 = formatGradeForDisplay(item.g[2]) || '٠';
-                    const c3 = formatGradeForDisplay(item.g[3]) || '٠';
-                    const c4 = formatGradeForDisplay(item.g[4]) || '٠';
-                    const c5 = formatGradeForDisplay(item.g[5]) || '٠';
-                    const c6 = formatGradeForDisplay(item.g[6]) || '٠';
-                    const c7 = formatGradeForDisplay(item.g[7]) || '٠';
+                    const c0 = formatGradeForDisplay(item.g[0]);
+                    const c1 = formatGradeForDisplay(item.g[1]);
+                    const c2 = formatGradeForDisplay(item.g[2]);
+                    const c3 = formatGradeForDisplay(item.g[3]);
+                    const c4 = formatGradeForDisplay(item.g[4]);
+                    const c5 = formatGradeForDisplay(item.g[5]);
+                    const c6 = formatGradeForDisplay(item.g[6]);
+                    const c7 = formatGradeForDisplay(item.g[7]);
 
                     tableRowsHtml += `
                         <tr>
@@ -3213,12 +3236,12 @@
                             <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${c0}</td>
                             <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${c1}</td>
                             <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${c2}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-blue-950 bg-blue-50/60 text-[11px] md:text-[12px] w-[6%]">${toArabicDigits(item.m1)}</td>
+                            <td class="p-1 border border-slate-600 font-normal text-blue-950 bg-blue-50/60 text-[11px] md:text-[12px] w-[6%]">${item.m1 !== null ? toArabicDigits(item.m1) : ''}</td>
                             <td class="p-1 border border-slate-600 bg-amber-50 font-normal text-slate-950 text-[11px] md:text-[12px] w-[6%]">${c3}</td>
                             <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${c4}</td>
                             <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${c5}</td>
                             <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${c6}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-emerald-950 bg-emerald-50/60 text-[11px] md:text-[12px] w-[6%]">${toArabicDigits(item.m2)}</td>
+                            <td class="p-1 border border-slate-600 font-normal text-emerald-950 bg-emerald-50/60 text-[11px] md:text-[12px] w-[6%]">${item.m2 !== null ? toArabicDigits(item.m2) : ''}</td>
                             <td class="p-1 border border-slate-600 font-normal text-purple-950 bg-purple-50/60 text-[11px] md:text-[12px] w-[6%]">${annualTxt}</td>
                             <td class="p-1 border border-slate-600 bg-rose-50 font-normal text-slate-950 text-[11px] md:text-[12px] w-[6%]">${c7}</td>
                             <td class="p-1 border border-slate-600 bg-indigo-50 font-normal text-indigo-950 text-[11px] md:text-[12px] w-[6%]">${finalTxt}</td>
@@ -3227,9 +3250,10 @@
                     `;
                 });
 
-                const finalAverageDisplay = isAllPassed && gradedSubjectsCount > 0
-                    ? toArabicDigits(calcDynamicAverage(studentSubjectsEvaluation.filter(i => i.hasGrade).map(i => i.finalGrade)))
-                    : '';
+                const avgVal = isAllPassed && gradedSubjectsCount > 0
+                    ? calcEnteredAverage(studentSubjectsEvaluation.filter(i => i.hasGrade).map(i => i.finalGrade))
+                    : null;
+                const finalAverageDisplay = avgVal !== null ? toArabicDigits(avgVal) : '';
 
                 cardDiv.innerHTML = `
                     <div class="text-center border-b border-slate-800 pb-0.5 flex flex-col items-center justify-center relative">
