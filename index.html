@@ -475,6 +475,34 @@
         </section>
     </div>
 
+    <!-- نافذة إضافة طالب فردي (مع الإدخال الصوتي) -->
+    <div id="addStudentModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="font-bold text-lg text-indigo-900">إضافة طالب جديد</h3>
+                <button onclick="closeAddStudentModal()" class="text-slate-400 hover:text-slate-600 font-bold text-lg">✕</button>
+            </div>
+            <div class="space-y-3 text-sm">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">اسم الطالب (كتابة أو نطق صوتي):</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="newStudentNameInput" onkeypress="if(event.key==='Enter'){confirmAddStudent();}" placeholder="مثال: علي حسن كريم" class="flex-1 border rounded-xl px-3 py-2 bg-slate-50 font-bold text-right outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button type="button" id="singleStudentVoiceBtn" onclick="startSingleStudentVoice()" class="bg-cyan-600 hover:bg-cyan-700 text-white px-3 py-2 rounded-xl text-xs font-bold shadow transition whitespace-nowrap">
+                            🎙️ نطق الاسم
+                        </button>
+                    </div>
+                    <p id="singleStudentVoiceStatus" class="text-[11px] text-cyan-800 font-semibold mt-1.5">
+                        اكتب اسم الطالب أو اضغط "نطق الاسم" للتحدث به مباشرة.
+                    </p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-3 border-t">
+                <button onclick="closeAddStudentModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 rounded-xl font-medium text-sm transition">إلغاء</button>
+                <button onclick="confirmAddStudent()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl font-medium text-sm transition">إضافة الطالب</button>
+            </div>
+        </div>
+    </div>
+
     <!-- نافذة لصق درجات دفعة واحدة (مع الإملاء الصوتي المتقدم ومنع التكرار والأوامر الصوتية) -->
     <div id="bulkGradesModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
@@ -549,12 +577,12 @@
         </div>
     </div>
 
-    <!-- نافذة الاستيراد -->
+    <!-- نافذة الاستيراد (مع الإدخال الصوتي للأسماء ومنع التكرار والأوامر الصوتية) -->
     <div id="importModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 class="font-bold text-lg text-indigo-900">استيراد وإضافة بيانات الطلاب</h3>
-                <button onclick="closeImportModal()" class="text-slate-400 hover:text-slate-600 font-bold text-lg">✕</button>
+                <button onclick="closeImportModal(); stopImportVoiceDictation();" class="text-slate-400 hover:text-slate-600 font-bold text-lg">✕</button>
             </div>
             
             <div class="space-y-3 text-sm">
@@ -564,25 +592,34 @@
                 </div>
 
                 <div class="bg-indigo-50 p-3 rounded-xl border border-indigo-100 space-y-2">
-                    <p class="font-bold text-indigo-900 text-xs">طرق الإدخال السريع:</p>
-                    <div class="flex gap-2 flex-wrap">
+                    <p class="font-bold text-indigo-900 text-xs">طرق الإدخال السريع والصوتي:</p>
+                    <div class="flex gap-2 flex-wrap items-center">
                         <label class="bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-800 px-3 py-2 rounded-xl cursor-pointer text-xs font-semibold flex items-center gap-1 shadow-sm">
                             📁 رفع من ملف أو نص (.txt / .csv)
                             <input type="file" id="fileInput" accept=".txt,.csv" class="hidden" onchange="handleFileUpload(event)">
                         </label>
+                        <button type="button" id="importVoiceBtn" onclick="toggleImportVoiceDictation()" class="bg-cyan-600 hover:bg-cyan-700 text-white px-3 py-2 rounded-xl text-xs font-bold shadow transition">
+                            🎙️ إملاء صوتي للأسماء
+                        </button>
+                        <button type="button" onclick="clearImportTextarea()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-2 rounded-xl text-xs font-bold transition">
+                            مسح النص
+                        </button>
                     </div>
+                    <p id="importVoiceStatus" class="text-[11px] text-cyan-900 font-semibold">
+                        انطق أسماء الطلاب (كل اسم في سطر مستقل بدون تكرار) أو قل: "احذف [الاسم]" أو "احذف آخر اسم" أو "استبدل [الاسم] بـ [اسم جديد]".
+                    </p>
                 </div>
 
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">لصق نص (أسماء أو من جدول Excel / Word):</label>
+                    <label class="block font-bold text-slate-700 mb-1">لصق أو إملاء أسماء الطلاب (اسم واحد في كل سطر):</label>
                     <textarea id="importTextarea" rows="5" placeholder="أحمد محمد علي&#10;حسين كريم حسن&#10;علي رضا كاظم" class="w-full border rounded-xl p-3 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-indigo-500 font-medium"></textarea>
-                    <p class="text-[11px] text-slate-500 mt-1">يدعم النسخ واللصق المباشر من جدول Excel أو Word (كل طالب في سطر مستقل).</p>
+                    <p class="text-[11px] text-slate-500 mt-1">يدعم النسخ واللصق المباشر من جدول Excel أو Word والإملاء الصوتي (كل طالب في سطر مستقل بدون تكرار).</p>
                 </div>
             </div>
 
             <div class="flex justify-end gap-2 pt-3 border-t">
-                <button onclick="closeImportModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 rounded-xl font-medium text-sm transition">إلغاء</button>
-                <button onclick="processImportData()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl font-medium text-sm transition">إدراج الطلاب إلى السجل</button>
+                <button onclick="closeImportModal(); stopImportVoiceDictation();" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 rounded-xl font-medium text-sm transition">إلغاء</button>
+                <button onclick="stopImportVoiceDictation(); processImportData();" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl font-medium text-sm transition">إدراج الطلاب إلى السجل</button>
             </div>
         </div>
     </div>
@@ -661,6 +698,12 @@
         let lastStudentIndexSpoken = -1;
         let spokenStudentEntries = new Map(); // studentName -> { rowIndex, grade }
 
+        /* --- الإملاء الصوتي لنافذة الاستيراد وإضافة طالب فردي --- */
+        let importRecognition = null;
+        let isImportListening = false;
+        let lastImportTranscript = '';
+        let lastImportTimestamp = 0;
+
         function normalizeArabicText(str) {
             return normalizeWesternDigits(String(str || ''))
                 .replace(/[أإآا]/g, 'ا')
@@ -680,18 +723,15 @@
             const normQuery = normalizeArabicText(spokenName);
             if (!normQuery || students.length === 0) return -1;
 
-            // 1. تطابق كامل أو شبه كامل
             let exactIdx = students.findIndex(st => normalizeArabicText(st) === normQuery);
             if (exactIdx !== -1) return exactIdx;
 
-            // 2. تطابق احتواء الاسم
             let containsIdx = students.findIndex(st => {
                 const normSt = normalizeArabicText(st);
                 return normSt.includes(normQuery) || normQuery.includes(normSt);
             });
             if (containsIdx !== -1) return containsIdx;
 
-            // 3. تطابق كلمات الاسم (الاسم الأول + الأب)
             const qWords = normQuery.split(' ').filter(w => w.length > 1);
             if (qWords.length >= 2) {
                 let multiMatchIdx = students.findIndex(st => {
@@ -701,7 +741,6 @@
                 if (multiMatchIdx !== -1) return multiMatchIdx;
             }
 
-            // 4. تطابق الاسم الأول فقط إذا كان واضحاً
             if (qWords.length === 1) {
                 let firstNameIdx = students.findIndex(st => normalizeArabicText(st).split(' ')[0] === qWords[0]);
                 if (firstNameIdx !== -1) return firstNameIdx;
@@ -730,7 +769,6 @@
             const lines = ta.value.split(/\r?\n/);
             if (rowIndex < lines.length) {
                 lines[rowIndex] = '';
-                // إزالة الأسطر الفارغة الزائدة في النهاية فقط
                 while (lines.length > 0 && lines[lines.length - 1].trim() === '') {
                     lines.pop();
                 }
@@ -743,7 +781,6 @@
             if (!ta) return;
 
             const lines = ta.value.split(/\r?\n/);
-            // ملء أول سطر فارغ ضمن الأسطر الموجودة، أو إضافة سطر جديد في النهاية
             const emptyIdx = lines.findIndex((l, idx) => idx < lines.length - 1 && l.trim() === '');
             if (emptyIdx !== -1) {
                 lines[emptyIdx] = String(lineText);
@@ -805,7 +842,6 @@
             const results = [];
             const clean = normalizeWesternDigits(phrase).replace(/[،,؛;]+/g, ' ');
 
-            // استخراج الأرقام المكتوبة كأرقام مستقلة أولاً (مثل 68 54 65)
             const numRegex = /\b\d+(?:\.\d+)?\b/g;
             let m;
             while ((m = numRegex.exec(clean)) !== null) {
@@ -816,7 +852,6 @@
             }
             if (results.length > 0) return results;
 
-            // استخراج الأرقام الكلامية (مثل تسعون أو خمسة وثمانون)
             const words = normalizeArabicText(phrase).split(' ').filter(w => w && w !== 'و');
             for (let i = 0; i < words.length; i++) {
                 const pair3 = i + 2 < words.length ? `${words[i]} ${words[i+1]} ${words[i+2]}` : '';
@@ -841,7 +876,6 @@
         function tryHandleVoiceCommand(rawText, statusEl) {
             const norm = normalizeArabicText(rawText);
 
-            // 1. أمر استبدال/تصحيح: "احذف [اسم] اجعلها [اسم/درجة]" أو "استبدل [اسم] بـ [اسم/درجة]"
             const replaceMatch = norm.match(/^(?:احذف|امسح|الغ|استبدل|غير)\s+(.+?)\s+(?:اجعلها|اجعله|بدلها|بدله|ب)\s+(.+)$/);
             if (replaceMatch) {
                 const oldTarget = replaceMatch[1].trim();
@@ -854,7 +888,6 @@
                     removeGradeAtRowIndex(oldIdx);
                 }
 
-                // التحقق هل الجديد اسم طالب + درجة أو درجة فقط أو اسم طالب فقط
                 const newStudentIdx = findMatchingStudentIndex(newTarget);
                 const numsInNew = extractGradeNumbersFromPhrase(newTarget);
 
@@ -873,7 +906,6 @@
                     return true;
                 }
 
-                // إزالة اسم الطالب الجديد من النص لاستخراج الدرجة فقط إذا وُجد
                 let nameWithoutGrade = newTarget;
                 numsInNew.forEach(n => {
                     nameWithoutGrade = nameWithoutGrade.replace(new RegExp(`\\b${n}\\b`, 'g'), ' ');
@@ -898,7 +930,6 @@
                 }
             }
 
-            // 2. أمر تعديل الدرجة الحالية فقط: "اجعلها 45" أو "غيرها الى 50"
             const editGradeOnly = norm.match(/^(?:اجعلها|اجعله|غيرها|غيره|عدلها|عدله)(?:\s+(?:الى|إلى|ب))?\s+(.+)$/);
             if (editGradeOnly) {
                 const nums = extractGradeNumbersFromPhrase(editGradeOnly[1]);
@@ -909,7 +940,6 @@
                 }
             }
 
-            // 3. أمر حذف طالب أو سطر: "احذف طيبة مشتاق" أو "احذف آخر سطر"
             const deleteMatch = norm.match(/^(?:احذف|امسح|الغ|اشطب)\s+(.+)$/);
             if (deleteMatch) {
                 const target = deleteMatch[1].trim();
@@ -939,7 +969,6 @@
             const normalized = normalizeWesternDigits(rawChunk).trim();
             if (!normalized) return;
 
-            // منع معالجة نفس الجملة المكررة خلال ثانيتين
             const now = Date.now();
             const normKey = normalizeArabicText(normalized);
             if (normKey === lastProcessedTranscript && (now - lastProcessedTimestamp) < 2000) {
@@ -952,18 +981,15 @@
                 statusEl.innerText = `سمعت: "${normalized}"`;
             }
 
-            // التحقق أولاً من أوامر الحذف والتعديل الصوتية
             if (tryHandleVoiceCommand(normalized, statusEl)) {
                 return;
             }
 
-            // تخطي سطر عند قول "تخطي" أو "فارغ"
             if (/^(تخطي|فارغ|ماكو|بعده|التالي)$/i.test(normKey)) {
                 appendGradeLineToBulk('');
                 return;
             }
 
-            // التحقق هل نطق اسم طالب مع درجة (مثل: "سكينة علي هادي 65")
             const numsFound = extractGradeNumbersFromPhrase(normalized);
             let namePart = normalized;
             numsFound.forEach(n => {
@@ -994,7 +1020,6 @@
                 return;
             }
 
-            // إذا كانت درجات فقط (آحاد وعشرات)، نضع كل درجة في سطر مستقل أسفل الأخرى
             if (numsFound.length > 0) {
                 numsFound.forEach(val => {
                     appendGradeLineToBulk(val);
@@ -1027,6 +1052,8 @@
                 alert("المتصفح الحالي لا يدعم التعرف الصوتي المباشر. استخدم متصفح Chrome أو Edge.");
                 return;
             }
+
+            stopImportVoiceDictation();
 
             try {
                 if (bulkRecognition) {
@@ -1116,6 +1143,282 @@
             spokenStudentEntries.clear();
             lastStudentIndexSpoken = -1;
             lastProcessedTranscript = '';
+        }
+
+        /* --- دوال الإملاء الصوتي لأسماء الطلاب (الاستيراد + إضافة طالب فردي) --- */
+        function cleanSpokenStudentName(raw) {
+            return normalizeWesternDigits(String(raw || ''))
+                .replace(/[\d٠-٩.,،؛:!?()\-]+/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function getImportLines() {
+            const ta = document.getElementById('importTextarea');
+            if (!ta) return [];
+            return ta.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        }
+
+        function setImportLines(lines) {
+            const ta = document.getElementById('importTextarea');
+            if (!ta) return;
+            const unique = [];
+            const seen = new Set();
+            lines.forEach(l => {
+                const c = l.trim();
+                const k = normalizeArabicText(c);
+                if (c && k && !seen.has(k)) {
+                    seen.add(k);
+                    unique.push(c);
+                }
+            });
+            ta.value = unique.length > 0 ? unique.join('\n') + '\n' : '';
+            ta.scrollTop = ta.scrollHeight;
+        }
+
+        function isNameAlreadyInClassOrBox(candidateName, lines) {
+            const candKey = normalizeArabicText(candidateName);
+            if (!candKey) return true;
+            if (lines.some(l => normalizeArabicText(l) === candKey)) return true;
+
+            const currentClass = document.getElementById('classSectionSelect')?.value || 'الخامس الابتدائي - أ';
+            const existingStudents = classStudentsMap[currentClass] || [];
+            return existingStudents.some(st => normalizeArabicText(st) === candKey);
+        }
+
+        function handleSpokenImportChunk(rawChunk) {
+            const statusEl = document.getElementById('importVoiceStatus');
+            const normalized = normalizeWesternDigits(rawChunk).trim();
+            if (!normalized) return;
+
+            const now = Date.now();
+            const normKey = normalizeArabicText(normalized);
+            if (normKey === lastImportTranscript && (now - lastImportTimestamp) < 2000) {
+                return;
+            }
+            lastImportTranscript = normKey;
+            lastImportTimestamp = now;
+
+            if (statusEl) {
+                statusEl.innerText = `سمعت: "${normalized}"`;
+            }
+
+            let lines = getImportLines();
+
+            // 1. أمر استبدال اسم: "احذف [اسم] اجعلها [اسم جديد]" أو "استبدل [اسم] بـ [اسم جديد]"
+            const replaceMatch = normKey.match(/^(?:احذف|امسح|الغ|استبدل|غير)\s+(.+?)\s+(?:اجعلها|اجعله|بدلها|بدله|ب)\s+(.+)$/);
+            if (replaceMatch) {
+                const oldKey = normalizeArabicText(replaceMatch[1]);
+                const newName = cleanSpokenStudentName(replaceMatch[2]);
+                lines = lines.filter(l => !normalizeArabicText(l).includes(oldKey));
+                if (newName && !isNameAlreadyInClassOrBox(newName, lines)) {
+                    lines.push(newName);
+                }
+                setImportLines(lines);
+                if (statusEl) {
+                    statusEl.innerText = `تم تعديل الاسم إلى "${newName}" دون تكرار.`;
+                }
+                return;
+            }
+
+            // 2. أمر حذف اسم أو آخر اسم: "احذف [اسم]" أو "احذف آخر اسم"
+            const deleteMatch = normKey.match(/^(?:احذف|امسح|الغ|اشطب)\s+(.+)$/);
+            if (deleteMatch) {
+                const targetKey = normalizeArabicText(deleteMatch[1]);
+                if (/^(اخر|الاخير|اخر اسم|الاسم الاخير|اخر سطر|السطر الاخير|السابق)$/.test(targetKey)) {
+                    lines.pop();
+                    setImportLines(lines);
+                    if (statusEl) statusEl.innerText = `تم حذف آخر اسم من القائمة.`;
+                    return;
+                }
+                const beforeLen = lines.length;
+                lines = lines.filter(l => !normalizeArabicText(l).includes(targetKey));
+                setImportLines(lines);
+                if (statusEl) {
+                    statusEl.innerText = lines.length < beforeLen
+                        ? `تم حذف "${deleteMatch[1].trim()}" من القائمة.`
+                        : `لم يتم العثور على "${deleteMatch[1].trim()}" في القائمة الحالية.`;
+                }
+                return;
+            }
+
+            // 3. إضافة اسم أو أسماء مفصولة بفاصلة أو "و" كسطر مستقل بدون تكرار
+            const parts = normalized.split(/[،,\n]+/).map(p => cleanSpokenStudentName(p)).filter(Boolean);
+            let addedNames = [];
+            let skippedDuplicates = [];
+
+            parts.forEach(part => {
+                if (isNameAlreadyInClassOrBox(part, lines)) {
+                    skippedDuplicates.push(part);
+                } else {
+                    lines.push(part);
+                    addedNames.push(part);
+                }
+            });
+
+            setImportLines(lines);
+
+            if (statusEl) {
+                if (addedNames.length > 0 && skippedDuplicates.length === 0) {
+                    statusEl.innerText = `تمت إضافة: "${addedNames.join(' ، ')}"`;
+                } else if (addedNames.length > 0 && skippedDuplicates.length > 0) {
+                    statusEl.innerText = `تمت إضافة "${addedNames.join(' ، ')}" وتجاهل المكرر: "${skippedDuplicates.join(' ، ')}"`;
+                } else if (skippedDuplicates.length > 0) {
+                    statusEl.innerText = `تم تجاهل التكرار: "${skippedDuplicates.join(' ، ')}" موجود مسبقاً.`;
+                }
+            }
+        }
+
+        window.toggleImportVoiceDictation = function() {
+            if (isImportListening) {
+                stopImportVoiceDictation();
+            } else {
+                startImportVoiceDictation();
+            }
+        }
+
+        window.startImportVoiceDictation = function() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const statusEl = document.getElementById('importVoiceStatus');
+            const btnEl = document.getElementById('importVoiceBtn');
+
+            if (!SpeechRecognition) {
+                alert("المتصفح الحالي لا يدعم التعرف الصوتي المباشر. استخدم متصفح Chrome أو Edge.");
+                return;
+            }
+
+            stopBulkVoiceDictation();
+
+            try {
+                if (importRecognition) {
+                    importRecognition.onend = null;
+                    importRecognition.onresult = null;
+                    importRecognition.stop();
+                }
+            } catch (e) {}
+
+            lastImportTranscript = '';
+            lastImportTimestamp = 0;
+
+            importRecognition = new SpeechRecognition();
+            importRecognition.lang = 'ar-IQ';
+            importRecognition.continuous = true;
+            importRecognition.interimResults = false;
+
+            isImportListening = true;
+            if (btnEl) {
+                btnEl.className = "bg-rose-600 hover:bg-rose-700 text-white px-3 py-2 rounded-xl text-xs font-bold shadow transition";
+                btnEl.innerText = "⏹️ إيقاف الاستماع";
+            }
+            if (statusEl) {
+                statusEl.innerText = "🎤 جاري الاستماع للأسماء... انطق اسم الطالب أو قل أمر حذف/تعديل.";
+            }
+
+            importRecognition.onresult = function(event) {
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    if (event.results[i].isFinal) {
+                        const transcript = event.results[i][0].transcript || '';
+                        handleSpokenImportChunk(transcript);
+                    }
+                }
+            };
+
+            importRecognition.onerror = function(event) {
+                if (statusEl) {
+                    statusEl.innerText = `تنبيه الصوت: ${event.error === 'not-allowed' ? 'يرجى السماح باستخدام الميكروفون من المتصفح.' : event.error}`;
+                }
+                if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                    stopImportVoiceDictation();
+                }
+            };
+
+            importRecognition.onend = function() {
+                if (isImportListening) {
+                    try {
+                        importRecognition.start();
+                    } catch (e) {
+                        stopImportVoiceDictation();
+                    }
+                }
+            };
+
+            try {
+                importRecognition.start();
+            } catch (e) {
+                stopImportVoiceDictation();
+            }
+        }
+
+        window.stopImportVoiceDictation = function() {
+            isImportListening = false;
+            const btnEl = document.getElementById('importVoiceBtn');
+            const statusEl = document.getElementById('importVoiceStatus');
+            try {
+                if (importRecognition) {
+                    importRecognition.onend = null;
+                    importRecognition.onresult = null;
+                    importRecognition.stop();
+                    importRecognition = null;
+                }
+            } catch (e) {}
+
+            if (btnEl) {
+                btnEl.className = "bg-cyan-600 hover:bg-cyan-700 text-white px-3 py-2 rounded-xl text-xs font-bold shadow transition";
+                btnEl.innerText = "🎙️ إملاء صوتي للأسماء";
+            }
+            if (statusEl) {
+                statusEl.innerText = "تم إيقاف الاستماع. راجع الأسماء ثم اضغط 'إدراج الطلاب إلى السجل'.";
+            }
+        }
+
+        window.clearImportTextarea = function() {
+            const ta = document.getElementById('importTextarea');
+            if (ta) ta.value = '';
+            lastImportTranscript = '';
+        }
+
+        window.startSingleStudentVoice = function() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const statusEl = document.getElementById('singleStudentVoiceStatus');
+            const inputEl = document.getElementById('newStudentNameInput');
+
+            if (!SpeechRecognition) {
+                alert("المتصفح الحالي لا يدعم التعرف الصوتي المباشر. استخدم متصفح Chrome أو Edge.");
+                return;
+            }
+
+            stopBulkVoiceDictation();
+            stopImportVoiceDictation();
+
+            const rec = new SpeechRecognition();
+            rec.lang = 'ar-IQ';
+            rec.continuous = false;
+            rec.interimResults = false;
+
+            if (statusEl) statusEl.innerText = "🎤 جاري الاستماع... انطق اسم الطالب الآن.";
+
+            rec.onresult = function(event) {
+                const spoken = event.results[0][0].transcript || '';
+                const cleaned = cleanSpokenStudentName(spoken);
+                if (cleaned && inputEl) {
+                    inputEl.value = cleaned;
+                    if (statusEl) statusEl.innerText = `تم التقاط الاسم: "${cleaned}" — اضغط "إضافة الطالب".`;
+                } else if (statusEl) {
+                    statusEl.innerText = `لم أميّز اسماً واضحاً في: "${spoken}"`;
+                }
+            };
+
+            rec.onerror = function(event) {
+                if (statusEl) {
+                    statusEl.innerText = event.error === 'not-allowed'
+                        ? "يرجى السماح باستخدام الميكروفون من المتصفح."
+                        : `تنبيه الصوت: ${event.error}`;
+                }
+            };
+
+            try {
+                rec.start();
+            } catch (e) {}
         }
 
         function getCurrentHeaderLabel(key, fallback) {
@@ -2118,8 +2421,21 @@
         }
 
         window.addNewStudent = function() {
+            const inputEl = document.getElementById('newStudentNameInput');
+            const statusEl = document.getElementById('singleStudentVoiceStatus');
+            if (inputEl) inputEl.value = '';
+            if (statusEl) statusEl.innerText = 'اكتب اسم الطالب أو اضغط "نطق الاسم" للتحدث به مباشرة.';
+            document.getElementById('addStudentModal').classList.remove('hidden');
+            if (inputEl) inputEl.focus();
+        }
+
+        window.closeAddStudentModal = function() {
+            document.getElementById('addStudentModal').classList.add('hidden');
+        }
+
+        window.confirmAddStudent = function() {
             const currentClass = document.getElementById('classSectionSelect').value;
-            const name = prompt("أدخل اسم الطالب الجديد:");
+            const name = document.getElementById('newStudentNameInput')?.value || '';
             if (name && name.trim() !== "") {
                 const cleanName = name.trim();
                 if (!classStudentsMap[currentClass]) classStudentsMap[currentClass] = [];
@@ -2136,6 +2452,7 @@
                     }
                 });
                 persistLocally();
+                closeAddStudentModal();
                 renderTable();
             }
         }
@@ -2166,6 +2483,7 @@
 
         window.openImportModal = function() {
             const currentClass = document.getElementById('classSectionSelect').value;
+            lastImportTranscript = '';
             document.getElementById('importTargetClass').value = currentClass;
             document.getElementById('importTextarea').value = '';
             document.getElementById('importModal').classList.remove('hidden');
@@ -2471,6 +2789,7 @@
 
         window.addEventListener('beforeunload', () => {
             stopBulkVoiceDictation();
+            stopImportVoiceDictation();
             persistLocally();
         });
 
