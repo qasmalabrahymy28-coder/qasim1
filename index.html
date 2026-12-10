@@ -272,7 +272,7 @@
                         </button>
                     </div>
                     <span id="cellSelectionHint" class="text-xs font-bold text-amber-900">
-                        الخانة الفارغة تبقى فارغة دون إضافة أصفار؛ ويمكن تعيين حالة (غائب / نقل / فصل) للمحدد عند الحاجة.
+                        الخانة الفارغة لا تُحسب؛ أما الصفر (٠) اليدوي فيُكتب ويُجمع ويُقسم على عدد الدرجات المدخلة.
                     </span>
                 </div>
 
@@ -593,14 +593,14 @@
                         </div>
                     </div>
                     <p id="bulkVoiceStatus" class="text-[11px] text-cyan-800 font-semibold">
-                        انطق الدرجات أو الحالات (مثال: 68 أو غائب أو نقل أو فصل) أو قل: "احذف طيبة مشتاق، اجعلها 45".
+                        انطق الدرجات أو الحالات (مثال: 68 أو 0 أو غائب أو نقل أو فصل) أو قل: "احذف طيبة مشتاق، اجعلها 45".
                     </p>
                 </div>
 
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">الدرجات أو الحالات (قيمة واحدة في كل سطر حسب تسلسل الطلاب):</label>
-                    <textarea id="bulkGradesTextarea" rows="8" placeholder="68&#10;غائب&#10;نقل&#10;فصل" class="w-full border rounded-xl p-3 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-teal-500 font-bold text-center"></textarea>
-                    <p class="text-[11px] text-slate-500 mt-1">يمكن كتابة رقم أو (نقل / فصل / غائب) في كل سطر؛ وتبقى الأسطر الفارغة فارغة.</p>
+                    <textarea id="bulkGradesTextarea" rows="8" placeholder="68&#10;0&#10;غائب&#10;نقل" class="w-full border rounded-xl p-3 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-teal-500 font-bold text-center"></textarea>
+                    <p class="text-[11px] text-slate-500 mt-1">يمكن كتابة رقم (بما فيه 0) أو (نقل / فصل / غائب) في كل سطر؛ وتبقى الأسطر الفارغة فارغة.</p>
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-3 border-t">
@@ -747,8 +747,8 @@
         let isDraggingNameSelection = false;
         let dragNameSelectionValue = true;
 
-        /* ينظّف أي أصفار قديمة أو خانات فارغة لتبقى فارغة ما لم يُكتب "غائب" صراحةً */
-        function parseGradeToken(rawInput, { stripZero = false } = {}) {
+        /* يحلل الدرجة المدخلة: يسمح بـ 0 عند الإدخال اليدوي، وينظف الأصفار القديمة عند قراءة السجلات السابقة */
+        function parseGradeToken(rawInput, { stripLegacyZero = false } = {}) {
             if (rawInput === null || rawInput === undefined) return '';
             const trimmed = normalizeWesternDigits(String(rawInput)).trim();
             if (trimmed === '') return '';
@@ -760,15 +760,15 @@
 
             const num = parseFloat(trimmed);
             if (!isNaN(num)) {
-                if (stripZero && num === 0) return '';
+                if (stripLegacyZero && num === 0) return '';
                 return num;
             }
             return trimmed;
         }
 
-        function sanitizeGradesRow(row, stripZero = true) {
+        function sanitizeGradesRow(row, stripLegacyZero = false) {
             const base = Array.isArray(row) ? row : ['', '', '', '', '', '', '', ''];
-            return editableGradeIndices.map(idx => parseGradeToken(base[idx], { stripZero }));
+            return editableGradeIndices.map(idx => parseGradeToken(base[idx], { stripLegacyZero }));
         }
 
         function isDisplayOnlyStatus(val) {
@@ -914,6 +914,7 @@
             if (/^\d+(\.\d+)?$/.test(s)) return parseFloat(s);
 
             const ones = {
+                'صفر': 0,
                 'واحد': 1, 'واحدة': 1, 'اثنان': 2, 'اثنين': 2, 'ثنين': 2, 'ثنتان': 2, 'ثنتين': 2,
                 'ثلاثة': 3, 'ثلاث': 3, 'اربعة': 4, 'أربعة': 4, 'اربع': 4, 'أربع': 4,
                 'خمسة': 5, 'خمس': 5, 'ستة': 6, 'ست': 6, 'سبعة': 7, 'سبع': 7,
@@ -960,7 +961,7 @@
             let m;
             while ((m = numRegex.exec(clean)) !== null) {
                 const val = parseFloat(m[0]);
-                if (!isNaN(val) && val > 0 && val <= 100) {
+                if (!isNaN(val) && val >= 0 && val <= 100) {
                     results.push(val);
                 }
             }
@@ -974,13 +975,13 @@
                 const v2 = pair2 ? parseArabicNumberWords(pair2) : null;
                 const v1 = parseArabicNumberWords(words[i]);
 
-                if (v3 !== null && v3 > 0 && v3 <= 100) {
+                if (v3 !== null && v3 >= 0 && v3 <= 100) {
                     results.push(v3);
                     i += 2;
-                } else if (v2 !== null && v2 > 0 && v2 <= 100) {
+                } else if (v2 !== null && v2 >= 0 && v2 <= 100) {
                     results.push(v2);
                     i += 1;
-                } else if (v1 !== null && v1 > 0 && v1 <= 100) {
+                } else if (v1 !== null && v1 >= 0 && v1 <= 100) {
                     results.push(v1);
                 }
             }
@@ -1108,7 +1109,7 @@
             numsFound.forEach(n => {
                 namePart = namePart.replace(new RegExp(`\\b${n}\\b`, 'g'), ' ');
             });
-            namePart = namePart.replace(/\b(?:غائب|غايب|نقل|منقول|فصل|مفصول)\b/g, ' ');
+            namePart = namePart.replace(/\b(?:غائب|غايب|نقل|منقول|فصل|مفصول|صفر)\b/g, ' ');
             namePart = namePart.replace(/[،,.\-]+/g, ' ').replace(/\s+/g, ' ').trim();
 
             const matchedStudentIdx = findMatchingStudentIndex(namePart);
@@ -1198,7 +1199,7 @@
                 btnEl.innerText = "⏹️ إيقاف الاستماع";
             }
             if (statusEl) {
-                statusEl.innerText = "🎤 جاري الاستماع... انطق الدرجات أو (غائب / نقل / فصل).";
+                statusEl.innerText = "🎤 جاري الاستماع... انطق الدرجات أو 0 أو (غائب / نقل / فصل).";
             }
 
             bulkRecognition.onresult = function(event) {
@@ -1612,7 +1613,7 @@
             if (hint) {
                 hint.innerText = cellSelectionMode
                     ? "انقر أو اسحب فوق الخلايا أو الأسماء لتحديدها، ثم انسخها أو الصقها أو عيّن حالة أو احذف الدرجات."
-                    : "الخانة الفارغة تبقى فارغة دون إضافة أصفار؛ ويمكن تعيين حالة (غائب / نقل / فصل) للمحدد عند الحاجة.";
+                    : "الخانة الفارغة لا تُحسب؛ أما الصفر (٠) اليدوي فيُكتب ويُجمع ويُقسم على عدد الدرجات المدخلة.";
             }
         }
 
@@ -1919,7 +1920,7 @@
                     if (cellVal === '') return;
                     const targetC = startCol + cOffset;
                     if (!editableGradeIndices.includes(targetC)) return;
-                    const parsedVal = parseGradeToken(cellVal, { stripZero: true });
+                    const parsedVal = parseGradeToken(cellVal, { stripLegacyZero: false });
                     if (parsedVal !== '') {
                         schoolDb.grades[currentSub][student][targetC] = parsedVal;
                         updatedCount++;
@@ -2065,7 +2066,7 @@
 
         function calcEnteredAverage(values) {
             const numericItems = values
-                .map(v => parseGradeToken(v))
+                .map(v => parseGradeToken(v, { stripLegacyZero: false }))
                 .filter(v => isNumericGrade(v))
                 .map(v => toNumericGradeValue(v));
             if (numericItems.length === 0) return null;
@@ -2073,8 +2074,8 @@
             return schoolRound(sum / numericItems.length);
         }
 
-        function computeStudentSubjectMetrics(g) {
-            const arr = sanitizeGradesRow(g, true);
+        function computeStudentSubjectMetrics(g, { stripLegacyZero = false } = {}) {
+            const arr = sanitizeGradesRow(g, stripLegacyZero);
             const displayStatuses = arr.filter(v => isDisplayOnlyStatus(v));
             const primaryStatus = displayStatuses.length > 0 ? displayStatuses[displayStatuses.length - 1] : '';
 
@@ -2143,7 +2144,7 @@
                 const cleanLine = normalizeWesternDigits(lines[i]).trim();
                 if (cleanLine === '') continue;
 
-                const parsed = parseGradeToken(cleanLine, { stripZero: true });
+                const parsed = parseGradeToken(cleanLine, { stripLegacyZero: false });
                 if (parsed !== '') {
                     if (!schoolDb.grades[currentSub][student]) {
                         schoolDb.grades[currentSub][student] = ['', '', '', '', '', '', '', ''];
@@ -2237,7 +2238,7 @@
                     cleanedGrades[sub] = {};
                     const subMap = schoolDb.grades[sub] || {};
                     Object.keys(subMap).forEach(st => {
-                        cleanedGrades[sub][st] = sanitizeGradesRow(subMap[st], true);
+                        cleanedGrades[sub][st] = sanitizeGradesRow(subMap[st], false);
                     });
                 });
 
@@ -2298,7 +2299,7 @@
                         if (!schoolDb.grades[sub]) schoolDb.grades[sub] = {};
                         if (data.grades[sub]) {
                             Object.keys(data.grades[sub]).forEach(st => {
-                                schoolDb.grades[sub][st] = sanitizeGradesRow(data.grades[sub][st], true);
+                                schoolDb.grades[sub][st] = sanitizeGradesRow(data.grades[sub][st], false);
                             });
                         }
                     });
@@ -2357,12 +2358,12 @@
 
             Object.keys(incomingGrades).forEach(student => {
                 if (deleted.has(student)) return;
-                const incArr = sanitizeGradesRow(incomingGrades[student], true);
+                const incArr = sanitizeGradesRow(incomingGrades[student], false);
                 const curArr = schoolDb.grades[sub][student];
                 if (!curArr) {
                     schoolDb.grades[sub][student] = incArr;
                 } else {
-                    const cleanCur = sanitizeGradesRow(curArr, true);
+                    const cleanCur = sanitizeGradesRow(curArr, false);
                     const curHasEntered = cleanCur.some(v => !isEmptyGrade(v));
                     const incHasEntered = incArr.some(v => !isEmptyGrade(v));
                     schoolDb.grades[sub][student] = curHasEntered ? cleanCur : (incHasEntered ? incArr : cleanCur);
@@ -2587,7 +2588,7 @@
 
             studentsInClass.forEach(student => {
                 const rawRow = (schoolDb.grades[currentSub] && schoolDb.grades[currentSub][student]) ? schoolDb.grades[currentSub][student] : ['', '', '', '', '', '', '', ''];
-                const metrics = computeStudentSubjectMetrics(rawRow);
+                const metrics = computeStudentSubjectMetrics(rawRow, { stripLegacyZero: false });
                 const g = metrics.sanitized;
 
                 const columnValues = [
@@ -2646,7 +2647,7 @@
         function buildGradeInputCell(currentSub, studentIndex, gradeIndex, rawVal, extraClasses = '') {
             const key = cellKey(studentIndex, gradeIndex);
             const isSelected = selectedGradeCells.has(key);
-            const val = parseGradeToken(rawVal, { stripZero: true });
+            const val = parseGradeToken(rawVal, { stripLegacyZero: false });
             const displayVal = formatGradeForDisplay(val);
             const statusClass = getGradeStatusBadgeClass(val);
 
@@ -2675,7 +2676,7 @@
 
             studentsInClass.forEach((student, index) => {
                 if (!schoolDb.grades[currentSub]) schoolDb.grades[currentSub] = {};
-                const cleanedRow = sanitizeGradesRow(schoolDb.grades[currentSub][student], true);
+                const cleanedRow = sanitizeGradesRow(schoolDb.grades[currentSub][student], false);
                 schoolDb.grades[currentSub][student] = cleanedRow;
                 const g = cleanedRow;
                 const isNameSelected = selectedStudentIndices.has(index);
@@ -2822,7 +2823,7 @@
             const student = (classStudentsMap[currentClass] || [])[studentIndex];
             if (!student) return;
 
-            const parsedVal = parseGradeToken(input.value, { stripZero: true });
+            const parsedVal = parseGradeToken(input.value, { stripLegacyZero: false });
             if (!schoolDb.grades[subject]) schoolDb.grades[subject] = {};
             if (!schoolDb.grades[subject][student]) {
                 schoolDb.grades[subject][student] = ['', '', '', '', '', '', '', ''];
@@ -2841,7 +2842,7 @@
             const student = (classStudentsMap[currentClass] || [])[studentIndex];
             if (!student) return;
 
-            const val = parseGradeToken(input.value, { stripZero: true });
+            const val = parseGradeToken(input.value, { stripLegacyZero: false });
             if (!schoolDb.grades[subject]) schoolDb.grades[subject] = {};
             if (!schoolDb.grades[subject][student]) {
                 schoolDb.grades[subject][student] = ['', '', '', '', '', '', '', ''];
@@ -2852,7 +2853,7 @@
         }
 
         window.calcRowValues = function(row, g) {
-            const metrics = computeStudentSubjectMetrics(g);
+            const metrics = computeStudentSubjectMetrics(g, { stripLegacyZero: false });
 
             row.querySelector('.calc-m1').innerText = metrics.specialStatus || (metrics.m1 !== null ? toArabicDigits(metrics.m1) : '');
             row.querySelector('.calc-m2').innerText = metrics.specialStatus || (metrics.m2 !== null ? toArabicDigits(metrics.m2) : '');
@@ -2882,7 +2883,7 @@
                 let currentGrades = schoolDb.grades[currentSub] || {};
                 let cleanedGrades = {};
                 (classStudentsMap[currentClass] || []).forEach(st => {
-                    cleanedGrades[st] = sanitizeGradesRow(currentGrades[st], true);
+                    cleanedGrades[st] = sanitizeGradesRow(currentGrades[st], false);
                 });
 
                 await setDoc(docRef, {
@@ -3127,7 +3128,7 @@
 
                 let studentSubjectsEvaluation = subjects.map(sub => {
                     const rawRow = (schoolDb.grades[sub] && schoolDb.grades[sub][student]) ? schoolDb.grades[sub][student] : ['', '', '', '', '', '', '', ''];
-                    const metrics = computeStudentSubjectMetrics(rawRow);
+                    const metrics = computeStudentSubjectMetrics(rawRow, { stripLegacyZero: false });
                     const g = metrics.sanitized;
                     const m1 = metrics.m1;
                     const m2 = metrics.m2;
