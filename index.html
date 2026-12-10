@@ -18,6 +18,47 @@
         #subjectTable .col-grade { width: 58px; }
         #subjectTable .col-del { width: 42px; }
 
+        .grade-cell-editable {
+            position: relative;
+            user-select: none;
+        }
+        .grade-cell-selected {
+            background-color: #fde68a !important;
+            box-shadow: inset 0 0 0 2px #d97706 !important;
+        }
+        .grade-cell-selected input {
+            background-color: #fef3c7 !important;
+            color: #78350f !important;
+        }
+        .col-select-btn {
+            display: block;
+            width: 100%;
+            font-size: 9px;
+            line-height: 1.1;
+            padding: 1px 0;
+            background-color: rgba(15, 23, 42, 0.06);
+            color: #1e293b;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.5);
+            cursor: pointer;
+        }
+        .col-select-btn:hover {
+            background-color: #f59e0b;
+            color: #ffffff;
+        }
+        .row-select-btn {
+            font-size: 10px;
+            padding: 1px 4px;
+            border-radius: 4px;
+            background-color: #e2e8f0;
+            color: #0f172a;
+            cursor: pointer;
+            margin-right: 2px;
+        }
+        .row-select-btn:hover {
+            background-color: #f59e0b;
+            color: #ffffff;
+        }
+
         @media print {
             body { background: white; margin: 0; padding: 0; }
             .no-print { display: none !important; }
@@ -197,6 +238,27 @@
                 </div>
             </div>
 
+            <!-- شريط أدوات تحديد ومسح درجات الخلايا / الصفوف / الأعمدة -->
+            <div id="cellSelectionToolbar" class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 md:px-5 shadow-sm no-print flex flex-wrap gap-2 items-center justify-between">
+                <div class="flex flex-wrap gap-2 items-center">
+                    <button type="button" id="toggleCellSelectModeBtn" onclick="toggleCellSelectionMode()" class="bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold shadow transition">
+                        🎯 تفعيل وضع التحديد
+                    </button>
+                    <button type="button" onclick="selectAllGradeCells()" class="bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-xl text-xs font-bold transition">
+                        تحديد كل الدرجات
+                    </button>
+                    <button type="button" onclick="clearGradeCellSelection()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold transition">
+                        إلغاء التحديد
+                    </button>
+                    <button type="button" onclick="clearSelectedGradeValues()" class="bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold shadow transition">
+                        🧹 حذف درجات المحدد (<span id="selectedCellsCount">٠</span>)
+                    </button>
+                </div>
+                <span id="cellSelectionHint" class="text-xs font-bold text-amber-900">
+                    اسحب أو انقر لتحديد خلايا، أو استخدم أزرار تحديد الصف/العمود ثم اضغط "حذف درجات المحدد".
+                </span>
+            </div>
+
             <!-- سجل الدرجات -->
             <div class="bg-white rounded-2xl shadow-sm overflow-hidden border-2 border-slate-400 pb-6">
                 <div class="p-4 bg-indigo-50 border-b border-indigo-200 flex justify-between items-center">
@@ -242,7 +304,8 @@
                                     <span class="print-header-text">النصف الأول</span>
                                 </th>
                                 <th rowspan="2" class="p-0 border-r border-slate-400 bg-amber-100 hover:bg-amber-200 transition-colors align-middle">
-                                    <textarea id="head_top_2" oninput="updateHeader('top_2', this.value)" class="header-input h-20 text-[10px] md:text-xs">نصف السنة</textarea>
+                                    <button type="button" onclick="selectGradeColumn(3)" title="تحديد عمود نصف السنة" class="col-select-btn no-print">تحديد العمود</button>
+                                    <textarea id="head_top_2" oninput="updateHeader('top_2', this.value)" class="header-input h-16 text-[10px] md:text-xs">نصف السنة</textarea>
                                     <span class="print-header-text">نصف السنة</span>
                                 </th>
                                 <th colspan="4" class="p-0 border-r border-slate-400 bg-emerald-100 hover:bg-emerald-200 transition-colors">
@@ -254,7 +317,8 @@
                                     <span class="print-header-text">المعدل السنوي</span>
                                 </th>
                                 <th rowspan="2" class="p-0 border-r border-slate-400 bg-rose-100 hover:bg-rose-200 transition-colors align-middle">
-                                    <textarea id="head_top_5" oninput="updateHeader('top_5', this.value)" class="header-input h-20 text-[10px] md:text-xs">الامتحان النهائي</textarea>
+                                    <button type="button" onclick="selectGradeColumn(7)" title="تحديد عمود الامتحان النهائي" class="col-select-btn no-print">تحديد العمود</button>
+                                    <textarea id="head_top_5" oninput="updateHeader('top_5', this.value)" class="header-input h-16 text-[10px] md:text-xs">الامتحان النهائي</textarea>
                                     <span class="print-header-text">الامتحان النهائي</span>
                                 </th>
                                 <th rowspan="2" class="p-0 border-r border-slate-400 bg-indigo-100 hover:bg-indigo-200 transition-colors align-middle">
@@ -265,15 +329,18 @@
                             </tr>
                             <tr class="bg-slate-100 text-slate-800 border-b border-slate-400 align-middle">
                                 <th class="p-0 border-r border-slate-400 bg-blue-50 hover:bg-blue-100 transition-colors">
-                                    <textarea id="head_bot_1" oninput="updateHeader('bot_1', this.value)" class="header-input h-10 text-[10px] md:text-xs">ت ١</textarea>
+                                    <button type="button" onclick="selectGradeColumn(0)" title="تحديد عمود ت ١" class="col-select-btn no-print">تحديد</button>
+                                    <textarea id="head_bot_1" oninput="updateHeader('bot_1', this.value)" class="header-input h-8 text-[10px] md:text-xs">ت ١</textarea>
                                     <span class="print-header-text">ت ١</span>
                                 </th>
                                 <th class="p-0 border-r border-slate-400 bg-blue-50 hover:bg-blue-100 transition-colors">
-                                    <textarea id="head_bot_2" oninput="updateHeader('bot_2', this.value)" class="header-input h-10 text-[10px] md:text-xs">ت ٢</textarea>
+                                    <button type="button" onclick="selectGradeColumn(1)" title="تحديد عمود ت ٢" class="col-select-btn no-print">تحديد</button>
+                                    <textarea id="head_bot_2" oninput="updateHeader('bot_2', this.value)" class="header-input h-8 text-[10px] md:text-xs">ت ٢</textarea>
                                     <span class="print-header-text">ت ٢</span>
                                 </th>
                                 <th class="p-0 border-r border-slate-400 bg-blue-50 hover:bg-blue-100 transition-colors">
-                                    <textarea id="head_bot_3" oninput="updateHeader('bot_3', this.value)" class="header-input h-10 text-[10px] md:text-xs">ك ١</textarea>
+                                    <button type="button" onclick="selectGradeColumn(2)" title="تحديد عمود ك ١" class="col-select-btn no-print">تحديد</button>
+                                    <textarea id="head_bot_3" oninput="updateHeader('bot_3', this.value)" class="header-input h-8 text-[10px] md:text-xs">ك ١</textarea>
                                     <span class="print-header-text">ك ١</span>
                                 </th>
                                 <th class="p-0 border-r border-slate-400 bg-blue-200 hover:bg-blue-300 transition-colors">
@@ -281,15 +348,18 @@
                                     <span class="print-header-text">المعدل</span>
                                 </th>
                                 <th class="p-0 border-r border-slate-400 bg-emerald-50 hover:bg-emerald-100 transition-colors">
-                                    <textarea id="head_bot_5" oninput="updateHeader('bot_5', this.value)" class="header-input h-10 text-[10px] md:text-xs">آذار</textarea>
+                                    <button type="button" onclick="selectGradeColumn(4)" title="تحديد عمود آذار" class="col-select-btn no-print">تحديد</button>
+                                    <textarea id="head_bot_5" oninput="updateHeader('bot_5', this.value)" class="header-input h-8 text-[10px] md:text-xs">آذار</textarea>
                                     <span class="print-header-text">آذار</span>
                                 </th>
                                 <th class="p-0 border-r border-slate-400 bg-emerald-50 hover:bg-emerald-100 transition-colors">
-                                    <textarea id="head_bot_6" oninput="updateHeader('bot_6', this.value)" class="header-input h-10 text-[10px] md:text-xs">نيسان</textarea>
+                                    <button type="button" onclick="selectGradeColumn(5)" title="تحديد عمود نيسان" class="col-select-btn no-print">تحديد</button>
+                                    <textarea id="head_bot_6" oninput="updateHeader('bot_6', this.value)" class="header-input h-8 text-[10px] md:text-xs">نيسان</textarea>
                                     <span class="print-header-text">نيسان</span>
                                 </th>
                                 <th class="p-0 border-r border-slate-400 bg-emerald-50 hover:bg-emerald-100 transition-colors">
-                                    <textarea id="head_bot_7" oninput="updateHeader('bot_7', this.value)" class="header-input h-10 text-[10px] md:text-xs">أيار</textarea>
+                                    <button type="button" onclick="selectGradeColumn(6)" title="تحديد عمود أيار" class="col-select-btn no-print">تحديد</button>
+                                    <textarea id="head_bot_7" oninput="updateHeader('bot_7', this.value)" class="header-input h-8 text-[10px] md:text-xs">أيار</textarea>
                                     <span class="print-header-text">أيار</span>
                                 </th>
                                 <th class="p-0 border-r border-slate-400 bg-emerald-200 hover:bg-emerald-300 transition-colors">
@@ -524,6 +594,8 @@
             "السادس الابتدائي - ب"
         ];
 
+        const editableGradeIndices = [0, 1, 2, 3, 4, 5, 6, 7];
+
         let customHeaders = {
             col_no: 'ت', col_name: 'اسم الطالب', rep_sub: 'الدروس', rep_note: 'الملاحظات',
             top_1: 'النصف الأول', top_2: 'نصف السنة', top_3: 'النصف الثاني',
@@ -552,6 +624,136 @@
             "٢٠٢٦ - ٢٠٢٧", "٢٠٢٧ - ٢٠٢٨", "٢٠٢٨ - ٢٠٢٩", "٢٠٢٩ - ٢٠٣٠",
             "٢٠٣٠ - ٢٠٣١", "٢٠٣١ - ٢٠٣٢"
         ];
+
+        /* حالة تحديد الخلايا القابلة للتحرير */
+        let cellSelectionMode = false;
+        let selectedGradeCells = new Set();
+        let isDraggingSelection = false;
+        let dragSelectionValue = true;
+
+        function cellKey(studentIndex, gradeIndex) {
+            return `${studentIndex}:${gradeIndex}`;
+        }
+
+        function refreshSelectedCellsUI() {
+            const countEl = document.getElementById('selectedCellsCount');
+            if (countEl) countEl.innerText = toArabicDigits(selectedGradeCells.size);
+
+            document.querySelectorAll('.grade-cell-editable').forEach(td => {
+                const sIdx = parseInt(td.dataset.studentIndex, 10);
+                const gIdx = parseInt(td.dataset.gradeIndex, 10);
+                const active = selectedGradeCells.has(cellKey(sIdx, gIdx));
+                td.classList.toggle('grade-cell-selected', active);
+            });
+        }
+
+        window.toggleCellSelectionMode = function() {
+            cellSelectionMode = !cellSelectionMode;
+            const btn = document.getElementById('toggleCellSelectModeBtn');
+            const hint = document.getElementById('cellSelectionHint');
+            if (btn) {
+                if (cellSelectionMode) {
+                    btn.className = "bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold shadow transition";
+                    btn.innerText = "✅ وضع التحديد مفعّل (اسحب أو انقر)";
+                } else {
+                    btn.className = "bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold shadow transition";
+                    btn.innerText = "🎯 تفعيل وضع التحديد";
+                }
+            }
+            if (hint) {
+                hint.innerText = cellSelectionMode
+                    ? "انقر أو اسحب فوق الخلايا لتحديدها، ثم اضغط 'حذف درجات المحدد' لتصفيرها."
+                    : "يمكنك تحديد صف أو عمود فوراً من أزرار التحديد، أو تفعيل وضع التحديد للسحب بين الخلايا.";
+            }
+        }
+
+        window.selectGradeColumn = function(gradeIndex) {
+            const currentClass = document.getElementById('classSectionSelect').value;
+            const studentsInClass = classStudentsMap[currentClass] || [];
+            if (studentsInClass.length === 0) return;
+
+            const allSelected = studentsInClass.every((_, sIdx) => selectedGradeCells.has(cellKey(sIdx, gradeIndex)));
+            studentsInClass.forEach((_, sIdx) => {
+                const key = cellKey(sIdx, gradeIndex);
+                if (allSelected) {
+                    selectedGradeCells.delete(key);
+                } else {
+                    selectedGradeCells.add(key);
+                }
+            });
+            refreshSelectedCellsUI();
+        }
+
+        window.selectGradeRow = function(studentIndex) {
+            const allSelected = editableGradeIndices.every(gIdx => selectedGradeCells.has(cellKey(studentIndex, gIdx)));
+            editableGradeIndices.forEach(gIdx => {
+                const key = cellKey(studentIndex, gIdx);
+                if (allSelected) {
+                    selectedGradeCells.delete(key);
+                } else {
+                    selectedGradeCells.add(key);
+                }
+            });
+            refreshSelectedCellsUI();
+        }
+
+        window.selectAllGradeCells = function() {
+            const currentClass = document.getElementById('classSectionSelect').value;
+            const studentsInClass = classStudentsMap[currentClass] || [];
+            selectedGradeCells.clear();
+            studentsInClass.forEach((_, sIdx) => {
+                editableGradeIndices.forEach(gIdx => {
+                    selectedGradeCells.add(cellKey(sIdx, gIdx));
+                });
+            });
+            refreshSelectedCellsUI();
+        }
+
+        window.clearGradeCellSelection = function() {
+            selectedGradeCells.clear();
+            refreshSelectedCellsUI();
+        }
+
+        window.clearSelectedGradeValues = function() {
+            if (selectedGradeCells.size === 0) {
+                alert("يرجى تحديد خلية أو صف أو عمود من الدرجات أولاً.");
+                return;
+            }
+
+            const currentSub = document.getElementById('subjectSelect').value;
+            const currentClass = document.getElementById('classSectionSelect').value;
+            const studentsInClass = classStudentsMap[currentClass] || [];
+
+            if (!confirm(`هل أنت متأكد من حذف درجات ${toArabicDigits(selectedGradeCells.size)} خلية محددة؟`)) {
+                return;
+            }
+
+            if (!schoolDb.grades[currentSub]) schoolDb.grades[currentSub] = {};
+            let clearedCount = 0;
+
+            selectedGradeCells.forEach(key => {
+                const [sStr, gStr] = key.split(':');
+                const sIdx = parseInt(sStr, 10);
+                const gIdx = parseInt(gStr, 10);
+                const student = studentsInClass[sIdx];
+                if (!student || !editableGradeIndices.includes(gIdx)) return;
+
+                if (!schoolDb.grades[currentSub][student]) {
+                    schoolDb.grades[currentSub][student] = [0,0,0,0,0,0,0,0];
+                }
+                schoolDb.grades[currentSub][student][gIdx] = 0;
+                clearedCount++;
+            });
+
+            selectedGradeCells.clear();
+            persistLocally();
+            renderTable();
+            alert(`تم حذف درجات ${toArabicDigits(clearedCount)} خلية بنجاح.`);
+        }
+
+        document.addEventListener('mouseup', () => {
+            isDraggingSelection = false;
+        });
 
         function toArabicDigits(num) {
             if (num === undefined || num === null || isNaN(num) || num === '') return '٠';
@@ -721,6 +923,7 @@
                 inputEl.value = yr;
             }
             registerAcademicYear(yr);
+            selectedGradeCells.clear();
             loadSubjectData();
             if (!document.getElementById('tab-report').classList.contains('hidden')) {
                 updateReportStudentsList();
@@ -1162,6 +1365,16 @@
             tfoot.innerHTML = tfootHtml;
         }
 
+        function buildGradeInputCell(currentSub, studentIndex, gradeIndex, val, extraClasses = '') {
+            const key = cellKey(studentIndex, gradeIndex);
+            const isSelected = selectedGradeCells.has(key);
+            return `
+                <td class="p-1 border-b border-r border-slate-400 grade-cell-editable ${isSelected ? 'grade-cell-selected' : ''}" data-student-index="${studentIndex}" data-grade-index="${gradeIndex}">
+                    <input type="number" value="${val !== 0 ? val : ''}" oninput="updateGrade('${currentSub}', ${studentIndex}, ${gradeIndex}, this)" class="w-full text-center ${extraClasses} rounded border text-lg font-black">
+                </td>
+            `;
+        }
+
         window.renderTable = function() {
             const currentSub = document.getElementById('subjectSelect').value;
             const currentClass = document.getElementById('classSectionSelect').value;
@@ -1174,6 +1387,7 @@
             if (studentsInClass.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="16" class="p-6 text-slate-400 font-bold">لا توجد أسماء طلاب مسجلة في هذا الصف. يمكنك استخدام زر "استيراد وإضافة بيانات" لإضافة الطلاب.</td></tr>`;
                 document.getElementById('tableFooter').innerHTML = '';
+                refreshSelectedCellsUI();
                 return;
             }
 
@@ -1189,29 +1403,64 @@
                     <td class="p-2 border-b border-r border-slate-400 no-print text-center">
                         <input type="checkbox" class="student-checkbox w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" data-student-index="${index}">
                     </td>
-                    <td class="p-2 border-b border-r border-slate-400 font-bold">${toArabicDigits(index + 1)}</td>
+                    <td class="p-1.5 border-b border-r border-slate-400 font-bold">
+                        <div>${toArabicDigits(index + 1)}</div>
+                        <button type="button" onclick="selectGradeRow(${index})" title="تحديد صف الطالب" class="row-select-btn no-print">صف</button>
+                    </td>
                     <td class="p-2 border-b border-r border-slate-400 text-right student-name-cell">
                         <input type="text" value="${student.replace(/"/g, '&quot;')}" onchange="updateStudentName('${currentClass}', ${index}, this.value)" class="student-name-input w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 font-bold text-slate-900 text-sm md:text-base outline-none focus:ring-2 focus:ring-indigo-500">
                         <span class="print-student-name">${student}</span>
                     </td>
-                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[0] !== 0 ? g[0] : ''}" oninput="updateGrade('${currentSub}', ${index}, 0, this)" class="w-full text-center bg-slate-50 rounded border text-lg font-black"></td>
-                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[1] !== 0 ? g[1] : ''}" oninput="updateGrade('${currentSub}', ${index}, 1, this)" class="w-full text-center bg-slate-50 rounded border text-lg font-black"></td>
-                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[2] !== 0 ? g[2] : ''}" oninput="updateGrade('${currentSub}', ${index}, 2, this)" class="w-full text-center bg-slate-50 rounded border text-lg font-black"></td>
+                    ${buildGradeInputCell(currentSub, index, 0, g[0], 'bg-slate-50')}
+                    ${buildGradeInputCell(currentSub, index, 1, g[1], 'bg-slate-50')}
+                    ${buildGradeInputCell(currentSub, index, 2, g[2], 'bg-slate-50')}
                     <td class="p-1 border-b border-r border-slate-400 font-black text-blue-900 bg-blue-50/50 calc-m1 text-lg">٠</td>
-                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[3] !== 0 ? g[3] : ''}" oninput="updateGrade('${currentSub}', ${index}, 3, this)" class="w-full text-center bg-amber-50 rounded border font-black text-lg"></td>
-                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[4] !== 0 ? g[4] : ''}" oninput="updateGrade('${currentSub}', ${index}, 4, this)" class="w-full text-center bg-slate-50 rounded border text-lg font-black"></td>
-                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[5] !== 0 ? g[5] : ''}" oninput="updateGrade('${currentSub}', ${index}, 5, this)" class="w-full text-center bg-slate-50 rounded border text-lg font-black"></td>
-                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[6] !== 0 ? g[6] : ''}" oninput="updateGrade('${currentSub}', ${index}, 6, this)" class="w-full text-center bg-slate-50 rounded border text-lg font-black"></td>
+                    ${buildGradeInputCell(currentSub, index, 3, g[3], 'bg-amber-50')}
+                    ${buildGradeInputCell(currentSub, index, 4, g[4], 'bg-slate-50')}
+                    ${buildGradeInputCell(currentSub, index, 5, g[5], 'bg-slate-50')}
+                    ${buildGradeInputCell(currentSub, index, 6, g[6], 'bg-slate-50')}
                     <td class="p-1 border-b border-r border-slate-400 font-black text-emerald-900 bg-emerald-50/50 calc-m2 text-lg">٠</td>
                     <td class="p-1 border-b border-r border-slate-400 font-black text-purple-900 bg-purple-50/50 calc-annual text-lg">٠</td>
-                    <td class="p-1 border-b border-r border-slate-400"><input type="number" value="${g[7] !== 0 ? g[7] : ''}" oninput="updateGrade('${currentSub}', ${index}, 7, this)" class="w-full text-center bg-rose-50 rounded border font-black text-lg"></td>
+                    ${buildGradeInputCell(currentSub, index, 7, g[7], 'bg-rose-50')}
                     <td class="p-1 border-b border-r border-slate-400 font-black text-indigo-950 bg-slate-100 calc-final text-lg">٠</td>
                     <td class="p-1 border-b no-print"><button onclick="deleteStudentByIndex('${currentClass}', ${index})" class="text-red-500 hover:text-red-700 font-bold">✕</button></td>
                 `;
+
+                tr.querySelectorAll('.grade-cell-editable').forEach(td => {
+                    const sIdx = parseInt(td.dataset.studentIndex, 10);
+                    const gIdx = parseInt(td.dataset.gradeIndex, 10);
+                    const key = cellKey(sIdx, gIdx);
+
+                    td.addEventListener('mousedown', (e) => {
+                        if (!cellSelectionMode) return;
+                        e.preventDefault();
+                        isDraggingSelection = true;
+                        const alreadySelected = selectedGradeCells.has(key);
+                        dragSelectionValue = !alreadySelected;
+                        if (dragSelectionValue) {
+                            selectedGradeCells.add(key);
+                        } else {
+                            selectedGradeCells.delete(key);
+                        }
+                        refreshSelectedCellsUI();
+                    });
+
+                    td.addEventListener('mouseenter', () => {
+                        if (!cellSelectionMode || !isDraggingSelection) return;
+                        if (dragSelectionValue) {
+                            selectedGradeCells.add(key);
+                        } else {
+                            selectedGradeCells.delete(key);
+                        }
+                        refreshSelectedCellsUI();
+                    });
+                });
+
                 tbody.appendChild(tr);
                 calcRowValues(tr, g);
             });
 
+            refreshSelectedCellsUI();
             updateFooterStats(currentSub, currentClass);
             document.getElementById('selectAllCheckbox').checked = false;
         }
@@ -1252,6 +1501,7 @@
                     }
                 });
 
+                selectedGradeCells.clear();
                 persistLocally();
                 renderTable();
                 alert("تم حذف الطلاب المحددين وتثبيت الحذف محلياً. اضغط على 'حفظ في السحابة' لمزامنة الحذف سحابياً.");
@@ -1396,6 +1646,7 @@
                         delete schoolDb.grades[sub][studentName];
                     }
                 });
+                selectedGradeCells.clear();
                 persistLocally();
                 renderTable();
             }
