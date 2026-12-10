@@ -7,7 +7,6 @@
     <link rel="icon" href="data:,">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* توحيد قياس أعمدة الدرجات في الشاشة والطباعة مع إتاحة مساحة للأسماء الطويلة */
         #subjectTable {
             table-layout: fixed;
             width: 100%;
@@ -82,7 +81,6 @@
 
             table { font-size: 11px !important; border-collapse: collapse !important; width: 100% !important; min-width: 0 !important; table-layout: fixed !important; }
 
-            /* توحيد قياس أعمدة الدرجات الـ 12 بالتساوي عند الطباعة */
             #subjectTable .col-seq { width: 4.5% !important; }
             #subjectTable .col-name { width: 23.5% !important; text-align: right !important; padding-right: 4px !important; }
             #subjectTable .col-grade { width: 6% !important; }
@@ -91,7 +89,6 @@
             thead { display: table-header-group !important; }
             tfoot { display: table-footer-group !important; }
 
-            /* طباعة نتيجتين عمودياً بملء ورقة A4 مع مسافة فاصلة للقص */
             .print-card { 
                 break-inside: avoid !important; 
                 page-break-inside: avoid !important; 
@@ -199,7 +196,6 @@
                 <p class="text-indigo-200 text-xs md:text-sm mt-1">تصميم وإعداد المدرس المساعد: قاسم ناظم موسى الابراهيمي</p>
             </div>
             <div class="flex items-center gap-3 flex-wrap">
-                <!-- اختيار أو كتابة أي عام دراسي -->
                 <div class="flex items-center gap-1.5 bg-indigo-800 px-3 py-1.5 rounded-xl border border-indigo-700 flex-wrap">
                     <label class="text-xs text-indigo-200 font-bold">العام الدراسي:</label>
                     <input type="text" id="globalAcademicYear" list="academicYearsDatalist" value="٢٠٢٦ - ٢٠٢٧" onchange="onAcademicYearChange()" onkeypress="if(event.key==='Enter'){this.blur(); onAcademicYearChange();}" placeholder="مثال: ٢٠٢٧ - ٢٠٢٨" class="bg-indigo-950 text-white text-xs font-bold px-2.5 py-1 rounded-lg outline-none border border-indigo-600 w-36 text-center">
@@ -266,7 +262,7 @@
                             إلغاء التحديد
                         </button>
                         <button type="button" onclick="copySelectedGradesToClipboard()" class="bg-sky-600 hover:bg-sky-700 text-white px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold shadow transition">
-                            📋 نسخ الدرجات (<span id="selectedCellsCount">٠</span>)
+                            📋 نسخ الدرجات (<span id="selectedCellsCount"></span>)
                         </button>
                         <button type="button" onclick="pasteGradesFromClipboard()" class="bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold shadow transition">
                             📥 لصق الدرجات
@@ -276,7 +272,7 @@
                         </button>
                     </div>
                     <span id="cellSelectionHint" class="text-xs font-bold text-amber-900">
-                        اكتب درجة أو (٠ / نقل / فصل / غائب) في الخلية عند الحاجة، وتبقى الخانات غير المدخلة فارغة.
+                        الخانة الفارغة تبقى فارغة دون صفر تلقائي؛ اكتب الصفر أو اختر حالة عند الحاجة.
                     </span>
                 </div>
 
@@ -313,7 +309,7 @@
                             إلغاء تحديد الأسماء
                         </button>
                         <button type="button" onclick="copySelectedStudentNamesToClipboard()" class="bg-blue-700 hover:bg-blue-800 text-white px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold shadow transition">
-                            📋 نسخ الأسماء (<span id="selectedNamesCount">٠</span>)
+                            📋 نسخ الأسماء (<span id="selectedNamesCount"></span>)
                         </button>
                         <button type="button" onclick="pasteStudentNamesFromClipboard()" class="bg-indigo-700 hover:bg-indigo-800 text-white px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold shadow transition">
                             📥 لصق الأسماء
@@ -533,12 +529,11 @@
                 </div>
             </div>
 
-            <!-- حاوية تقارير النتائج الشاملة -->
             <div id="reportsContainer" class="space-y-4"></div>
         </section>
     </div>
 
-    <!-- نافذة إضافة طالب فردي (مع الإدخال الصوتي واللصق) -->
+    <!-- نافذة إضافة طالب فردي -->
     <div id="addStudentModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
             <div class="flex justify-between items-center border-b pb-3">
@@ -566,7 +561,7 @@
         </div>
     </div>
 
-    <!-- نافذة لصق درجات دفعة واحدة (مع الإملاء الصوتي المتقدم ومنع التكرار والأوامر الصوتية) -->
+    <!-- نافذة لصق درجات دفعة واحدة -->
     <div id="bulkGradesModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-3">
@@ -588,7 +583,6 @@
                     </select>
                 </div>
 
-                <!-- شريط الإملاء الصوتي داخل نافذة الدفعة -->
                 <div class="bg-cyan-50 border border-cyan-200 rounded-xl p-3 space-y-2">
                     <div class="flex items-center justify-between gap-2 flex-wrap">
                         <span class="text-xs font-bold text-cyan-950">إملاء الدرجات بالصوت (يدعم الأرقام، الصفر، غائب، نقل، فصل):</span>
@@ -640,7 +634,7 @@
         </div>
     </div>
 
-    <!-- نافذة الاستيراد (مع الإدخال الصوتي للأسماء ومنع التكرار والأوامر الصوتية) -->
+    <!-- نافذة الاستيراد -->
     <div id="importModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-3">
@@ -687,7 +681,6 @@
         </div>
     </div>
 
-    <!-- Firebase SDK (Modular v10) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
@@ -718,8 +711,6 @@
         ];
 
         const editableGradeIndices = [0, 1, 2, 3, 4, 5, 6, 7];
-        /* الحالات الخاصة التي تبقى ظاهرة كحالة ولا تحسب كدرجة رقمية: نقل و فصل فقط.
-           أما غائب فيُعامل كالصفر (0) رقمياً. */
         const DISPLAY_ONLY_STATUSES = new Set(['نقل', 'فصل']);
 
         let customHeaders = {
@@ -759,10 +750,7 @@
         let isDraggingNameSelection = false;
         let dragNameSelectionValue = true;
 
-        /* --- معالجة قيم الدرجات:
-           - الخانة غير المدخلة تبقى '' (فارغة) ولا تظهر صفراً تلقائياً.
-           - '0' أو '٠' أو 'صفر' أو 'غائب' تُعامل كقيمة صفرية رقمية (0).
-           - 'نقل' و 'فصل' يبقيان كحالتين ظاهرتين للجميع. --- */
+        /* لا يحوّل الفراغ إلى صفر تلقائياً؛ فقط عند الإدخال الصريح لصفر أو غائب */
         function parseGradeToken(rawInput) {
             if (rawInput === null || rawInput === undefined) return '';
             const trimmed = normalizeWesternDigits(String(rawInput)).trim();
@@ -791,7 +779,7 @@
         }
 
         function isEmptyGrade(val) {
-            return val === null || val === undefined || val === '';
+            return val === null || val === undefined || String(val).trim() === '';
         }
 
         function isNumericOrZeroGrade(val) {
@@ -808,7 +796,6 @@
             return !isNaN(num) ? num : null;
         }
 
-        /* لا يعرض '٠' إلا إذا كانت القيمة صفراً صريحاً مُدخَلاً؛ وإلا يبقى فارغاً '' */
         function formatGradeForDisplay(val) {
             if (isEmptyGrade(val)) return '';
             if (isDisplayOnlyStatus(val)) return val;
@@ -825,7 +812,7 @@
             return '';
         }
 
-        /* --- الإملاء الصوتي المتقدم ومنع التكرار والأوامر الصوتية --- */
+        /* --- الإملاء الصوتي --- */
         let bulkRecognition = null;
         let isBulkListening = false;
         let lastProcessedTranscript = '';
@@ -833,7 +820,6 @@
         let lastStudentIndexSpoken = -1;
         let spokenStudentEntries = new Map();
 
-        /* --- الإملاء الصوتي لنافذة الاستيراد وإضافة طالب فردي --- */
         let importRecognition = null;
         let isImportListening = false;
         let lastImportTranscript = '';
@@ -1287,7 +1273,6 @@
             lastProcessedTranscript = '';
         }
 
-        /* --- دوال الإملاء الصوتي لأسماء الطلاب --- */
         function cleanSpokenStudentName(raw) {
             return normalizeWesternDigits(String(raw || ''))
                 .replace(/[\d٠-٩.,،؛:!?()\-]+/g, ' ')
@@ -1599,10 +1584,10 @@
 
         function refreshSelectedCellsUI() {
             const countEl = document.getElementById('selectedCellsCount');
-            if (countEl) countEl.innerText = toArabicDigits(selectedGradeCells.size);
+            if (countEl) countEl.innerText = selectedGradeCells.size > 0 ? toArabicDigits(selectedGradeCells.size) : '';
 
             const namesCountEl = document.getElementById('selectedNamesCount');
-            if (namesCountEl) namesCountEl.innerText = toArabicDigits(selectedStudentIndices.size);
+            if (namesCountEl) namesCountEl.innerText = selectedStudentIndices.size > 0 ? toArabicDigits(selectedStudentIndices.size) : '';
 
             document.querySelectorAll('.grade-cell-editable').forEach(td => {
                 const sIdx = parseInt(td.dataset.studentIndex, 10);
@@ -1634,7 +1619,7 @@
             if (hint) {
                 hint.innerText = cellSelectionMode
                     ? "انقر أو اسحب فوق الخلايا أو الأسماء لتحديدها، ثم انسخها أو الصقها أو عيّن حالة أو احذف الدرجات."
-                    : "اكتب درجة أو (٠ / نقل / فصل / غائب) في الخلية عند الحاجة، وتبقى الخانات غير المدخلة فارغة.";
+                    : "الخانة الفارغة تبقى فارغة دون صفر تلقائي؛ اكتب الصفر أو اختر حالة عند الحاجة.";
             }
         }
 
@@ -2036,10 +2021,13 @@
             }
         });
 
+        /* يرجع نصاً فارغاً '' إذا كانت القيمة فارغة أو غير صالحة ولا يولّد '٠' تلقائياً */
         function toArabicDigits(num) {
-            if (num === undefined || num === null || isNaN(num) || num === '') return '٠';
+            if (num === undefined || num === null || num === '') return '';
+            const s = String(num).trim();
+            if (s === '') return '';
             const arabicNumbers = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-            return String(num).replace(/\d/g, (digit) => arabicNumbers[digit]);
+            return s.replace(/\d/g, (digit) => arabicNumbers[digit]);
         }
 
         function normalizeWesternDigits(str) {
@@ -2084,7 +2072,6 @@
             }
         }
 
-        /* يحسب المعدل فقط للقيم المدخلة فعلياً (بما فيها الصفر والغائب الذي يُعدّ صفراً) */
         function calcEnteredAverage(values) {
             const numericItems = values
                 .map(v => parseGradeToken(v))
@@ -2245,7 +2232,7 @@
         subjects.forEach(sub => { schoolDb.grades[sub] = {}; });
 
         function getStorageKey(academicYear) {
-            return "qasim42_local_db_" + normalizeWesternDigits(academicYear).replace(/\s+/g, '');
+            return "qasim43_local_db_" + normalizeWesternDigits(academicYear).replace(/\s+/g, '');
         }
 
         function persistLocally(academicYear = null) {
@@ -2258,7 +2245,7 @@
                     grades: schoolDb.grades, savedYearsList, updatedAt: Date.now()
                 };
                 localStorage.setItem(getStorageKey(yr), JSON.stringify(payload));
-                localStorage.setItem("qasim42_years_registry", JSON.stringify(savedYearsList));
+                localStorage.setItem("qasim43_years_registry", JSON.stringify(savedYearsList));
             } catch (err) {
                 console.error("تعذر الحفظ في التخزين المحلي:", err);
             }
@@ -2266,7 +2253,7 @@
 
         function loadYearsRegistry() {
             try {
-                const rawYears = localStorage.getItem("qasim42_years_registry");
+                const rawYears = localStorage.getItem("qasim43_years_registry");
                 if (rawYears) {
                     const parsed = JSON.parse(rawYears);
                     if (Array.isArray(parsed)) {
@@ -2863,7 +2850,6 @@
             persistLocally();
         }
 
-        /* لا يظهر في خانات المعدل المحسوبة إلا ما تم إدخاله فعلياً؛ وما لم يُدخل يبقى فارغاً */
         window.calcRowValues = function(row, g) {
             const metrics = computeStudentSubjectMetrics(g);
 
