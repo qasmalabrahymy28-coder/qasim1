@@ -272,7 +272,7 @@
                         </button>
                     </div>
                     <span id="cellSelectionHint" class="text-xs font-bold text-amber-900">
-                        التنقل متاح بأسهم لوحة المفاتيح (↑ ↓ ← →) والماوس؛ والصفر أو (غائب) يُجمع ويُقسم على الدرجات المدخلة.
+                        التنقل متاح بأسهم لوحة المفاتيح (↑ ↓ ← →) والماوس؛ ونسبة النجاح تُحسب على المشتركين (دون المنقول والمفصول).
                     </span>
                 </div>
 
@@ -291,7 +291,7 @@
                         </button>
                     </div>
                     <span class="text-[11px] font-bold text-slate-700">
-                        الغائب يُحسب كصفر، والنقل والفصل يظهران للجميع بوضوح.
+                        الغائب يُحسب كصفر، والنقل والفصل يُستبعدان من المشتركين ونسبة النجاح.
                     </span>
                 </div>
 
@@ -1684,7 +1684,7 @@
             if (hint) {
                 hint.innerText = cellSelectionMode
                     ? "انقر أو اسحب فوق الخلايا أو الأسماء لتحديدها، ثم انسخها أو الصقها أو عيّن حالة أو احذف الدرجات."
-                    : "التنقل متاح بأسهم لوحة المفاتيح (↑ ↓ ← →) والماوس؛ والصفر أو (غائب) يُجمع ويُقسم على الدرجات المدخلة.";
+                    : "التنقل متاح بأسهم لوحة المفاتيح (↑ ↓ ← →) والماوس؛ ونسبة النجاح تُحسب على المشتركين (دون المنقول والمفصول).";
             }
         }
 
@@ -2645,6 +2645,7 @@
             syncHeaderInputsFromState();
         }
 
+        /* حساب إحصائيات التذييل: استبعاد المنقول والمفصول من المشتركين ومن نسبة النجاح */
         window.updateFooterStats = function(currentSub, currentClass) {
             const tfoot = document.getElementById('tableFooter');
             const studentsInClass = classStudentsMap[currentClass] || [];
@@ -2654,11 +2655,17 @@
                 return;
             }
 
-            let totalCount = studentsInClass.length;
-            let columnStats = Array(12).fill().map(() => ({ passed: 0, failed: 0 }));
+            const totalCount = studentsInClass.length;
+            const columnStats = Array(12).fill().map(() => ({
+                participants: 0,
+                passed: 0,
+                failed: 0
+            }));
 
             studentsInClass.forEach(student => {
-                const rawRow = (schoolDb.grades[currentSub] && schoolDb.grades[currentSub][student]) ? schoolDb.grades[currentSub][student] : ['', '', '', '', '', '', '', ''];
+                const rawRow = (schoolDb.grades[currentSub] && schoolDb.grades[currentSub][student])
+                    ? schoolDb.grades[currentSub][student]
+                    : ['', '', '', '', '', '', '', ''];
                 const metrics = computeStudentSubjectMetrics(rawRow, { stripLegacyZero: false });
                 const g = metrics.sanitized;
 
@@ -2670,10 +2677,17 @@
                 ];
 
                 columnValues.forEach((val, colIndex) => {
+                    if (val === 'نقل' || val === 'فصل') {
+                        return;
+                    }
+
+                    columnStats[colIndex].participants++;
+
                     if (isEmptyGrade(val) || isDisplayOnlyStatus(val)) {
                         columnStats[colIndex].failed++;
                         return;
                     }
+
                     const numVal = typeof val === 'number' ? val : parseFloat(val);
                     if (!isNaN(numVal) && numVal >= 50) {
                         columnStats[colIndex].passed++;
@@ -2685,6 +2699,7 @@
 
             const statLabels = [
                 { title: 'العدد الكلي', key: 'total', bg: 'bg-indigo-50/80', text: 'text-indigo-900' },
+                { title: 'المشتركون', key: 'participants', bg: 'bg-sky-50', text: 'text-sky-900' },
                 { title: 'الناجحون', key: 'passed', bg: 'bg-emerald-50', text: 'text-emerald-700' },
                 { title: 'الراسبون', key: 'failed', bg: 'bg-rose-50', text: 'text-rose-600' },
                 { title: 'نسبة النجاح', key: 'rate', bg: 'bg-slate-100', text: 'text-slate-800' }
@@ -2699,10 +2714,11 @@
                 columnStats.forEach(stat => {
                     let displayValue = '';
                     if (label.key === 'total') displayValue = toArabicDigits(totalCount);
+                    if (label.key === 'participants') displayValue = toArabicDigits(stat.participants);
                     if (label.key === 'passed') displayValue = toArabicDigits(stat.passed);
                     if (label.key === 'failed') displayValue = toArabicDigits(stat.failed);
                     if (label.key === 'rate') {
-                        const rate = totalCount > 0 ? ((stat.passed / totalCount) * 100).toFixed(0) : 0;
+                        const rate = stat.participants > 0 ? ((stat.passed / stat.participants) * 100).toFixed(0) : 0;
                         displayValue = toArabicDigits(rate) + '٪';
                     }
                     tfootHtml += `<td class="p-1.5 border-r border-slate-400">${displayValue}</td>`;
