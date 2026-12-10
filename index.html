@@ -475,7 +475,7 @@
         </section>
     </div>
 
-    <!-- نافذة لصق درجات دفعة واحدة (مع الإملاء الصوتي للدرجات) -->
+    <!-- نافذة لصق درجات دفعة واحدة (مع الإملاء الصوتي المتقدم ومنع التكرار والأوامر الصوتية) -->
     <div id="bulkGradesModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-3">
@@ -500,7 +500,7 @@
                 <!-- شريط الإملاء الصوتي داخل نافذة الدفعة -->
                 <div class="bg-cyan-50 border border-cyan-200 rounded-xl p-3 space-y-2">
                     <div class="flex items-center justify-between gap-2 flex-wrap">
-                        <span class="text-xs font-bold text-cyan-950">إملاء الدرجات بالصوت (تظهر في الأسطر ثم تضغط تطبيق):</span>
+                        <span class="text-xs font-bold text-cyan-950">إملاء الدرجات بالصوت (كل درجة بسطر مستقل بدون تكرار):</span>
                         <div class="flex gap-2">
                             <button type="button" id="bulkVoiceBtn" onclick="toggleBulkVoiceDictation()" class="bg-cyan-600 hover:bg-cyan-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow transition">
                                 🎙️ بدء الإملاء الصوتي
@@ -511,14 +511,14 @@
                         </div>
                     </div>
                     <p id="bulkVoiceStatus" class="text-[11px] text-cyan-800 font-semibold">
-                        انطق الدرجات بالتسلسل (مثال: تسعون، خمسة وثمانون، تخطي) أو قل اسم الطالب والدرجة.
+                        انطق الدرجات (مثال: 68 ثم 54 ثم 65) أو قل: "احذف طيبة مشتاق، اجعلها 45" أو "اجعلها عباس 56".
                     </p>
                 </div>
 
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">الدرجات (درجة واحدة في كل سطر حسب تسلسل الطلاب):</label>
-                    <textarea id="bulkGradesTextarea" rows="8" placeholder="70&#10;80&#10;90&#10;..." class="w-full border rounded-xl p-3 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-teal-500 font-bold text-center"></textarea>
-                    <p class="text-[11px] text-slate-500 mt-1">يدعم الأرقام العربية والإنجليزية والأرقام الكلامية المنطوقة والنسخ المباشر من Excel. اترك السطر فارغاً لتجاوز الطالب.</p>
+                    <textarea id="bulkGradesTextarea" rows="8" placeholder="68&#10;54&#10;65&#10;..." class="w-full border rounded-xl p-3 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-teal-500 font-bold text-center"></textarea>
+                    <p class="text-[11px] text-slate-500 mt-1">يفصل كل درجة بسطر مستقل تلقائياً، ويمنع تكرار نفس الطالب والدرجة، ويدعم أوامر الحذف والتعديل الصوتية.</p>
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-3 border-t">
@@ -653,9 +653,110 @@
         let isDraggingSelection = false;
         let dragSelectionValue = true;
 
-        /* --- الإملاء الصوتي داخل نافذة لصق درجات دفعة واحدة --- */
+        /* --- الإملاء الصوتي المتقدم ومنع التكرار والأوامر الصوتية --- */
         let bulkRecognition = null;
         let isBulkListening = false;
+        let lastProcessedTranscript = '';
+        let lastProcessedTimestamp = 0;
+        let lastStudentIndexSpoken = -1;
+        let spokenStudentEntries = new Map(); // studentName -> { rowIndex, grade }
+
+        function normalizeArabicText(str) {
+            return normalizeWesternDigits(String(str || ''))
+                .replace(/[أإآا]/g, 'ا')
+                .replace(/ى/g, 'ي')
+                .replace(/ة/g, 'ه')
+                .replace(/ؤ/g, 'و')
+                .replace(/ئ/g, 'ي')
+                .replace(/[^\u0600-\u06FF0-9\s]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .toLowerCase();
+        }
+
+        function findMatchingStudentIndex(spokenName) {
+            const currentClass = document.getElementById('classSectionSelect')?.value || 'الخامس الابتدائي - أ';
+            const students = classStudentsMap[currentClass] || [];
+            const normQuery = normalizeArabicText(spokenName);
+            if (!normQuery || students.length === 0) return -1;
+
+            // 1. تطابق كامل أو شبه كامل
+            let exactIdx = students.findIndex(st => normalizeArabicText(st) === normQuery);
+            if (exactIdx !== -1) return exactIdx;
+
+            // 2. تطابق احتواء الاسم
+            let containsIdx = students.findIndex(st => {
+                const normSt = normalizeArabicText(st);
+                return normSt.includes(normQuery) || normQuery.includes(normSt);
+            });
+            if (containsIdx !== -1) return containsIdx;
+
+            // 3. تطابق كلمات الاسم (الاسم الأول + الأب)
+            const qWords = normQuery.split(' ').filter(w => w.length > 1);
+            if (qWords.length >= 2) {
+                let multiMatchIdx = students.findIndex(st => {
+                    const stWords = normalizeArabicText(st).split(' ');
+                    return qWords.every(qw => stWords.includes(qw));
+                });
+                if (multiMatchIdx !== -1) return multiMatchIdx;
+            }
+
+            // 4. تطابق الاسم الأول فقط إذا كان واضحاً
+            if (qWords.length === 1) {
+                let firstNameIdx = students.findIndex(st => normalizeArabicText(st).split(' ')[0] === qWords[0]);
+                if (firstNameIdx !== -1) return firstNameIdx;
+            }
+
+            return -1;
+        }
+
+        function setGradeAtRowIndex(rowIndex, gradeValue) {
+            const ta = document.getElementById('bulkGradesTextarea');
+            if (!ta || rowIndex < 0) return;
+
+            const lines = ta.value.split(/\r?\n/);
+            while (lines.length <= rowIndex) {
+                lines.push('');
+            }
+            lines[rowIndex] = String(gradeValue);
+            ta.value = lines.join('\n');
+            ta.scrollTop = ta.scrollHeight;
+        }
+
+        function removeGradeAtRowIndex(rowIndex) {
+            const ta = document.getElementById('bulkGradesTextarea');
+            if (!ta || rowIndex < 0) return;
+
+            const lines = ta.value.split(/\r?\n/);
+            if (rowIndex < lines.length) {
+                lines[rowIndex] = '';
+                // إزالة الأسطر الفارغة الزائدة في النهاية فقط
+                while (lines.length > 0 && lines[lines.length - 1].trim() === '') {
+                    lines.pop();
+                }
+                ta.value = lines.length > 0 ? lines.join('\n') + '\n' : '';
+            }
+        }
+
+        function appendGradeLineToBulk(lineText) {
+            const ta = document.getElementById('bulkGradesTextarea');
+            if (!ta) return;
+
+            const lines = ta.value.split(/\r?\n/);
+            // ملء أول سطر فارغ ضمن الأسطر الموجودة، أو إضافة سطر جديد في النهاية
+            const emptyIdx = lines.findIndex((l, idx) => idx < lines.length - 1 && l.trim() === '');
+            if (emptyIdx !== -1) {
+                lines[emptyIdx] = String(lineText);
+                ta.value = lines.join('\n');
+                lastStudentIndexSpoken = emptyIdx;
+            } else {
+                const nonEmpty = lines.filter(l => l.trim() !== '');
+                nonEmpty.push(String(lineText));
+                ta.value = nonEmpty.join('\n') + '\n';
+                lastStudentIndexSpoken = nonEmpty.length - 1;
+            }
+            ta.scrollTop = ta.scrollHeight;
+        }
 
         function parseArabicNumberWords(text) {
             let s = normalizeWesternDigits(text).toLowerCase().trim();
@@ -700,21 +801,137 @@
             return found ? total : null;
         }
 
-        function appendGradeLineToBulk(lineText) {
-            const ta = document.getElementById('bulkGradesTextarea');
-            if (!ta) return;
-            const currentLines = ta.value.split(/\r?\n/);
-            // إذا كان هناك سطر فارغ سابق، نملأ أول سطر فارغ، وإلا نضيف سطراً جديداً
-            const emptyIdx = currentLines.findIndex(l => l.trim() === '');
-            if (emptyIdx !== -1 && emptyIdx < currentLines.length - 1) {
-                currentLines[emptyIdx] = lineText;
-                ta.value = currentLines.join('\n');
-            } else {
-                const nonEmpty = currentLines.filter(l => l.trim() !== '');
-                nonEmpty.push(lineText);
-                ta.value = nonEmpty.join('\n') + '\n';
+        function extractGradeNumbersFromPhrase(phrase) {
+            const results = [];
+            const clean = normalizeWesternDigits(phrase).replace(/[،,؛;]+/g, ' ');
+
+            // استخراج الأرقام المكتوبة كأرقام مستقلة أولاً (مثل 68 54 65)
+            const numRegex = /\b\d+(?:\.\d+)?\b/g;
+            let m;
+            while ((m = numRegex.exec(clean)) !== null) {
+                const val = parseFloat(m[0]);
+                if (!isNaN(val) && val >= 0 && val <= 100) {
+                    results.push(val);
+                }
             }
-            ta.scrollTop = ta.scrollHeight;
+            if (results.length > 0) return results;
+
+            // استخراج الأرقام الكلامية (مثل تسعون أو خمسة وثمانون)
+            const words = normalizeArabicText(phrase).split(' ').filter(w => w && w !== 'و');
+            for (let i = 0; i < words.length; i++) {
+                const pair3 = i + 2 < words.length ? `${words[i]} ${words[i+1]} ${words[i+2]}` : '';
+                const pair2 = i + 1 < words.length ? `${words[i]} ${words[i+1]}` : '';
+                const v3 = pair3 ? parseArabicNumberWords(pair3) : null;
+                const v2 = pair2 ? parseArabicNumberWords(pair2) : null;
+                const v1 = parseArabicNumberWords(words[i]);
+
+                if (v3 !== null && v3 >= 0 && v3 <= 100) {
+                    results.push(v3);
+                    i += 2;
+                } else if (v2 !== null && v2 >= 0 && v2 <= 100) {
+                    results.push(v2);
+                    i += 1;
+                } else if (v1 !== null && v1 >= 0 && v1 <= 100) {
+                    results.push(v1);
+                }
+            }
+            return results;
+        }
+
+        function tryHandleVoiceCommand(rawText, statusEl) {
+            const norm = normalizeArabicText(rawText);
+
+            // 1. أمر استبدال/تصحيح: "احذف [اسم] اجعلها [اسم/درجة]" أو "استبدل [اسم] بـ [اسم/درجة]"
+            const replaceMatch = norm.match(/^(?:احذف|امسح|الغ|استبدل|غير)\s+(.+?)\s+(?:اجعلها|اجعله|بدلها|بدله|ب)\s+(.+)$/);
+            if (replaceMatch) {
+                const oldTarget = replaceMatch[1].trim();
+                const newTarget = replaceMatch[2].trim();
+                const oldIdx = findMatchingStudentIndex(oldTarget);
+
+                if (oldIdx !== -1) {
+                    const oldStudentName = (classStudentsMap[document.getElementById('classSectionSelect').value] || [])[oldIdx];
+                    if (oldStudentName) spokenStudentEntries.delete(oldStudentName);
+                    removeGradeAtRowIndex(oldIdx);
+                }
+
+                // التحقق هل الجديد اسم طالب + درجة أو درجة فقط أو اسم طالب فقط
+                const newStudentIdx = findMatchingStudentIndex(newTarget);
+                const numsInNew = extractGradeNumbersFromPhrase(newTarget);
+
+                if (newStudentIdx !== -1) {
+                    const newStudentName = (classStudentsMap[document.getElementById('classSectionSelect').value] || [])[newStudentIdx];
+                    const gradeVal = numsInNew.length > 0 ? numsInNew[numsInNew.length - 1] : '';
+                    spokenStudentEntries.set(newStudentName, { rowIndex: newStudentIdx, grade: gradeVal });
+                    if (gradeVal !== '') {
+                        setGradeAtRowIndex(newStudentIdx, gradeVal);
+                        lastStudentIndexSpoken = newStudentIdx;
+                        if (statusEl) statusEl.innerText = `تم حذف "${oldTarget}" وتعيين "${newStudentName}" بدرجة ${gradeVal}.`;
+                    } else {
+                        lastStudentIndexSpoken = newStudentIdx;
+                        if (statusEl) statusEl.innerText = `تم حذف "${oldTarget}" وتحديد الطالب "${newStudentName}".`;
+                    }
+                    return true;
+                }
+
+                // إزالة اسم الطالب الجديد من النص لاستخراج الدرجة فقط إذا وُجد
+                let nameWithoutGrade = newTarget;
+                numsInNew.forEach(n => {
+                    nameWithoutGrade = nameWithoutGrade.replace(new RegExp(`\\b${n}\\b`, 'g'), ' ');
+                });
+                const possibleStudentIdx = findMatchingStudentIndex(nameWithoutGrade);
+                if (possibleStudentIdx !== -1 && numsInNew.length > 0) {
+                    const stName = (classStudentsMap[document.getElementById('classSectionSelect').value] || [])[possibleStudentIdx];
+                    const gVal = numsInNew[numsInNew.length - 1];
+                    spokenStudentEntries.set(stName, { rowIndex: possibleStudentIdx, grade: gVal });
+                    setGradeAtRowIndex(possibleStudentIdx, gVal);
+                    lastStudentIndexSpoken = possibleStudentIdx;
+                    if (statusEl) statusEl.innerText = `تم التحديث إلى "${stName}" بدرجة ${gVal}.`;
+                    return true;
+                }
+
+                if (numsInNew.length > 0) {
+                    const targetRow = oldIdx !== -1 ? oldIdx : (lastStudentIndexSpoken >= 0 ? lastStudentIndexSpoken : 0);
+                    setGradeAtRowIndex(targetRow, numsInNew[numsInNew.length - 1]);
+                    lastStudentIndexSpoken = targetRow;
+                    if (statusEl) statusEl.innerText = `تم تعديل الدرجة إلى ${numsInNew[numsInNew.length - 1]}.`;
+                    return true;
+                }
+            }
+
+            // 2. أمر تعديل الدرجة الحالية فقط: "اجعلها 45" أو "غيرها الى 50"
+            const editGradeOnly = norm.match(/^(?:اجعلها|اجعله|غيرها|غيره|عدلها|عدله)(?:\s+(?:الى|إلى|ب))?\s+(.+)$/);
+            if (editGradeOnly) {
+                const nums = extractGradeNumbersFromPhrase(editGradeOnly[1]);
+                if (nums.length > 0 && lastStudentIndexSpoken >= 0) {
+                    setGradeAtRowIndex(lastStudentIndexSpoken, nums[nums.length - 1]);
+                    if (statusEl) statusEl.innerText = `تم تعديل الدرجة في السطر ${toArabicDigits(lastStudentIndexSpoken + 1)} إلى ${nums[nums.length - 1]}.`;
+                    return true;
+                }
+            }
+
+            // 3. أمر حذف طالب أو سطر: "احذف طيبة مشتاق" أو "احذف آخر سطر"
+            const deleteMatch = norm.match(/^(?:احذف|امسح|الغ|اشطب)\s+(.+)$/);
+            if (deleteMatch) {
+                const target = deleteMatch[1].trim();
+                if (/^(اخر|الاخير|اخر سطر|السطر الاخير|السابق)$/.test(target)) {
+                    if (lastStudentIndexSpoken >= 0) {
+                        removeGradeAtRowIndex(lastStudentIndexSpoken);
+                        if (statusEl) statusEl.innerText = `تم حذف آخر إدخال صوتي.`;
+                        lastStudentIndexSpoken = Math.max(-1, lastStudentIndexSpoken - 1);
+                        return true;
+                    }
+                }
+                const idx = findMatchingStudentIndex(target);
+                if (idx !== -1) {
+                    const stName = (classStudentsMap[document.getElementById('classSectionSelect').value] || [])[idx];
+                    if (stName) spokenStudentEntries.delete(stName);
+                    removeGradeAtRowIndex(idx);
+                    if (statusEl) statusEl.innerText = `تم حذف إدخال الطالب "${stName}".`;
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         function handleSpokenBulkChunk(rawChunk) {
@@ -722,53 +939,74 @@
             const normalized = normalizeWesternDigits(rawChunk).trim();
             if (!normalized) return;
 
+            // منع معالجة نفس الجملة المكررة خلال ثانيتين
+            const now = Date.now();
+            const normKey = normalizeArabicText(normalized);
+            if (normKey === lastProcessedTranscript && (now - lastProcessedTimestamp) < 2000) {
+                return;
+            }
+            lastProcessedTranscript = normKey;
+            lastProcessedTimestamp = now;
+
             if (statusEl) {
                 statusEl.innerText = `سمعت: "${normalized}"`;
             }
 
-            // إذا نطق "تخطي" أو "فارغ" أو "بعده" نترك سطراً فارغاً
-            if (/^(تخطي|فارغ|ماكو|بعده|التالي)$/i.test(normalized)) {
+            // التحقق أولاً من أوامر الحذف والتعديل الصوتية
+            if (tryHandleVoiceCommand(normalized, statusEl)) {
+                return;
+            }
+
+            // تخطي سطر عند قول "تخطي" أو "فارغ"
+            if (/^(تخطي|فارغ|ماكو|بعده|التالي)$/i.test(normKey)) {
                 appendGradeLineToBulk('');
                 return;
             }
 
-            // استخراج الأرقام أو الكلمات العددية المفصولة بفاصلة أو مسافة
-            const tokens = normalized.split(/[،,\n]+/).map(t => t.trim()).filter(Boolean);
-            let addedAny = false;
+            // التحقق هل نطق اسم طالب مع درجة (مثل: "سكينة علي هادي 65")
+            const numsFound = extractGradeNumbersFromPhrase(normalized);
+            let namePart = normalized;
+            numsFound.forEach(n => {
+                namePart = namePart.replace(new RegExp(`\\b${n}\\b`, 'g'), ' ');
+            });
+            namePart = namePart.replace(/[،,.\-]+/g, ' ').replace(/\s+/g, ' ').trim();
 
-            tokens.forEach(tok => {
-                const directNum = parseArabicNumberWords(tok);
-                if (directNum !== null) {
-                    appendGradeLineToBulk(String(directNum));
-                    addedAny = true;
+            const matchedStudentIdx = findMatchingStudentIndex(namePart);
+            if (matchedStudentIdx !== -1 && numsFound.length > 0) {
+                const currentClass = document.getElementById('classSectionSelect')?.value || 'الخامس الابتدائي - أ';
+                const studentName = (classStudentsMap[currentClass] || [])[matchedStudentIdx];
+                const gradeVal = numsFound[numsFound.length - 1];
+
+                const prevEntry = spokenStudentEntries.get(studentName);
+                if (prevEntry && prevEntry.grade === gradeVal) {
+                    if (statusEl) {
+                        statusEl.innerText = `تم تجاهل التكرار: "${studentName}" بدرجة ${gradeVal} مسجلة مسبقاً.`;
+                    }
                     return;
                 }
-                // البحث عن أرقام داخل الجملة المنطوقة
-                const subWords = tok.split(/\s+/);
-                for (let i = 0; i < subWords.length; i++) {
-                    const pair = i + 2 < subWords.length ? `${subWords[i]} ${subWords[i+1]} ${subWords[i+2]}` : '';
-                    const twoW = i + 1 < subWords.length ? `${subWords[i]} ${subWords[i+1]}` : '';
-                    const v3 = pair ? parseArabicNumberWords(pair) : null;
-                    const v2 = twoW ? parseArabicNumberWords(twoW) : null;
-                    const v1 = parseArabicNumberWords(subWords[i]);
 
-                    if (v3 !== null && v3 >= 0 && v3 <= 100) {
-                        appendGradeLineToBulk(String(v3));
-                        addedAny = true;
-                        i += 2;
-                    } else if (v2 !== null && v2 >= 0 && v2 <= 100) {
-                        appendGradeLineToBulk(String(v2));
-                        addedAny = true;
-                        i += 1;
-                    } else if (v1 !== null && v1 >= 0 && v1 <= 100) {
-                        appendGradeLineToBulk(String(v1));
-                        addedAny = true;
-                    }
+                spokenStudentEntries.set(studentName, { rowIndex: matchedStudentIdx, grade: gradeVal });
+                setGradeAtRowIndex(matchedStudentIdx, gradeVal);
+                lastStudentIndexSpoken = matchedStudentIdx;
+                if (statusEl) {
+                    statusEl.innerText = `تم تسجيل "${studentName}" (تسلسل ${toArabicDigits(matchedStudentIdx + 1)}) بدرجة ${gradeVal}.`;
                 }
-            });
+                return;
+            }
 
-            if (!addedAny && statusEl) {
-                statusEl.innerText = `لم أميّز رقماً في: "${normalized}" — جرّب نطق الدرجة بوضوح.`;
+            // إذا كانت درجات فقط (آحاد وعشرات)، نضع كل درجة في سطر مستقل أسفل الأخرى
+            if (numsFound.length > 0) {
+                numsFound.forEach(val => {
+                    appendGradeLineToBulk(val);
+                });
+                if (statusEl) {
+                    statusEl.innerText = `تمت إضافة الدرجات في أسطر مستقلة: ${numsFound.join(' ، ')}`;
+                }
+                return;
+            }
+
+            if (statusEl) {
+                statusEl.innerText = `لم أميّز درجة أو أمراً في: "${normalized}"`;
             }
         }
 
@@ -793,9 +1031,13 @@
             try {
                 if (bulkRecognition) {
                     bulkRecognition.onend = null;
+                    bulkRecognition.onresult = null;
                     bulkRecognition.stop();
                 }
             } catch (e) {}
+
+            lastProcessedTranscript = '';
+            lastProcessedTimestamp = 0;
 
             bulkRecognition = new SpeechRecognition();
             bulkRecognition.lang = 'ar-IQ';
@@ -808,7 +1050,7 @@
                 btnEl.innerText = "⏹️ إيقاف الاستماع";
             }
             if (statusEl) {
-                statusEl.innerText = "🎤 جاري الاستماع للدرجات... انطق الدرجات الواحدة تلو الأخرى.";
+                statusEl.innerText = "🎤 جاري الاستماع... انطق الدرجات أو الأسماء والدرجات أو أوامر الحذف والتعديل.";
             }
 
             bulkRecognition.onresult = function(event) {
@@ -853,6 +1095,7 @@
             try {
                 if (bulkRecognition) {
                     bulkRecognition.onend = null;
+                    bulkRecognition.onresult = null;
                     bulkRecognition.stop();
                     bulkRecognition = null;
                 }
@@ -870,6 +1113,9 @@
         window.clearBulkTextarea = function() {
             const ta = document.getElementById('bulkGradesTextarea');
             if (ta) ta.value = '';
+            spokenStudentEntries.clear();
+            lastStudentIndexSpoken = -1;
+            lastProcessedTranscript = '';
         }
 
         function getCurrentHeaderLabel(key, fallback) {
@@ -1111,6 +1357,9 @@
 
         window.openBulkGradesModal = function() {
             syncBulkGradesOptions();
+            spokenStudentEntries.clear();
+            lastStudentIndexSpoken = -1;
+            lastProcessedTranscript = '';
             document.getElementById('bulkGradesTextarea').value = '';
             document.getElementById('bulkGradesModal').classList.remove('hidden');
             document.getElementById('bulkGradesTextarea').focus();
@@ -1777,7 +2026,9 @@
             let val = input.value === "" ? 0 : parseFloat(input.value);
             if(isNaN(val)) val = 0;
             if(!schoolDb.grades[subject]) schoolDb.grades[subject] = {};
-            if(!schoolDb.grades[subject][student]) schoolDb.grades[subject][student] = [0,0,0,0,0,0,0,0];
+            if(!schoolDb.grades[subject][student]) {
+                schoolDb.grades[subject][student] = [0,0,0,0,0,0,0,0];
+            }
             schoolDb.grades[subject][student][index] = val;
             
             const row = input.closest('tr');
