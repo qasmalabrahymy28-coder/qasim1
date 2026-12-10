@@ -475,12 +475,12 @@
         </section>
     </div>
 
-    <!-- نافذة لصق درجات دفعة واحدة -->
+    <!-- نافذة لصق درجات دفعة واحدة (مع الإملاء الصوتي للدرجات) -->
     <div id="bulkGradesModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 class="font-bold text-lg text-teal-900">لصق درجات جميع الطلاب دفعة واحدة</h3>
-                <button onclick="closeBulkGradesModal()" class="text-slate-400 hover:text-slate-600 font-bold text-lg">✕</button>
+                <button onclick="closeBulkGradesModal(); stopBulkVoiceDictation();" class="text-slate-400 hover:text-slate-600 font-bold text-lg">✕</button>
             </div>
             <div class="space-y-3 text-sm">
                 <div>
@@ -496,15 +496,34 @@
                         <option value="7">الامتحان النهائي</option>
                     </select>
                 </div>
+
+                <!-- شريط الإملاء الصوتي داخل نافذة الدفعة -->
+                <div class="bg-cyan-50 border border-cyan-200 rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <span class="text-xs font-bold text-cyan-950">إملاء الدرجات بالصوت (تظهر في الأسطر ثم تضغط تطبيق):</span>
+                        <div class="flex gap-2">
+                            <button type="button" id="bulkVoiceBtn" onclick="toggleBulkVoiceDictation()" class="bg-cyan-600 hover:bg-cyan-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow transition">
+                                🎙️ بدء الإملاء الصوتي
+                            </button>
+                            <button type="button" onclick="clearBulkTextarea()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1.5 rounded-lg text-xs font-bold transition">
+                                مسح النص
+                            </button>
+                        </div>
+                    </div>
+                    <p id="bulkVoiceStatus" class="text-[11px] text-cyan-800 font-semibold">
+                        انطق الدرجات بالتسلسل (مثال: تسعون، خمسة وثمانون، تخطي) أو قل اسم الطالب والدرجة.
+                    </p>
+                </div>
+
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">الصق الدرجات (درجة واحدة في كل سطر حسب تسلسل الطلاب):</label>
+                    <label class="block font-bold text-slate-700 mb-1">الدرجات (درجة واحدة في كل سطر حسب تسلسل الطلاب):</label>
                     <textarea id="bulkGradesTextarea" rows="8" placeholder="70&#10;80&#10;90&#10;..." class="w-full border rounded-xl p-3 bg-slate-50 text-sm outline-none focus:ring-2 focus:ring-teal-500 font-bold text-center"></textarea>
-                    <p class="text-[11px] text-slate-500 mt-1">يدعم الأرقام العربية والإنجليزية والنسخ المباشر من عمود في Excel. اترك السطر فارغاً لتجاوز الطالب.</p>
+                    <p class="text-[11px] text-slate-500 mt-1">يدعم الأرقام العربية والإنجليزية والأرقام الكلامية المنطوقة والنسخ المباشر من Excel. اترك السطر فارغاً لتجاوز الطالب.</p>
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-3 border-t">
-                <button onclick="closeBulkGradesModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 rounded-xl font-medium text-sm transition">إلغاء</button>
-                <button onclick="applyBulkGrades()" class="bg-teal-600 hover:bg-teal-700 text-white px-5 py-2 rounded-xl font-medium text-sm transition">تطبيق الدرجات</button>
+                <button onclick="closeBulkGradesModal(); stopBulkVoiceDictation();" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 rounded-xl font-medium text-sm transition">إلغاء</button>
+                <button onclick="stopBulkVoiceDictation(); applyBulkGrades();" class="bg-teal-600 hover:bg-teal-700 text-white px-5 py-2 rounded-xl font-medium text-sm transition">تطبيق الدرجات</button>
             </div>
         </div>
     </div>
@@ -629,11 +648,229 @@
             "٢٠٣٠ - ٢٠٣١", "٢٠٣١ - ٢٠٣٢"
         ];
 
-        /* حالة تحديد الخلايا القابلة للتحرير */
         let cellSelectionMode = false;
         let selectedGradeCells = new Set();
         let isDraggingSelection = false;
         let dragSelectionValue = true;
+
+        /* --- الإملاء الصوتي داخل نافذة لصق درجات دفعة واحدة --- */
+        let bulkRecognition = null;
+        let isBulkListening = false;
+
+        function parseArabicNumberWords(text) {
+            let s = normalizeWesternDigits(text).toLowerCase().trim();
+            if (/^\d+(\.\d+)?$/.test(s)) return parseFloat(s);
+
+            const ones = {
+                'صفر': 0, 'واحد': 1, 'واحدة': 1, 'اثنان': 2, 'اثنين': 2, 'ثنين': 2, 'ثنتان': 2, 'ثنتين': 2,
+                'ثلاثة': 3, 'ثلاث': 3, 'اربعة': 4, 'أربعة': 4, 'اربع': 4, 'أربع': 4,
+                'خمسة': 5, 'خمس': 5, 'ستة': 6, 'ست': 6, 'سبعة': 7, 'سبع': 7,
+                'ثمانية': 8, 'ثماني': 8, 'ثمان': 8, 'ثمن': 8, 'تسعة': 9, 'تسع': 9,
+                'عشرة': 10, 'عشر': 10, 'احدى عشر': 11, 'إحدى عشر': 11, 'احدعشر': 11,
+                'اثنا عشر': 12, 'اثني عشر': 12, 'ثلاثة عشر': 13, 'اربعة عشر': 14, 'أربعة عشر': 14,
+                'خمسة عشر': 15, 'ستة عشر': 16, 'سبعة عشر': 17, 'ثمانية عشر': 18, 'تسعة عشر': 19
+            };
+            const tens = {
+                'عشرون': 20, 'عشرين': 20, 'ثلاثون': 30, 'ثلاثين': 30,
+                'اربعون': 40, 'أربعون': 40, 'اربعين': 40, 'أربعين': 40,
+                'خمسون': 50, 'خمسين': 50, 'ستون': 60, 'ستين': 60,
+                'سبعون': 70, 'سبعين': 70, 'ثمانون': 80, 'ثمانين': 80,
+                'تسعون': 90, 'تسعين': 90, 'مئة': 100, 'مائة': 100, 'مية': 100
+            };
+
+            const cleanWords = s.replace(/[،,.!؟\-]+/g, ' ').replace(/\s+/g, ' ').trim();
+            if (ones[cleanWords] !== undefined) return ones[cleanWords];
+            if (tens[cleanWords] !== undefined) return tens[cleanWords];
+
+            const parts = cleanWords.split(' ').filter(w => w && w !== 'و');
+            let total = 0;
+            let found = false;
+            for (const w of parts) {
+                if (/^\d+(\.\d+)?$/.test(w)) {
+                    total += parseFloat(w);
+                    found = true;
+                } else if (ones[w] !== undefined) {
+                    total += ones[w];
+                    found = true;
+                } else if (tens[w] !== undefined) {
+                    total += tens[w];
+                    found = true;
+                }
+            }
+            return found ? total : null;
+        }
+
+        function appendGradeLineToBulk(lineText) {
+            const ta = document.getElementById('bulkGradesTextarea');
+            if (!ta) return;
+            const currentLines = ta.value.split(/\r?\n/);
+            // إذا كان هناك سطر فارغ سابق، نملأ أول سطر فارغ، وإلا نضيف سطراً جديداً
+            const emptyIdx = currentLines.findIndex(l => l.trim() === '');
+            if (emptyIdx !== -1 && emptyIdx < currentLines.length - 1) {
+                currentLines[emptyIdx] = lineText;
+                ta.value = currentLines.join('\n');
+            } else {
+                const nonEmpty = currentLines.filter(l => l.trim() !== '');
+                nonEmpty.push(lineText);
+                ta.value = nonEmpty.join('\n') + '\n';
+            }
+            ta.scrollTop = ta.scrollHeight;
+        }
+
+        function handleSpokenBulkChunk(rawChunk) {
+            const statusEl = document.getElementById('bulkVoiceStatus');
+            const normalized = normalizeWesternDigits(rawChunk).trim();
+            if (!normalized) return;
+
+            if (statusEl) {
+                statusEl.innerText = `سمعت: "${normalized}"`;
+            }
+
+            // إذا نطق "تخطي" أو "فارغ" أو "بعده" نترك سطراً فارغاً
+            if (/^(تخطي|فارغ|ماكو|بعده|التالي)$/i.test(normalized)) {
+                appendGradeLineToBulk('');
+                return;
+            }
+
+            // استخراج الأرقام أو الكلمات العددية المفصولة بفاصلة أو مسافة
+            const tokens = normalized.split(/[،,\n]+/).map(t => t.trim()).filter(Boolean);
+            let addedAny = false;
+
+            tokens.forEach(tok => {
+                const directNum = parseArabicNumberWords(tok);
+                if (directNum !== null) {
+                    appendGradeLineToBulk(String(directNum));
+                    addedAny = true;
+                    return;
+                }
+                // البحث عن أرقام داخل الجملة المنطوقة
+                const subWords = tok.split(/\s+/);
+                for (let i = 0; i < subWords.length; i++) {
+                    const pair = i + 2 < subWords.length ? `${subWords[i]} ${subWords[i+1]} ${subWords[i+2]}` : '';
+                    const twoW = i + 1 < subWords.length ? `${subWords[i]} ${subWords[i+1]}` : '';
+                    const v3 = pair ? parseArabicNumberWords(pair) : null;
+                    const v2 = twoW ? parseArabicNumberWords(twoW) : null;
+                    const v1 = parseArabicNumberWords(subWords[i]);
+
+                    if (v3 !== null && v3 >= 0 && v3 <= 100) {
+                        appendGradeLineToBulk(String(v3));
+                        addedAny = true;
+                        i += 2;
+                    } else if (v2 !== null && v2 >= 0 && v2 <= 100) {
+                        appendGradeLineToBulk(String(v2));
+                        addedAny = true;
+                        i += 1;
+                    } else if (v1 !== null && v1 >= 0 && v1 <= 100) {
+                        appendGradeLineToBulk(String(v1));
+                        addedAny = true;
+                    }
+                }
+            });
+
+            if (!addedAny && statusEl) {
+                statusEl.innerText = `لم أميّز رقماً في: "${normalized}" — جرّب نطق الدرجة بوضوح.`;
+            }
+        }
+
+        window.toggleBulkVoiceDictation = function() {
+            if (isBulkListening) {
+                stopBulkVoiceDictation();
+            } else {
+                startBulkVoiceDictation();
+            }
+        }
+
+        window.startBulkVoiceDictation = function() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const statusEl = document.getElementById('bulkVoiceStatus');
+            const btnEl = document.getElementById('bulkVoiceBtn');
+
+            if (!SpeechRecognition) {
+                alert("المتصفح الحالي لا يدعم التعرف الصوتي المباشر. استخدم متصفح Chrome أو Edge.");
+                return;
+            }
+
+            try {
+                if (bulkRecognition) {
+                    bulkRecognition.onend = null;
+                    bulkRecognition.stop();
+                }
+            } catch (e) {}
+
+            bulkRecognition = new SpeechRecognition();
+            bulkRecognition.lang = 'ar-IQ';
+            bulkRecognition.continuous = true;
+            bulkRecognition.interimResults = false;
+
+            isBulkListening = true;
+            if (btnEl) {
+                btnEl.className = "bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow transition";
+                btnEl.innerText = "⏹️ إيقاف الاستماع";
+            }
+            if (statusEl) {
+                statusEl.innerText = "🎤 جاري الاستماع للدرجات... انطق الدرجات الواحدة تلو الأخرى.";
+            }
+
+            bulkRecognition.onresult = function(event) {
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    if (event.results[i].isFinal) {
+                        const transcript = event.results[i][0].transcript || '';
+                        handleSpokenBulkChunk(transcript);
+                    }
+                }
+            };
+
+            bulkRecognition.onerror = function(event) {
+                if (statusEl) {
+                    statusEl.innerText = `تنبيه الصوت: ${event.error === 'not-allowed' ? 'يرجى السماح باستخدام الميكروفون من المتصفح.' : event.error}`;
+                }
+                if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                    stopBulkVoiceDictation();
+                }
+            };
+
+            bulkRecognition.onend = function() {
+                if (isBulkListening) {
+                    try {
+                        bulkRecognition.start();
+                    } catch (e) {
+                        stopBulkVoiceDictation();
+                    }
+                }
+            };
+
+            try {
+                bulkRecognition.start();
+            } catch (e) {
+                stopBulkVoiceDictation();
+            }
+        }
+
+        window.stopBulkVoiceDictation = function() {
+            isBulkListening = false;
+            const btnEl = document.getElementById('bulkVoiceBtn');
+            const statusEl = document.getElementById('bulkVoiceStatus');
+            try {
+                if (bulkRecognition) {
+                    bulkRecognition.onend = null;
+                    bulkRecognition.stop();
+                    bulkRecognition = null;
+                }
+            } catch (e) {}
+
+            if (btnEl) {
+                btnEl.className = "bg-cyan-600 hover:bg-cyan-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow transition";
+                btnEl.innerText = "🎙️ بدء الإملاء الصوتي";
+            }
+            if (statusEl) {
+                statusEl.innerText = "تم إيقاف الاستماع. راجع الدرجات ثم اضغط 'تطبيق الدرجات'.";
+            }
+        }
+
+        window.clearBulkTextarea = function() {
+            const ta = document.getElementById('bulkGradesTextarea');
+            if (ta) ta.value = '';
+        }
 
         function getCurrentHeaderLabel(key, fallback) {
             const val = (customHeaders[key] || '').trim();
@@ -840,7 +1077,6 @@
             }
         }
 
-        /* حساب المتوسط الفعلي لعدد الدرجات المُدخلة فقط */
         function calcDynamicAverage(values) {
             const validNums = values
                 .map(v => parseFloat(v))
@@ -868,15 +1104,8 @@
             }
 
             return {
-                m1,
-                m2,
-                annual,
-                finalGrade,
-                hasTerm1,
-                hasTerm2,
-                hasMidterm,
-                hasFinalExam,
-                canShowAnnual
+                m1, m2, annual, finalGrade,
+                hasTerm1, hasTerm2, hasMidterm, hasFinalExam, canShowAnnual
             };
         }
 
@@ -1001,17 +1230,9 @@
                 const yr = academicYear || document.getElementById('globalAcademicYear').value;
                 registerAcademicYear(yr);
                 const payload = {
-                    customHeaders,
-                    globalPrincipalName,
-                    globalSchoolName,
-                    globalDirectorate,
-                    teachersMap,
-                    classGuidesMap,
-                    deletedStudentsMap,
-                    classStudentsMap,
-                    grades: schoolDb.grades,
-                    savedYearsList,
-                    updatedAt: Date.now()
+                    customHeaders, globalPrincipalName, globalSchoolName, globalDirectorate,
+                    teachersMap, classGuidesMap, deletedStudentsMap, classStudentsMap,
+                    grades: schoolDb.grades, savedYearsList, updatedAt: Date.now()
                 };
                 localStorage.setItem(getStorageKey(yr), JSON.stringify(payload));
                 localStorage.setItem("qasim41_years_registry", JSON.stringify(savedYearsList));
@@ -1998,6 +2219,7 @@
         }
 
         window.addEventListener('beforeunload', () => {
+            stopBulkVoiceDictation();
             persistLocally();
         });
 
