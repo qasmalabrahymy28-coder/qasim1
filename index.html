@@ -184,11 +184,37 @@
             border-radius: 4px;
             box-shadow: inset 0 0 0 1px #6366f1;
         }
+            [hidden] { display: none !important; }
+        .teacher-mode [data-admin-only] { display: none !important; }
+        @media print { #accessGate, #subjectAccessPanel { display: none !important; } }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen p-4 md:p-6">
 
-    <div class="max-w-7xl mx-auto">
+    <section id="accessGate" class="max-w-md mx-auto mt-10 bg-white p-6 rounded-2xl shadow-lg space-y-4" dir="rtl">
+        <h1 class="text-xl font-black text-indigo-900">نظام الدرجات — الدخول الآمن</h1>
+        <p class="text-sm text-slate-600">اختر صفتك للدخول إلى السجلات المصرح بها.</p>
+        <form id="loginForm" class="space-y-4">
+            <label class="block text-sm font-bold">صفة الدخول
+                <select id="loginMode" class="block w-full mt-1 border rounded-xl p-3" onchange="updateLoginFields()">
+                    <option value="admin">مدير البرنامج</option><option value="teacher">معلم مادة</option>
+                </select>
+            </label>
+            <label id="loginEmailRow" class="block text-sm font-bold">البريد الإلكتروني للمدير
+                <input id="loginEmail" type="email" autocomplete="username" class="block w-full mt-1 border rounded-xl p-3" dir="ltr">
+            </label>
+            <label id="loginSubjectRow" hidden class="block text-sm font-bold">المادة الدراسية
+                <select id="loginSubject" class="block w-full mt-1 border rounded-xl p-3"></select>
+            </label>
+            <label class="block text-sm font-bold"><span id="loginPasswordLabel">كلمة مرور حساب المدير</span>
+                <input id="loginPassword" type="password" autocomplete="current-password" required class="block w-full mt-1 border rounded-xl p-3">
+            </label>
+            <button id="loginButton" type="submit" disabled class="w-full bg-indigo-700 text-white rounded-xl p-3 font-bold">تسجيل الدخول</button>
+        </form>
+        <p id="loginStatus" role="status" class="text-sm font-bold text-slate-700">جاري التحقق من جلسة الدخول…</p>
+    </section>
+
+    <div id="protectedApp" class="max-w-7xl mx-auto" hidden>
         <!-- رأس البرنامج -->
         <header class="bg-indigo-900 text-white rounded-2xl p-4 md:p-6 mb-6 shadow-md flex flex-col md:flex-row justify-between items-center gap-4 no-print">
             <div>
@@ -200,13 +226,16 @@
                     <label class="text-xs text-indigo-200 font-bold">العام الدراسي:</label>
                     <input type="text" id="globalAcademicYear" list="academicYearsDatalist" value="٢٠٢٦ - ٢٠٢٧" onchange="onAcademicYearChange()" onkeypress="if(event.key==='Enter'){this.blur(); onAcademicYearChange();}" placeholder="مثال: ٢٠٢٧ - ٢٠٢٨" class="bg-indigo-950 text-white text-xs font-bold px-2.5 py-1 rounded-lg outline-none border border-indigo-600 w-36 text-center">
                     <datalist id="academicYearsDatalist"></datalist>
-                    <button type="button" onclick="openCustomYearModal()" title="توليد أو إضافة سنة دراسية مخصصة" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-2 py-1 rounded-lg transition">＋ سنة</button>
+                    <button type="button" data-admin-only onclick="openCustomYearModal()" title="توليد أو إضافة سنة دراسية مخصصة" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-2 py-1 rounded-lg transition">＋ سنة</button>
                 </div>
 
+                <span id="accessRoleLabel" class="text-xs font-bold bg-indigo-700 px-3 py-1 rounded-full"></span>
+                <button data-admin-only onclick="openSubjectAccessPanel()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-2 rounded-xl text-xs font-bold">🔐 رموز المواد</button>
+                <button onclick="signOutOfGrades()" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-2 rounded-xl text-xs font-bold">خروج</button>
                 <span id="syncStatus" class="text-xs bg-emerald-600 text-white px-3 py-1 rounded-full font-semibold">جاري التحقق من المزامنة…</span>
                 <div class="flex gap-2">
                     <button onclick="switchTab('entry')" id="btn-entry" class="bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs md:text-sm font-medium transition">إدخال الدرجات</button>
-                    <button onclick="switchTab('report')" id="btn-report" class="bg-indigo-800 text-white px-4 py-2 rounded-xl text-xs md:text-sm font-medium transition opacity-70">نتيجة الطالب الشاملة</button>
+                    <button onclick="switchTab('report')" data-admin-only id="btn-report" class="bg-indigo-800 text-white px-4 py-2 rounded-xl text-xs md:text-sm font-medium transition opacity-70">نتيجة الطالب الشاملة</button>
                 </div>
             </div>
         </header>
@@ -241,12 +270,12 @@
                 <div class="flex gap-2 flex-wrap items-center">
                     <button onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition flex items-center gap-1">🖨️ طباعة السجل</button>
                     <button onclick="openBulkGradesModal()" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition flex items-center gap-1">📋 لصق درجات دفعة واحدة</button>
-                    <button onclick="openImportModal()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition flex items-center gap-1">📥 استيراد وإضافة بيانات</button>
-                    <button onclick="addNewStudent()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition">➕ إضافة طالب</button>
-                    <button onclick="deleteSelectedStudents()" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition flex items-center gap-1">🗑️ حذف المحدد</button>
+                    <button data-admin-only onclick="openImportModal()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition flex items-center gap-1">📥 استيراد وإضافة بيانات</button>
+                    <button data-admin-only onclick="addNewStudent()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition">➕ إضافة طالب</button>
+                    <button data-admin-only onclick="deleteSelectedStudents()" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition flex items-center gap-1">🗑️ حذف المحدد</button>
                     <button id="cloudSaveButton" onclick="saveDataToCloud()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition">💾 حفظ في السحابة ☁️</button>
                     <button onclick="refreshCloudNow()" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition">🔄 تحديث من السحابة</button>
-                    <button onclick="recoverOldLocalGrades()" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition" title="استعادة الدرجات غير المرفوعة من النسخة المحلية السابقة دون تغيير الدرجات الموجودة في السحابة">استعادة درجات محلية قديمة</button>
+                    <button data-admin-only onclick="recoverOldLocalGrades()" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition" title="استعادة الدرجات غير المرفوعة من النسخة المحلية السابقة دون تغيير الدرجات الموجودة في السحابة">استعادة درجات محلية قديمة</button>
                 </div>
             </div>
 
@@ -301,10 +330,10 @@
                 </div>
 
                 <!-- شريط تحديد ونسخ ولصق الأسماء -->
-                <div class="flex flex-wrap gap-2 items-center justify-between pt-2 border-t border-amber-200/80">
+                <div data-admin-only class="flex flex-wrap gap-2 items-center justify-between pt-2 border-t border-amber-200/80">
                     <div class="flex flex-wrap gap-2 items-center">
                         <span class="text-xs font-black text-blue-950">الأسماء:</span>
-                        <button type="button" onclick="selectAllStudentNames()" class="bg-white hover:bg-blue-50 text-blue-900 border border-blue-300 px-3 py-1.5 rounded-xl text-xs font-bold transition">
+                        <button type="button" data-admin-only onclick="selectAllStudentNames()" class="bg-white hover:bg-blue-50 text-blue-900 border border-blue-300 px-3 py-1.5 rounded-xl text-xs font-bold transition">
                             تحديد كل الأسماء
                         </button>
                         <button type="button" onclick="clearSelectedStudentNames()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-xl text-xs font-bold transition">
@@ -313,7 +342,7 @@
                         <button type="button" onclick="copySelectedStudentNamesToClipboard()" class="bg-blue-700 hover:bg-blue-800 text-white px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold shadow transition">
                             📋 نسخ الأسماء (<span id="selectedNamesCount"></span>)
                         </button>
-                        <button type="button" onclick="pasteStudentNamesFromClipboard()" class="bg-indigo-700 hover:bg-indigo-800 text-white px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold shadow transition">
+                        <button type="button" data-admin-only onclick="pasteStudentNamesFromClipboard()" class="bg-indigo-700 hover:bg-indigo-800 text-white px-3.5 py-1.5 rounded-xl text-xs md:text-sm font-bold shadow transition">
                             📥 لصق الأسماء
                         </button>
                     </div>
@@ -353,14 +382,14 @@
                         <thead>
                             <tr class="bg-slate-200 text-slate-900 border-b border-slate-400 align-middle">
                                 <th rowspan="2" class="p-2 border-r border-slate-400 no-print">
-                                    <input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll(this)" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
+                                    <input type="checkbox" data-admin-only id="selectAllCheckbox" onchange="toggleSelectAll(this)" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
                                 </th>
                                 <th rowspan="2" class="p-0 border-r border-slate-400 hover:bg-slate-300 transition-colors align-middle">
                                     <textarea id="head_col_no" oninput="updateHeader('col_no', this.value)" class="header-input h-10 text-[11px] font-bold">ت</textarea>
                                     <span class="print-header-text">ت</span>
                                 </th>
                                 <th rowspan="2" class="p-0 border-r border-slate-400 student-name-cell hover:bg-slate-300 transition-colors align-middle text-right">
-                                    <button type="button" onclick="selectAllStudentNames()" title="تحديد كل الأسماء" class="col-select-btn no-print">تحديد الأسماء</button>
+                                    <button type="button" data-admin-only onclick="selectAllStudentNames()" title="تحديد كل الأسماء" class="col-select-btn no-print">تحديد الأسماء</button>
                                     <textarea id="head_col_name" oninput="updateHeader('col_name', this.value)" class="header-input h-10 text-[11px] font-bold text-right pr-2">اسم الطالب</textarea>
                                     <span class="print-header-text text-right pr-2">اسم الطالب</span>
                                 </th>
@@ -535,6 +564,33 @@
         </section>
     </div>
 
+    <section id="subjectAccessPanel" hidden class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" dir="rtl">
+        <div class="bg-white rounded-2xl p-5 w-full max-w-xl space-y-4 max-h-[90vh] overflow-auto shadow-lg">
+            <div class="flex justify-between gap-2">
+                <h2 class="text-lg font-black text-indigo-900">إدارة رموز المواد</h2>
+                <button onclick="closeSubjectAccessPanel()" class="text-slate-600 font-bold">إغلاق ✕</button>
+            </div>
+            <p class="text-sm text-slate-600">اختر المادة ثم عيّن رمزاً جديداً أو غيّر رمزها. عند تغيير الرمز يفقد الحساب السابق صلاحية السحابة. الرموز لا تُحفظ داخل ملف البرنامج.</p>
+            <label class="block text-sm font-bold">المادة
+                <select id="manageSubjectKey" onchange="showSubjectAccessState()" class="w-full border rounded-xl p-2 mt-1"></select>
+            </label>
+            <p id="subjectAccessState" class="text-sm font-bold"></p>
+            <label class="block text-sm font-bold">الرمز الجديد (٨ أحرف أو أرقام على الأقل)
+                <input type="password" id="newSubjectCode" autocomplete="new-password" class="w-full border rounded-xl p-2 mt-1" dir="ltr">
+            </label>
+            <div class="flex flex-wrap gap-2">
+                <button onclick="generateSubjectCode()" class="bg-slate-100 border rounded-xl px-3 py-2 text-sm font-bold">اقتراح رمز قوي</button>
+                <button onclick="toggleSubjectCodeVisibility()" class="bg-slate-100 border rounded-xl px-3 py-2 text-sm font-bold">إظهار / إخفاء</button>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button id="setCodeButton" onclick="setSubjectCode()" class="bg-indigo-700 text-white rounded-xl px-4 py-2 text-sm font-bold">تعيين / تغيير الرمز</button>
+                <button id="prepareSubjectButton" onclick="prepareSubjectForYear()" class="bg-teal-700 text-white rounded-xl px-4 py-2 text-sm font-bold">تهيئة سجلات المادة لهذا العام</button>
+                <button id="disableCodeButton" onclick="disableSubjectCode()" class="bg-rose-700 text-white rounded-xl px-4 py-2 text-sm font-bold">إيقاف رمز المادة</button>
+            </div>
+            <p id="accessManageStatus" role="status" class="text-sm font-bold text-slate-700"></p>
+        </div>
+    </section>
+
     <!-- نافذة إضافة طالب فردي -->
     <div id="addStudentModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
@@ -691,8 +747,10 @@
     </div>
 
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, doc, runTransaction, getDocFromServer, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, doc, runTransaction, getDocFromServer, serverTimestamp, writeBatch, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyBPdgKqGw3Die0irgiOLQ3pnHSz21C_S6o",
@@ -706,12 +764,24 @@
 
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
+        const auth = getAuth(app);
+        const ADMIN_UID = "yGRUu7kQeYcPCiDdZFBpX0vHLkr2";
+        const ACCESS_COLLECTION = "school_subject_access_v1";
+        const ROLES_COLLECTION = "school_teacher_roles_v1";
+        let sessionUser = null, sessionRole = null, sessionSubject = null, sessionSubjectKey = null;
+        let authGeneration = 0, accessBusy = false;
+        const isAdmin = () => sessionRole === 'admin' && sessionUser?.uid === ADMIN_UID;
+        const isTeacher = () => sessionRole === 'teacher' && !!sessionSubject;
+        const loggedIn = () => !!sessionUser && !!sessionRole;
 
         const subjects = [
             'التربية الإسلامية', 'اللغة العربية', 'اللغة الانكليزية', 
             'الرياضيات الحديثة', 'الاجتماعيات', 'العلوم والتربية الصحية', 'التربية الرياضية', 'التربية الفنية والنشيد'
         ];
 
+        const subjectKeys = ["islamic", "arabic", "english", "math", "social", "science", "sport", "art"];
+        const subjectForKey = key => subjects[subjectKeys.indexOf(key)];
+        const keyForSubject = sub => subjectKeys[subjects.indexOf(sub)];
         const classesList = [
             "الخامس الابتدائي - أ",
             "الخامس الابتدائي - ب",
@@ -804,13 +874,18 @@
             }
         }
 
+        function escapeHTML(value) {
+            return String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
+        }
+
         function isEmptyKeyword(lowerToken) {
             return lowerToken === 'فارغ' || lowerToken === 'فارغه' || lowerToken === 'فارغة' || lowerToken === 'بدون درجة' || lowerToken === 'بلا درجة';
         }
 
         /* يحلل الدرجة المدخلة: كلمة 'فارغ' تبقى '' بدون درجة، و'غائب' يُحسب كصفر، و'نقل' و'فصل' يُستبعدان من المشتركين */
         function parseGradeToken(rawInput, { stripLegacyZero = false } = {}) {
-            if (rawInput === null || rawInput === undefined) return '';
+            if (rawInput === null || rawInput === undefined || !['string', 'number'].includes(typeof rawInput)) return '';
+            if (typeof rawInput === 'number' && !Number.isFinite(rawInput)) return '';
             const trimmed = normalizeWesternDigits(String(rawInput)).trim();
             if (trimmed === '') return '';
 
@@ -1672,7 +1747,7 @@
             ];
 
             selectEl.innerHTML = optionsSpec
-                .map(opt => `<option value="${opt.value}">${opt.label}</option>`)
+                .map(opt => `<option value="${opt.value}">${escapeHTML(opt.label)}</option>`)
                 .join('');
 
             selectEl.value = prevVal;
@@ -1877,6 +1952,7 @@
         }
 
         function applyPastedStudentNamesText(rawText) {
+            if (!isAdmin()) return;
             const currentClass = document.getElementById('classSectionSelect').value;
             const studentsInClass = classStudentsMap[currentClass] || [];
             const rows = String(rawText || '')
@@ -1936,6 +2012,7 @@
         }
 
         window.pasteStudentNamesFromClipboard = async function() {
+            if (!isAdmin()) return;
             const clipText = await readTextFromClipboard();
             if (clipText !== null && clipText.trim() !== '') {
                 applyPastedStudentNamesText(clipText);
@@ -2094,6 +2171,7 @@
         });
 
         document.addEventListener('keydown', async (e) => {
+            if (!loggedIn()) return;
             const activeTag = document.activeElement ? document.activeElement.tagName : '';
             const isTypingInField = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
             if (isTypingInField) return;
@@ -2146,7 +2224,7 @@
             const dl = document.getElementById('academicYearsDatalist');
             if (!dl) return;
             const uniqueYears = Array.from(new Set(savedYearsList));
-            dl.innerHTML = uniqueYears.map(y => `<option value="${y}"></option>`).join('');
+            dl.innerHTML = uniqueYears.map(y => `<option value="${escapeHTML(y)}"></option>`).join('');
         }
 
         function registerAcademicYear(yr) {
@@ -2253,6 +2331,7 @@
         }
 
         window.openCustomYearModal = function() {
+            if (!isAdmin()) return;
             document.getElementById('startYearInput').value = '';
             document.getElementById('customYearModal').classList.remove('hidden');
             document.getElementById('startYearInput').focus();
@@ -2263,6 +2342,7 @@
         }
 
         window.applyCustomAcademicYear = function() {
+            if (!isAdmin()) return;
             const rawVal = normalizeWesternDigits(document.getElementById('startYearInput').value).trim();
             const yr = formatAcademicYearLabel(rawVal);
             if (!yr) {
@@ -2298,17 +2378,7 @@
             }
         }
 
-        let defaultStudentsClassA = [
-            "احمد حيدر إسماعيل", "اخلاص احمد منصور", "اسماء ابراهيم موزان", "امنة داود سلمان",
-            "امیر حسین موسی", "امیر مصطفى فاضل", "اميرة فاضل جاسم", "اية محمد ابراهيم",
-            "إيمان علي محمد", "أيمن سلمان داود", "إبراهيم رضا حمزة", "إسحاق ناصر جاسم",
-            "بتول سلمان شاكر", "بنين ماجد احميد", "جعفر ضياء سالم", "حسن كامل زغير",
-            "حسن محمد نعمة", "حسن مرتضی سالم", "ختام باسم فاضل", "دعاء حسن هادي",
-            "رضا حسن كريم", "رقية احمد عبد العباس", "رقية حسين كريم", "رقية محمد حمزة",
-            "رقية ميثم طالب", "زهراء مخلص محسن", "زهراء هاني طالب", "زيد جواد كاظم",
-            "زيد محمد حمزه", "زينب عباس عبد الكريم", "زينب فارس جاسم", "زينب قاسم جاسم",
-            "زينب مشتاق حسین", "سجاد حسين كريم"
-        ];
+        let defaultStudentsClassA = []; // أسماء الطلاب تُقرأ من السحابة بعد المصادقة.
 
         let classStudentsMap = {
             "الخامس الابتدائي - أ": [...defaultStudentsClassA],
@@ -2321,11 +2391,17 @@
         subjects.forEach(sub => { schoolDb.grades[sub] = {}; });
 
         function getStorageKey(academicYear) {
-            return "qasim45_local_db_" + normalizeWesternDigits(academicYear).replace(/\s+/g, '');
+            return localNamespace() + "local_db_" + normalizeWesternDigits(academicYear).replace(/\s+/g, '');
         }
 
         // V2: قائمة تغييرات محلية دائمة. لا تُرسل الصفوف القديمة كاملة إلى السحابة.
-        const PENDING_KEY = "qasim45_pending_cloud_v2";
+        function localNamespace() {
+            if (isAdmin()) return "qasim45_";
+            if (isTeacher()) return "qasim45_teacher_" + sessionUser.uid + "_";
+            throw new Error("No authenticated session");
+        }
+        function pendingKey() { return localNamespace() + "pending_cloud_v2"; }
+        function registryKey() { return localNamespace() + "years_registry"; }
         const clone = value => JSON.parse(JSON.stringify(value));
         const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
         const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj || {}, key);
@@ -2363,7 +2439,8 @@
         }
 
         function readPending() {
-            const raw = localStorage.getItem(PENDING_KEY);
+            if (!loggedIn()) return [];
+            const raw = localStorage.getItem(pendingKey());
             if (!raw) return [];
             const list = JSON.parse(raw);
             if (!Array.isArray(list)) throw new Error("Invalid pending queue");
@@ -2395,7 +2472,7 @@
         function cacheSnapshot(data = stateSnapshot()) {
             if (!activeYear) return;
             localStorage.setItem(getStorageKey(activeYear), JSON.stringify({ ...data, syncSchema: 2, updatedAt: Date.now() }));
-            localStorage.setItem("qasim45_years_registry", JSON.stringify(savedYearsList));
+            localStorage.setItem(registryKey(), JSON.stringify(savedYearsList));
         }
 
         function changedFields(previous = {}, next = {}) {
@@ -2456,10 +2533,13 @@
         }
 
         function persistLocally(recoveryOnly = false) {
-            if (!activeYear || !baseline) return;
+            if (!loggedIn() || !activeYear || !baseline) return;
             try {
                 const now = stateSnapshot();
-                const changes = makeChanges(baseline, now, activeYear);
+                const allChanges = makeChanges(baseline, now, activeYear);
+                const changes = isAdmin() ? allChanges : allChanges.filter(p => p.sub === sessionSubject && p.cells.length).map(p => ({
+                    ...p, add: [], remove: [], deleteAdd: [], deleteRemove: [], info: {}, teacherOnly: true
+                }));
                 if (changes.length) {
                     const queue = readPending();
                     for (const change of changes) {
@@ -2467,7 +2547,7 @@
                         if (recoveryOnly) change.recoveryOnly = true;
                         queue.push(change);
                     }
-                    localStorage.setItem(PENDING_KEY, JSON.stringify(queue));
+                    localStorage.setItem(pendingKey(), JSON.stringify(queue));
                     baseline = now; // القائمة محفوظة أولاً، حتى عند فشل حفظ نسخة العرض.
                     scheduleSync();
                 }
@@ -2513,17 +2593,34 @@
             return result;
         }
 
+        function applyTeacherPatch(data, patch) {
+            const students = new Set(Array.isArray(data.students) ? data.students : []);
+            const deleted = new Set(data.deletedStudents || []);
+            const grades = { ...data.grades };
+            for (const [st, i, val] of patch.cells) {
+                if (!students.has(st) || deleted.has(st)) throw new Error("تغيرت قائمة الطلاب؛ يرجى مراجعة المدير");
+                if (!editableGradeIndices.includes(i)) throw new Error("Invalid grade column");
+                const row = sanitizeGradesRow(grades[st], false);
+                row[i] = parseGradeToken(val);
+                grades[st] = row;
+            }
+            return { ...data, grades };
+        }
+
         function scheduleSync(delay = 1200) {
             clearTimeout(syncTimer);
             if (navigator.onLine) syncTimer = setTimeout(() => { void flushPending(); }, delay);
         }
 
         async function flushPending() {
+            if (!loggedIn()) return false;
+            const owner = sessionUser.uid, key = pendingKey();
             if (syncPromise) return syncPromise;
             if (!navigator.onLine) { pendingStatus(); return false; }
             syncPromise = (async () => {
                 try {
                     while (true) {
+                        if (!loggedIn() || sessionUser.uid !== owner) return false;
                         const queue = readPending();
                         if (!queue.length) break;
                         const first = queue[0];
@@ -2533,12 +2630,21 @@
                         await runTransaction(db, async tx => {
                             const ref = doc(db, "school_system_v12", first.docId);
                             const snap = await tx.get(ref);
+                            if (!loggedIn() || sessionUser.uid !== owner) throw new Error("Session changed");
                             let data = snap.exists() ? snap.data() : {};
-                            for (const patch of group) data = applyCloudPatch(data, patch);
-                            tx.set(ref, { ...data, updatedAt: serverTimestamp() });
+                            if (isTeacher()) {
+                                if (!snap.exists() || group.some(p => p.sub !== sessionSubject || !p.teacherOnly))
+                                    throw new Error("Teacher record is not prepared");
+                                for (const patch of group) data = applyTeacherPatch(data, patch);
+                                tx.update(ref, { grades: data.grades, updatedAt: serverTimestamp() });
+                            } else {
+                                for (const patch of group) data = applyCloudPatch(data, patch);
+                                tx.set(ref, { ...data, updatedAt: serverTimestamp() });
+                            }
                         });
                         // لا تُحذف التغييرات إلا بعد تأكيد خادم Firebase.
-                        localStorage.setItem(PENDING_KEY, JSON.stringify(readPending().filter(p => !ids.has(p.id))));
+                        if (!loggedIn() || sessionUser.uid !== owner) return false;
+                        localStorage.setItem(key, JSON.stringify(readPending().filter(p => !ids.has(p.id))));
                         writeGeneration++;
                         lastConfirmed = new Date();
                     }
@@ -2561,7 +2667,7 @@
 
         function loadYearsRegistry() {
             try {
-                const rawYears = localStorage.getItem("qasim45_years_registry");
+                const rawYears = localStorage.getItem(registryKey());
                 if (rawYears) {
                     const parsed = JSON.parse(rawYears);
                     if (Array.isArray(parsed)) {
@@ -2603,10 +2709,9 @@
                         if (own(patch.settings, 'directorate')) globalDirectorate = patch.settings.directorate;
                         continue;
                     }
-                    const data = applyCloudPatch({
-                        students: classStudentsMap[patch.cls], deletedStudents: deletedStudentsMap[patch.cls],
-                        grades: schoolDb.grades[patch.sub]
-                    }, patch);
+                    const cachedDoc = { students: classStudentsMap[patch.cls], deletedStudents: deletedStudentsMap[patch.cls],
+                        grades: schoolDb.grades[patch.sub] };
+                    const data = patch.teacherOnly ? applyTeacherPatch(cachedDoc, patch) : applyCloudPatch(cachedDoc, patch);
                     classStudentsMap[patch.cls] = data.students;
                     deletedStudentsMap[patch.cls] = data.deletedStudents;
                     schoolDb.grades[patch.sub] = data.grades;
@@ -2649,6 +2754,7 @@
         }
 
         window.switchTab = async function(tab) {
+            if (!loggedIn() || (tab !== 'entry' && !isAdmin())) return;
             persistLocally();
             if(tab === 'entry') {
                 document.getElementById('tab-entry').classList.remove('hidden');
@@ -2671,6 +2777,7 @@
         function schoolRound(val) { return Math.round(val); }
 
         window.updateHeader = function(key, value) {
+            if (!isAdmin()) return;
             customHeaders[key] = value;
             document.querySelectorAll(`textarea[id="head_${key}"]`).forEach(ta => {
                 const span = ta.parentElement.querySelector('.print-header-text');
@@ -2681,6 +2788,7 @@
         }
 
         window.updatePrincipalName = function(val) {
+            if (!isAdmin()) return;
             globalPrincipalName = val;
             persistLocally();
             if(!document.getElementById('tab-report').classList.contains('hidden')) {
@@ -2689,6 +2797,7 @@
         }
 
         window.updateSchoolName = function(val) {
+            if (!isAdmin()) return;
             globalSchoolName = val;
             persistLocally();
             if(!document.getElementById('tab-report').classList.contains('hidden')) {
@@ -2697,6 +2806,7 @@
         }
 
         window.updateDirectorate = function(val) {
+            if (!isAdmin()) return;
             globalDirectorate = val;
             persistLocally();
             if(!document.getElementById('tab-report').classList.contains('hidden')) {
@@ -2705,6 +2815,7 @@
         }
 
         window.updateTeacherName = function(val) {
+            if (!isAdmin()) return;
             const currentSub = document.getElementById('subjectSelect').value;
             teachersMap[currentSub] = val;
             persistLocally();
@@ -2714,6 +2825,7 @@
         }
 
         window.updateClassGuide = function(val) {
+            if (!isAdmin()) return;
             const currentClass = document.getElementById('reportClassFilter').value;
             classGuidesMap[currentClass] = val;
             persistLocally();
@@ -2723,6 +2835,7 @@
         }
 
         window.onReportClassChanged = async function() {
+            if (!isAdmin()) return;
             const currentClass = document.getElementById('reportClassFilter').value;
             document.getElementById('classGuideInput').value = classGuidesMap[currentClass] || 'قاسم ناظم موسى';
             updateReportStudentsList();
@@ -2731,6 +2844,8 @@
         }
 
         window.loadSubjectData = function() {
+            if (!loggedIn()) return;
+            if (isTeacher()) document.getElementById('subjectSelect').value = sessionSubject;
             const currentSub = document.getElementById('subjectSelect').value;
             const currentClass = document.getElementById('classSectionSelect').value;
             const academicYear = document.getElementById('globalAcademicYear').value;
@@ -2761,6 +2876,7 @@
 
         function editingInput() {
             // لا تغيّر قائمة الأسماء أثناء اختيار موضع الإدراج.
+            if (accessBusy || !document.getElementById('subjectAccessPanel').hidden) return true;
             const addModal = document.getElementById('addStudentModal');
             if (addModal && !addModal.classList.contains('hidden')) return true;
             const el = document.activeElement;
@@ -2769,6 +2885,7 @@
         }
 
         async function refreshViewFromCloud(view, force = false) {
+            if (!loggedIn() || (isTeacher() && (view.report || view.sub !== sessionSubject))) return false;
             if (!view.year || !navigator.onLine || storageFailure || !baseline) { pendingStatus(); return false; }
             if (!force && editingInput()) return false;
             const token = ++fetchToken;
@@ -2789,7 +2906,7 @@
                     const patches = pending.filter(p => p.docId === ids[i]);
                     if (!snap.exists() && !patches.length) return null;
                     let data = snap.exists() ? snap.data() : {};
-                    for (const patch of patches) data = applyCloudPatch(data, patch);
+                    for (const patch of patches) data = patch.teacherOnly ? applyTeacherPatch(data, patch) : applyCloudPatch(data, patch);
                     return data;
                 });
                 const head = docs[0] || {};
@@ -2801,7 +2918,7 @@
                     if (Array.isArray(data.students)) { hasRoster = true; data.students.forEach(st => roster.add(st)); }
                     (data.deletedStudents || []).forEach(st => deleted.add(st));
                 }
-                if (hasRoster) {
+                if (hasRoster || isTeacher()) {
                     classStudentsMap[view.cls] = [...roster].filter(st => !deleted.has(st));
                     deletedStudentsMap[view.cls] = [...deleted];
                 }
@@ -2832,6 +2949,7 @@
                 if (view.report) updateReportStudentsList(); else renderTable();
                 lastConfirmed = new Date();
                 pendingStatus();
+                if (isTeacher() && !hasRoster) cloudStatus("لا يوجد سجل مهيأ — يرجى مراجعة مدير البرنامج", 'amber');
                 return true;
             } catch (err) {
                 if (token === fetchToken) {
@@ -2860,6 +2978,7 @@
         };
 
         window.recoverOldLocalGrades = async function() {
+            if (!isAdmin()) return;
             if (!activeYear) return;
             const view = currentView();
             if (view.report) return alert("انتقل إلى سجل الدرجات وحدد المادة والصف أولاً.");
@@ -2982,12 +3101,13 @@
 
             return `
                 <td class="p-1 border-b border-r border-slate-400 grade-cell-editable ${isSelected ? 'grade-cell-selected' : ''}" data-student-index="${studentIndex}" data-grade-index="${gradeIndex}">
-                    <input type="text" value="${displayVal}" oninput="updateGrade('${currentSub}', ${studentIndex}, ${gradeIndex}, this)" onblur="normalizeGradeInputOnBlur('${currentSub}', ${studentIndex}, ${gradeIndex}, this)" onkeydown="handleGradeArrowNavigation(event, ${studentIndex}, ${gradeIndex})" placeholder="" class="w-full text-center ${statusClass || extraClasses} rounded border font-black outline-none focus:ring-2 focus:ring-indigo-400">
+                    <input type="text" value="${escapeHTML(displayVal)}" oninput="updateGrade('${currentSub}', ${studentIndex}, ${gradeIndex}, this)" onblur="normalizeGradeInputOnBlur('${currentSub}', ${studentIndex}, ${gradeIndex}, this)" onkeydown="handleGradeArrowNavigation(event, ${studentIndex}, ${gradeIndex})" placeholder="" class="w-full text-center ${statusClass || extraClasses} rounded border font-black outline-none focus:ring-2 focus:ring-indigo-400">
                 </td>
             `;
         }
 
         window.renderTable = function() {
+            if (!loggedIn()) return;
             const currentSub = document.getElementById('subjectSelect').value;
             const currentClass = document.getElementById('classSectionSelect').value;
             const tbody = document.getElementById('tableBody');
@@ -3013,15 +3133,15 @@
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td class="p-2 border-b border-r border-slate-400 no-print text-center">
-                        <input type="checkbox" class="student-checkbox w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" data-student-index="${index}">
+                        <input type="checkbox" data-admin-only class="student-checkbox w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" data-student-index="${index}">
                     </td>
                     <td class="p-1.5 border-b border-r border-slate-400 font-bold">
                         <div>${toArabicDigits(index + 1)}</div>
                         <button type="button" onclick="selectGradeRow(${index})" title="تحديد صف الطالب" class="row-select-btn no-print">صف</button>
                     </td>
                     <td class="p-2 border-b border-r border-slate-400 text-right student-name-cell ${isNameSelected ? 'name-cell-selected' : ''}" data-student-index="${index}">
-                        <input type="text" value="${student.replace(/"/g, '&quot;')}" onchange="updateStudentName('${currentClass}', ${index}, this.value)" class="student-name-input w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 font-bold text-slate-900 text-sm md:text-base outline-none focus:ring-2 focus:ring-indigo-500">
-                        <span class="print-student-name">${student}</span>
+                        <input type="text" value="${escapeHTML(student)}" onchange="updateStudentName('${currentClass}', ${index}, this.value)" class="student-name-input w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 font-bold text-slate-900 text-sm md:text-base outline-none focus:ring-2 focus:ring-indigo-500">
+                        <span class="print-student-name">${escapeHTML(student)}</span>
                     </td>
                     ${buildGradeInputCell(currentSub, index, 0, g[0], 'bg-slate-50 text-lg')}
                     ${buildGradeInputCell(currentSub, index, 1, g[1], 'bg-slate-50 text-lg')}
@@ -3035,7 +3155,7 @@
                     <td class="p-1 border-b border-r border-slate-400 font-black text-purple-900 bg-purple-50/50 calc-annual text-lg"></td>
                     ${buildGradeInputCell(currentSub, index, 7, g[7], 'bg-rose-50 text-lg')}
                     <td class="p-1 border-b border-r border-slate-400 font-black text-indigo-950 bg-slate-100 calc-final text-lg"></td>
-                    <td class="p-1 border-b no-print"><button onclick="deleteStudentByIndex('${currentClass}', ${index})" class="text-red-500 hover:text-red-700 font-bold">✕</button></td>
+                    <td class="p-1 border-b no-print"><button data-admin-only onclick="deleteStudentByIndex('${currentClass}', ${index})" class="text-red-500 hover:text-red-700 font-bold">✕</button></td>
                 `;
 
                 const nameTd = tr.querySelector('.student-name-cell');
@@ -3098,6 +3218,7 @@
                 calcRowValues(tr, g);
             });
 
+            applyAccessUI();
             refreshSelectedCellsUI();
             updateFooterStats(currentSub, currentClass);
             document.getElementById('selectAllCheckbox').checked = false;
@@ -3111,6 +3232,7 @@
         }
 
         window.deleteSelectedStudents = async function() {
+            if (!isAdmin()) return;
             const checkboxes = Array.from(document.querySelectorAll('.student-checkbox:checked'));
             if (checkboxes.length === 0) {
                 alert("يرجى تحديد طالب واحد على الأقل لحذفه.");
@@ -3219,6 +3341,7 @@
         };
 
         window.updateStudentName = function(className, index, newName) {
+            if (!isAdmin()) return;
             const oldName = classStudentsMap[className][index];
             const cleanName = newName.trim();
             if(!cleanName || cleanName === oldName) return;
@@ -3268,6 +3391,7 @@
         }
 
         window.addNewStudent = function() {
+            if (!isAdmin()) return;
             const inputEl = document.getElementById('newStudentNameInput');
             const statusEl = document.getElementById('singleStudentVoiceStatus');
             const currentClass = document.getElementById('classSectionSelect').value;
@@ -3283,6 +3407,7 @@
         }
 
         window.confirmAddStudent = function() {
+            if (!isAdmin()) return;
             const currentClass = document.getElementById('classSectionSelect').value;
             const cleanName = (document.getElementById('newStudentNameInput')?.value || '').trim();
             if (!cleanName) {
@@ -3331,6 +3456,7 @@
         }
 
         window.deleteStudent = function(className, studentName) {
+            if (!isAdmin()) return;
             if(confirm(`هل أنت متأكد من حذف الطالب ${studentName} نهائياً من هذا الصف وجميع المواد؟`)) {
                 if (!deletedStudentsMap[className]) deletedStudentsMap[className] = [];
                 if (!deletedStudentsMap[className].includes(studentName)) {
@@ -3350,6 +3476,7 @@
         }
 
         window.openImportModal = function() {
+            if (!isAdmin()) return;
             const currentClass = document.getElementById('classSectionSelect').value;
             lastImportTranscript = '';
             document.getElementById('importTargetClass').value = currentClass;
@@ -3372,6 +3499,7 @@
         }
 
         window.processImportData = function() {
+            if (!isAdmin()) return;
             const currentClass = document.getElementById('classSectionSelect').value;
             const text = document.getElementById('importTextarea').value;
             if(!text.trim()) {
@@ -3432,6 +3560,7 @@
         }
 
         window.toggleReportMode = async function() {
+            if (!isAdmin()) return;
             const mode = document.getElementById('reportPrintMode').value;
             document.getElementById('singleStudentDiv').classList.add('hidden');
             document.getElementById('rangeSelectDiv').classList.add('hidden');
@@ -3445,6 +3574,7 @@
         }
 
         window.generateStudentReport = function() {
+            if (!isAdmin()) return;
             const mode = document.getElementById('reportPrintMode').value;
             const selectedClass = document.getElementById('reportClassFilter').value;
             const academicYear = document.getElementById('globalAcademicYear').value;
@@ -3578,18 +3708,18 @@
                     tableRowsHtml += `
                         <tr>
                             <td class="p-1 border border-slate-600 font-bold text-right text-slate-900 text-[11px] md:text-[12px] w-[19%]">${item.sub}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${c0}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${c1}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${c2}</td>
+                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(c0)}</td>
+                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(c1)}</td>
+                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(c2)}</td>
                             <td class="p-1 border border-slate-600 font-normal text-blue-950 bg-blue-50/60 text-[11px] md:text-[12px] w-[6%]">${item.m1 !== null ? toArabicDigits(item.m1) : ''}</td>
-                            <td class="p-1 border border-slate-600 bg-amber-50 font-normal text-slate-950 text-[11px] md:text-[12px] w-[6%]">${c3}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${c4}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${c5}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${c6}</td>
+                            <td class="p-1 border border-slate-600 bg-amber-50 font-normal text-slate-950 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(c3)}</td>
+                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(c4)}</td>
+                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(c5)}</td>
+                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(c6)}</td>
                             <td class="p-1 border border-slate-600 font-normal text-emerald-950 bg-emerald-50/60 text-[11px] md:text-[12px] w-[6%]">${item.m2 !== null ? toArabicDigits(item.m2) : ''}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-purple-950 bg-purple-50/60 text-[11px] md:text-[12px] w-[6%]">${annualTxt}</td>
-                            <td class="p-1 border border-slate-600 bg-rose-50 font-normal text-slate-950 text-[11px] md:text-[12px] w-[6%]">${c7}</td>
-                            <td class="p-1 border border-slate-600 bg-indigo-50 font-normal text-indigo-950 text-[11px] md:text-[12px] w-[6%]">${finalTxt}</td>
+                            <td class="p-1 border border-slate-600 font-normal text-purple-950 bg-purple-50/60 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(annualTxt)}</td>
+                            <td class="p-1 border border-slate-600 bg-rose-50 font-normal text-slate-950 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(c7)}</td>
+                            <td class="p-1 border border-slate-600 bg-indigo-50 font-normal text-indigo-950 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(finalTxt)}</td>
                             <td class="p-1 border border-slate-600 ${noteColor} text-[10px] md:text-[11px] w-[9%]">${note}</td>
                         </tr>
                     `;
@@ -3603,13 +3733,13 @@
                 cardDiv.innerHTML = `
                     <div class="text-center border-b border-slate-800 pb-0.5 flex flex-col items-center justify-center relative">
                         <div class="flex items-center justify-between w-full px-2 mb-0.5">
-                            <span class="text-[10px] font-bold text-slate-700">${globalDirectorate}</span>
-                            <h2 class="text-[11px] md:text-[11.5px] font-black text-slate-900 border border-slate-800 px-2.5 py-0.5 rounded bg-slate-100">${globalSchoolName}</h2>
-                            <span class="text-[10px] font-bold text-slate-700">السنة الدراسية: ${academicYear}</span>
+                            <span class="text-[10px] font-bold text-slate-700">${escapeHTML(globalDirectorate)}</span>
+                            <h2 class="text-[11px] md:text-[11.5px] font-black text-slate-900 border border-slate-800 px-2.5 py-0.5 rounded bg-slate-100">${escapeHTML(globalSchoolName)}</h2>
+                            <span class="text-[10px] font-bold text-slate-700">السنة الدراسية: ${escapeHTML(academicYear)}</span>
                         </div>
                         <div class="w-full flex justify-between items-center px-2 text-[11px] font-bold text-indigo-900 mt-0.5">
-                            <span>اسم الطالب: ${student} (تسلسل: ${toArabicDigits(studentIndex)})</span>
-                            <span>الصف والشعبة: ${selectedClass}</span>
+                            <span>اسم الطالب: ${escapeHTML(student)} (تسلسل: ${toArabicDigits(studentIndex)})</span>
+                            <span>الصف والشعبة: ${escapeHTML(selectedClass)}</span>
                         </div>
                     </div>
 
@@ -3617,24 +3747,24 @@
                         <table class="w-full text-center border-collapse text-[10.5px] border border-slate-800 table-fixed">
                             <thead>
                                 <tr class="bg-slate-200 text-slate-900 font-bold border-b border-slate-400">
-                                    <th rowspan="2" class="p-1 border border-slate-600 w-[19%]">${customHeaders.rep_sub || 'الدروس'}</th>
-                                    <th colspan="4" class="p-0.5 border border-slate-600 bg-blue-100 font-bold w-[24%]">${customHeaders.top_1 || 'النصف الأول'}</th>
+                                    <th rowspan="2" class="p-1 border border-slate-600 w-[19%]">${escapeHTML(customHeaders.rep_sub || 'الدروس')}</th>
+                                    <th colspan="4" class="p-0.5 border border-slate-600 bg-blue-100 font-bold w-[24%]">${escapeHTML(customHeaders.top_1 || 'النصف الأول')}</th>
                                     <th rowspan="2" class="p-1 border border-slate-600 font-bold bg-amber-100 text-slate-900 w-[6%]">نصف<br>السنة</th>
-                                    <th colspan="4" class="p-0.5 border border-slate-600 bg-emerald-100 font-bold w-[24%]">${customHeaders.top_3 || 'النصف الثاني'}</th>
+                                    <th colspan="4" class="p-0.5 border border-slate-600 bg-emerald-100 font-bold w-[24%]">${escapeHTML(customHeaders.top_3 || 'النصف الثاني')}</th>
                                     <th rowspan="2" class="p-1 border border-slate-600 font-bold bg-purple-100 text-slate-900 w-[6%]">المعدل<br>السنوي</th>
                                     <th rowspan="2" class="p-1 border border-slate-600 font-bold bg-rose-100 text-slate-900 w-[6%]">الامتحان<br>النهائي</th>
                                     <th rowspan="2" class="p-1 border border-slate-600 font-bold bg-indigo-100 text-indigo-950 w-[6%]">الدرجة<br>النهائية</th>
-                                    <th rowspan="2" class="p-1 border border-slate-600 w-[9%]">${customHeaders.rep_note || 'الملاحظات'}</th>
+                                    <th rowspan="2" class="p-1 border border-slate-600 w-[9%]">${escapeHTML(customHeaders.rep_note || 'الملاحظات')}</th>
                                 </tr>
                                 <tr class="bg-slate-100 text-slate-800 border-b border-slate-400 text-[9.5px]">
-                                    <th class="p-0.5 border border-slate-600 bg-blue-50 w-[6%]">${customHeaders.bot_1 || 'ت ١'}</th>
-                                    <th class="p-0.5 border border-slate-600 bg-blue-50 w-[6%]">${customHeaders.bot_2 || 'ت ٢'}</th>
-                                    <th class="p-0.5 border border-slate-600 bg-blue-50 w-[6%]">${customHeaders.bot_3 || 'ك ١'}</th>
-                                    <th class="p-0.5 border border-slate-600 bg-blue-200 font-bold w-[6%]">${customHeaders.bot_4 || 'المعدل'}</th>
-                                    <th class="p-0.5 border border-slate-600 bg-emerald-50 w-[6%]">${customHeaders.bot_5 || 'آذار'}</th>
-                                    <th class="p-0.5 border border-slate-600 bg-emerald-50 w-[6%]">${customHeaders.bot_6 || 'نيسان'}</th>
-                                    <th class="p-0.5 border border-slate-600 bg-emerald-50 w-[6%]">${customHeaders.bot_7 || 'أيار'}</th>
-                                    <th class="p-0.5 border border-slate-600 bg-emerald-200 font-bold w-[6%]">${customHeaders.bot_8 || 'المعدل'}</th>
+                                    <th class="p-0.5 border border-slate-600 bg-blue-50 w-[6%]">${escapeHTML(customHeaders.bot_1 || 'ت ١')}</th>
+                                    <th class="p-0.5 border border-slate-600 bg-blue-50 w-[6%]">${escapeHTML(customHeaders.bot_2 || 'ت ٢')}</th>
+                                    <th class="p-0.5 border border-slate-600 bg-blue-50 w-[6%]">${escapeHTML(customHeaders.bot_3 || 'ك ١')}</th>
+                                    <th class="p-0.5 border border-slate-600 bg-blue-200 font-bold w-[6%]">${escapeHTML(customHeaders.bot_4 || 'المعدل')}</th>
+                                    <th class="p-0.5 border border-slate-600 bg-emerald-50 w-[6%]">${escapeHTML(customHeaders.bot_5 || 'آذار')}</th>
+                                    <th class="p-0.5 border border-slate-600 bg-emerald-50 w-[6%]">${escapeHTML(customHeaders.bot_6 || 'نيسان')}</th>
+                                    <th class="p-0.5 border border-slate-600 bg-emerald-50 w-[6%]">${escapeHTML(customHeaders.bot_7 || 'أيار')}</th>
+                                    <th class="p-0.5 border border-slate-600 bg-emerald-200 font-bold w-[6%]">${escapeHTML(customHeaders.bot_8 || 'المعدل')}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -3655,7 +3785,7 @@
                     <div class="flex justify-between items-end pt-1 border-t border-slate-800 text-[10.5px] md:text-[11px] font-bold text-slate-800 mt-auto">
                         <div class="text-center">
                             <p class="text-slate-700">توقيع مدير المدرسة:</p>
-                            <input type="text" value="${globalPrincipalName}" readonly class="text-center font-black text-slate-900 bg-transparent border-none outline-none w-32 text-[10.5px]">
+                            <input type="text" value="${escapeHTML(globalPrincipalName)}" readonly class="text-center font-black text-slate-900 bg-transparent border-none outline-none w-32 text-[10.5px]">
                         </div>
                         <div class="text-center bg-indigo-50 px-2.5 py-0.5 rounded border border-indigo-200">
                             <p class="text-[8.5px] text-slate-500 font-normal">إعداد المعلم:</p>
@@ -3663,13 +3793,255 @@
                         </div>
                         <div class="text-center">
                             <p class="text-slate-700">توقيع مرشد الصف:</p>
-                            <input type="text" value="${currentClassGuide}" readonly class="text-center font-black text-slate-900 bg-transparent border-none outline-none w-32 text-[10.5px]">
+                            <input type="text" value="${escapeHTML(currentClassGuide)}" readonly class="text-center font-black text-slate-900 bg-transparent border-none outline-none w-32 text-[10.5px]">
                         </div>
                     </div>
                 `;
                 container.appendChild(cardDiv);
             });
         }
+
+        // التعريف الفعلي للمدير يأتي من Firebase Auth، وليس من رمز في واجهة المتصفح.
+        const loginStatus = message => document.getElementById('loginStatus').textContent = message;
+        const manageStatus = message => document.getElementById('accessManageStatus').textContent = message;
+        function fillSubjectSelect(el) {
+            el.replaceChildren();
+            subjectKeys.forEach((key, i) => {
+                const option = document.createElement('option');
+                option.value = key;
+                option.textContent = subjects[i];
+                el.appendChild(option);
+            });
+        }
+        window.updateLoginFields = function() {
+            const teacher = document.getElementById('loginMode').value === 'teacher';
+            document.getElementById('loginEmailRow').hidden = teacher;
+            document.getElementById('loginEmail').required = !teacher;
+            document.getElementById('loginSubjectRow').hidden = !teacher;
+            document.getElementById('loginPasswordLabel').textContent = teacher ? 'رمز المادة' : 'كلمة مرور حساب المدير';
+        };
+        function applyAccessUI() {
+            const teacher = isTeacher();
+            document.body.classList.toggle('teacher-mode', teacher);
+            const sub = document.getElementById('subjectSelect');
+            sub.disabled = teacher;
+            if (teacher) sub.value = sessionSubject;
+            document.querySelectorAll('.header-input, .student-name-input, #teacherNameEntry, #principalNameEntry')
+                .forEach(el => { el.readOnly = teacher; });
+            document.getElementById('accessRoleLabel').textContent = teacher ? 'معلم: ' + sessionSubject : 'مدير البرنامج';
+        }
+        async function activateSession(user) {
+            const generation = ++authGeneration;
+            const gate = document.getElementById('accessGate');
+            const appEl = document.getElementById('protectedApp');
+            if (sessionUser && sessionUser.uid !== user?.uid) {
+                appEl.hidden = true; gate.hidden = false; sessionRole = null;
+                location.reload(); return;
+            }
+            if (!user) {
+                sessionUser = null; sessionRole = null; sessionSubject = null; sessionSubjectKey = null;
+                appEl.hidden = true; gate.hidden = false;
+                document.getElementById('loginButton').disabled = false;
+                loginStatus('اختر نوع الحساب وسجّل الدخول.');
+                return;
+            }
+            loginStatus('جاري التحقق من الصلاحية…');
+            try {
+                let role = null, key = null;
+                if (user.uid === ADMIN_UID) role = 'admin';
+                else {
+                    const roleSnap = await getDocFromServer(doc(db, ROLES_COLLECTION, user.uid));
+                    key = roleSnap.exists() ? roleSnap.data().subjectKey : null;
+                    if (!subjectForKey(key)) throw new Error('unauthorized');
+                    const route = await getDocFromServer(doc(db, ACCESS_COLLECTION, key));
+                    const routeData = route.exists() ? route.data() : {};
+                    if (routeData.enabled !== true || routeData.uid !== user.uid) throw new Error('unauthorized');
+                    role = 'teacher';
+                }
+                if (generation !== authGeneration || auth.currentUser?.uid !== user.uid) return;
+                sessionUser = user; sessionRole = role; sessionSubjectKey = key; sessionSubject = subjectForKey(key) || null;
+                document.getElementById('loginPassword').value = '';
+                appEl.hidden = false; gate.hidden = true;
+                applyAccessUI();
+                loadYearsRegistry();
+                loadSubjectData();
+                scheduleSync(0);
+            } catch (error) {
+                if (generation !== authGeneration) return;
+                appEl.hidden = true; gate.hidden = false;
+                document.getElementById('loginButton').disabled = false;
+                await signOut(auth);
+                loginStatus('تعذر التحقق من الصلاحية. تأكد من تفعيل الرمز والاتصال بالإنترنت.');
+            }
+        }
+        function initializeLogin() {
+            fillSubjectSelect(document.getElementById('loginSubject'));
+            fillSubjectSelect(document.getElementById('manageSubjectKey'));
+            updateLoginFields();
+            document.getElementById('loginForm').addEventListener('submit', async event => {
+                event.preventDefault();
+                const button = document.getElementById('loginButton');
+                const password = document.getElementById('loginPassword').value;
+                button.disabled = true;
+                loginStatus('جاري تسجيل الدخول…');
+                try {
+                    let email = document.getElementById('loginEmail').value.trim();
+                    const teacher = document.getElementById('loginMode').value === 'teacher';
+                    if (teacher) {
+                        const key = document.getElementById('loginSubject').value;
+                        const snap = await getDocFromServer(doc(db, ACCESS_COLLECTION, key));
+                        if (!snap.exists() || snap.data().enabled !== true) throw new Error('disabled');
+                        email = snap.data().email;
+                    }
+                    const credential = await signInWithEmailAndPassword(auth, email, password);
+                    if (!teacher && credential.user.uid !== ADMIN_UID) {
+                        await signOut(auth);
+                        throw new Error('unauthorized');
+                    }
+                    document.getElementById('loginPassword').value = '';
+                } catch (error) {
+                    loginStatus('تعذر تسجيل الدخول. راجع البريد وكلمة المرور أو رمز المادة والاتصال بالإنترنت.');
+                } finally { button.disabled = false; }
+            });
+            onAuthStateChanged(auth, user => { void activateSession(user); });
+        }
+        window.signOutOfGrades = async function() {
+            if (!loggedIn() || accessBusy) return;
+            persistLocally();
+            if (storageFailure) return alert('تعذر الحفظ المحلي. لا تغلق الصفحة.');
+            if (readPending().length || syncPromise) {
+                if (!await flushPending() || readPending().length) {
+                    alert('توجد تغييرات لم تُرفع. انتظر المزامنة قبل تسجيل الخروج.');
+                    return;
+                }
+            }
+            document.getElementById('protectedApp').hidden = true;
+            await signOut(auth);
+            location.reload();
+        };
+        window.openSubjectAccessPanel = function() {
+            if (!isAdmin()) return;
+            document.getElementById('subjectAccessPanel').hidden = false;
+            document.getElementById('newSubjectCode').value = '';
+            document.getElementById('newSubjectCode').type = 'password';
+            manageStatus('');
+            void showSubjectAccessState();
+        };
+        window.closeSubjectAccessPanel = function() {
+            if (accessBusy) return;
+            document.getElementById('newSubjectCode').value = '';
+            document.getElementById('subjectAccessPanel').hidden = true;
+        };
+        window.showSubjectAccessState = async function() {
+            if (!isAdmin()) return;
+            const key = document.getElementById('manageSubjectKey').value;
+            const el = document.getElementById('subjectAccessState');
+            el.textContent = 'جاري التحقق…';
+            try {
+                const snap = await getDocFromServer(doc(db, ACCESS_COLLECTION, key));
+                if (document.getElementById('manageSubjectKey').value !== key) return;
+                el.textContent = snap.exists() && snap.data().enabled === true ? 'الرمز مفعّل' : 'لا يوجد رمز مفعّل';
+            } catch (_) { el.textContent = 'تعذر الاتصال بالسحابة.'; }
+        };
+        function setAccessBusy(busy) {
+            accessBusy = busy;
+            ['setCodeButton','prepareSubjectButton','disableCodeButton','manageSubjectKey','newSubjectCode']
+                .forEach(id => { document.getElementById(id).disabled = busy; });
+        }
+        window.toggleSubjectCodeVisibility = function() {
+            if (!isAdmin()) return;
+            const el = document.getElementById('newSubjectCode');
+            el.type = el.type === 'password' ? 'text' : 'password';
+        };
+        window.generateSubjectCode = function() {
+            if (!isAdmin() || accessBusy) return;
+            const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+            const bytes = crypto.getRandomValues(new Uint8Array(16));
+            const el = document.getElementById('newSubjectCode');
+            el.value = Array.from(bytes, b => alphabet[b % alphabet.length]).join('');
+            el.type = 'text';
+        };
+        function validateYear(year) {
+            return /^\d{4}_-_\d{4}$/.test(buildYearSafeKey(year || ''));
+        }
+        async function prepareSubjectRecords(key) {
+            if (!isAdmin()) throw new Error('Unauthorized');
+            const sub = subjectForKey(key), year = activeYear;
+            if (!sub || !validateYear(year)) throw new Error('اختر عاماً دراسياً صحيحاً.');
+            persistLocally();
+            if (storageFailure || !await flushPending()) throw new Error('توجد تغييرات معلقة. أكمل المزامنة أولاً.');
+            // تهيئة السجلات المفقودة فقط. لا تستبدل أي سجل أو درجة موجودة.
+            for (const cls of classesList) {
+                const ref = doc(db, "school_system_v12", cloudDocId(year, cls, sub));
+                const snapshots = await Promise.all(subjects.map(other => getDocFromServer(doc(db, "school_system_v12", cloudDocId(year, cls, other)))));
+                const existing = snapshots.filter(s => s.exists() && Array.isArray(s.data().students)).map(s => s.data());
+                const seed = existing.find(d => d.students.length) || existing[0];
+                const names = seed ? seed.students : (classStudentsMap[cls] || []);
+                const removed = seed ? (seed.deletedStudents || []) : (deletedStudentsMap[cls] || []);
+                const deleted = new Set(removed);
+                await runTransaction(db, async tx => {
+                    const old = await tx.get(ref);
+                    if (!old.exists()) tx.set(ref, { academicYear: year, students: names.filter(st => !deleted.has(st)),
+                        deletedStudents: removed, grades: {}, schoolInfo: { principal: globalPrincipalName, schoolName: globalSchoolName,
+                        directorate: globalDirectorate, teacher: teachersMap[sub], classGuide: classGuidesMap[cls] }, updatedAt: serverTimestamp() });
+                });
+            }
+        }
+        window.prepareSubjectForYear = async function() {
+            if (!isAdmin() || accessBusy) return;
+            setAccessBusy(true);
+            try {
+                manageStatus('جاري تهيئة السجلات المفقودة…');
+                await prepareSubjectRecords(document.getElementById('manageSubjectKey').value);
+                manageStatus('تمت تهيئة السجلات المفقودة دون تعديل السجلات الموجودة.');
+            } catch(error) { manageStatus('تعذرت التهيئة: ' + (error.message || 'تحقق من الاتصال')); }
+            finally { setAccessBusy(false); }
+        };
+        window.setSubjectCode = async function() {
+            if (!isAdmin() || accessBusy) return;
+            const key = document.getElementById('manageSubjectKey').value;
+            const code = document.getElementById('newSubjectCode').value;
+            if (code.length < 8 || code.length > 128 || /^\s+$/.test(code)) return manageStatus('اختر رمزاً قوياً لا يقل عن ٨ أحرف أو أرقام، والأفضل ١٢ فأكثر.');
+            if (!confirm('تعيين رمز جديد لمادة ' + subjectForKey(key) + '؟ سيتوقف الرمز السابق إن وجد.')) return;
+            setAccessBusy(true);
+            let secondaryApp = null, secondaryAuth = null;
+            try {
+                manageStatus('جاري تهيئة سجلات المادة ثم إنشاء الحساب…');
+                await prepareSubjectRecords(key);
+                const rand = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,'0')).join('');
+                const email = 'teacher-' + key + '-' + rand + '@school-grades-system-59f7c.firebaseapp.com';
+                secondaryApp = initializeApp(firebaseConfig, 'teacher-provision-' + rand);
+                secondaryAuth = getAuth(secondaryApp);
+                await setPersistence(secondaryAuth, inMemoryPersistence);
+                const credential = await createUserWithEmailAndPassword(secondaryAuth, email, code);
+                const uid = credential.user.uid;
+                // بيانات التوجيه والصلاحية فقط، ولا يُخزن الرمز في Firestore.
+                const batch = writeBatch(db);
+                batch.set(doc(db, ROLES_COLLECTION, uid), { subjectKey: key });
+                batch.set(doc(db, ACCESS_COLLECTION, key), { uid, email, enabled: true, updatedAt: serverTimestamp() });
+                await batch.commit();
+                manageStatus('تم تعيين الرمز. سجّله بأمان الآن قبل إغلاق النافذة، وشاركه مع معلم هذه المادة فقط.');
+                await showSubjectAccessState();
+            } catch(error) {
+                manageStatus('تعذر تعيين الرمز. تحقق من تفعيل Email/Password ومن نشر قواعد الحماية. ' + (error.code || ''));
+            } finally {
+                if (secondaryAuth) { try { await signOut(secondaryAuth); } catch(_) {} }
+                if (secondaryApp) { try { await deleteApp(secondaryApp); } catch(_) {} }
+                setAccessBusy(false);
+            }
+        };
+        window.disableSubjectCode = async function() {
+            if (!isAdmin() || accessBusy) return;
+            const key = document.getElementById('manageSubjectKey').value;
+            if (!confirm('إيقاف صلاحية معلم ' + subjectForKey(key) + '؟ يبقى المدير قادراً على التعديل.')) return;
+            setAccessBusy(true);
+            try {
+                await setDoc(doc(db, ACCESS_COLLECTION, key), { enabled: false, updatedAt: serverTimestamp() }, { merge: true });
+                manageStatus('تم إيقاف صلاحية الرمز.');
+                await showSubjectAccessState();
+            } catch(_) { manageStatus('تعذر إيقاف الرمز. تحقق من الاتصال والصلاحيات.'); }
+            finally { setAccessBusy(false); }
+        };
 
         window.addEventListener('beforeunload', () => {
             stopBulkVoiceDictation();
@@ -3710,11 +4082,7 @@
             loadSubjectData();
         }
 
-        window.onload = function() {
-            loadYearsRegistry();
-            loadSubjectData();
-            scheduleSync(0);
-        }
+        window.onload = initializeLogin;
     </script>
 </body>
 </html>
