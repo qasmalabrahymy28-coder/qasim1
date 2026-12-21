@@ -283,7 +283,8 @@
                 </div>
                 <div class="flex gap-2 flex-wrap items-center">
                     <button onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition flex items-center gap-1">🖨️ طباعة السجل</button>
-                    <button onclick="openBulkGradesModal()" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition flex items-center gap-1">📋 لصق درجات دفعة واحدة</button>
+                    <button onclick="openBulkGradesModal()" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition flex items-center gap-1">📋 لصق عمود واحد / إملاء صوتي</button>
+                    <button onclick="openMatrixGradesModal()" class="bg-indigo-700 hover:bg-indigo-800 text-white px-4 py-2 rounded-xl text-sm font-bold shadow transition">📷 لصق درجات شهر أو عدة أشهر</button>
                     <button data-admin-only onclick="openImportModal()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition flex items-center gap-1">📥 استيراد وإضافة بيانات</button>
                     <button data-admin-only onclick="addNewStudent()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition">➕ إضافة طالب</button>
                     <button data-admin-only onclick="deleteSelectedStudents()" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition flex items-center gap-1">🗑️ حذف المحدد</button>
@@ -758,6 +759,133 @@
             <div class="flex justify-end gap-2 pt-3 border-t">
                 <button onclick="closeBulkGradesModal(); stopBulkVoiceDictation();" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 rounded-xl font-medium text-sm transition">إلغاء</button>
                 <button onclick="stopBulkVoiceDictation(); applyBulkGrades();" class="bg-teal-600 hover:bg-teal-700 text-white px-5 py-2 rounded-xl font-medium text-sm transition">تطبيق الدرجات</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- استيراد درجات من أكثر من شهر ومن صفحات السجل -->
+    <div id="matrixGradesModal" hidden class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-2 md:p-4" dir="rtl">
+        <div class="bg-white rounded-2xl max-w-6xl w-full p-4 md:p-6 space-y-4 shadow-xl max-h-[94vh] overflow-y-auto">
+            <div class="flex justify-between items-center gap-2 border-b pb-3">
+                <div>
+                    <h3 class="font-black text-lg text-indigo-900">استيراد درجات شهر أو عدة أشهر</h3>
+                    <p id="matrixScope" class="text-sm font-bold text-slate-600 mt-1"></p>
+                </div>
+                <button type="button" onclick="closeMatrixGradesModal()" class="bg-slate-100 rounded-xl px-3 py-2 font-bold">إغلاق ✕</button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block font-bold text-sm mb-1">اختر أعمدة الدرجات المستهدفة</label>
+                    <div class="flex flex-wrap gap-2 mb-2">
+                        <button type="button" onclick="chooseMatrixColumns([0,1,2])" class="bg-indigo-100 text-indigo-900 rounded-lg px-3 py-1 text-sm font-bold">أشهر الفصل الأول</button>
+                        <button type="button" onclick="chooseMatrixColumns([4,5,6])" class="bg-emerald-100 text-emerald-900 rounded-lg px-3 py-1 text-sm font-bold">أشهر الفصل الثاني</button>
+                        <button type="button" onclick="chooseMatrixColumns([])" class="bg-slate-100 rounded-lg px-3 py-1 text-sm font-bold">إلغاء التحديد</button>
+                    </div>
+                    <div id="matrixColumns" class="flex flex-wrap gap-2"></div>
+                    <p id="matrixColumnOrder" class="text-xs text-indigo-800 font-bold mt-2"></p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    <label class="block text-sm font-bold">مطابقة الطلاب
+                        <select id="matrixMatchMode" onchange="changeMatrixMode()" class="block w-full border rounded-xl p-2 mt-1">
+                            <option value="index">رقم التسلسل المطبوع في السجل (مناسب للصور المتعددة)</option>
+                            <option value="name">اسم الطالب الكامل (إذا اختلف ترتيب الأسماء)</option>
+                            <option value="order">درجات فقط حسب الترتيب — اختر نطاق التسلسل</option>
+                        </select>
+                    </label>
+                    <div id="matrixRange" hidden class="flex gap-2">
+                        <label class="flex-1 min-w-0 text-sm font-bold">من التسلسل
+                            <input id="matrixStartRow" type="text" inputmode="numeric" onchange="invalidateMatrixPreview()" class="block w-full rounded-xl border p-2 mt-1">
+                        </label>
+                        <label class="flex-1 min-w-0 text-sm font-bold">إلى التسلسل
+                            <input id="matrixEndRow" type="text" inputmode="numeric" onchange="invalidateMatrixPreview()" class="block w-full rounded-xl border p-2 mt-1">
+                        </label>
+                    </div>
+                </div>
+                <p id="matrixModeHint" class="text-xs text-slate-600"></p>
+                <div class="border border-emerald-200 bg-emerald-50 rounded-xl p-3 space-y-2">
+                        <h4 class="font-bold text-emerald-900 text-sm">قراءة الصور داخل البرنامج (تجريبية)</h4>
+                        <p class="text-xs text-emerald-900">التقط صورة أو اخترها، ثم حدّد حدود خانات الدرجات ونطاق الطلاب. سيقرأ البرنامج كل خانة على الجهاز ويعرضها للمراجعة. قد تحتاج الأرقام اليدوية إلى تصحيح. يتطلب التحميل الأول لمكتبة القراءة اتصالاً بالإنترنت.</p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label class="inline-flex items-center cursor-pointer bg-emerald-700 text-white rounded-xl px-3 py-2 font-bold text-sm">📷 تصوير السجل
+                                <input id="matrixCameraFile" type="file" accept="image/*" capture="environment" onchange="loadMatrixImages('matrixCameraFile')" class="sr-only">
+                            </label>
+                            <button type="button" id="matrixOpenOCR" onclick="openMatrixOCR()" class="bg-emerald-700 text-white rounded-xl px-3 py-2 font-bold text-sm">قراءة الصورة المختارة</button>
+                        </div>
+                        <p class="text-xs text-slate-600">اقرأ كل صفحة حسب تسلسلها الفعلي، ثم اجمع نتائج الصفحات في جدول واحد. الصور تبقى على جهازك أثناء القراءة الداخلية.</p>
+                    <label class="block text-sm font-bold">اختيار صور السجل من الجهاز (يمكن اختيار عدة صور)
+                        <input id="matrixImageFiles" type="file" accept="image/*" multiple onchange="loadMatrixImages()" class="block w-full border rounded-xl bg-white p-2 mt-1 text-xs">
+                    </label>
+                    <div id="matrixImageReview" hidden class="bg-white border rounded-xl p-2">
+                        <div class="flex items-center flex-wrap gap-2">
+                            <button type="button" onclick="stepMatrixImage(-1)" class="border rounded-lg px-2 py-1 text-sm">الصورة السابقة</button>
+                            <span id="matrixImageCounter" class="text-sm font-bold"></span>
+                            <button type="button" onclick="stepMatrixImage(1)" class="border rounded-lg px-2 py-1 text-sm">الصورة التالية</button>
+                            <button type="button" onclick="toggleMatrixImageZoom()" class="border rounded-lg px-2 py-1 text-sm" id="matrixImageZoom">تكبير الصورة</button>
+                        </div>
+                        <div id="matrixImageViewport" class="max-h-[55vh] overflow-auto mt-2" dir="ltr">
+                            <img id="matrixImagePreview" alt="صورة سجل الدرجات للمراجعة" class="block max-w-full h-auto mx-auto">
+                        </div>
+                        <div id="matrixOcrPanel" hidden class="mt-3 rounded-xl border border-emerald-300 bg-emerald-50 p-3 space-y-3">
+                            <h4 class="font-bold text-emerald-900">تحديد جدول الدرجات في الصورة</h4>
+                            <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
+                                <label class="text-sm font-bold">أول تسلسل في الصورة
+                                    <input id="matrixOcrStart" inputmode="numeric" type="text" value="1" oninput="updateMatrixOcrGrid()" class="w-full border rounded-lg p-2 mt-1">
+                                </label>
+                                <label class="text-sm font-bold">آخر تسلسل في الصورة
+                                    <input id="matrixOcrEnd" inputmode="numeric" type="text" oninput="updateMatrixOcrGrid()" class="w-full border rounded-lg p-2 mt-1">
+                                </label>
+                                <label class="text-sm font-bold col-span-2 md:col-span-1">اتجاه ترتيب الأشهر على الورقة
+                                    <select id="matrixOcrDirection" onchange="updateMatrixOcrGrid()" class="w-full border rounded-lg p-2 mt-1">
+                                        <option value="rtl">الأول على اليمين (سجل عربي)</option>
+                                        <option value="ltr">الأول على اليسار</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <p id="matrixOcrHint" class="text-xs text-emerald-900 font-bold"></p>
+                            <p id="matrixOcrCornerHint" class="text-sm text-indigo-900 font-bold"></p>
+                            <div class="max-h-[62vh] overflow-auto rounded-lg bg-slate-900" dir="ltr">
+                                <canvas id="matrixOcrCanvas" onclick="markMatrixOCRCorner(event)" style="width:100%;height:auto;display:block;cursor:crosshair" aria-label="انقر زوايا جدول الدرجات على الصورة"></canvas>
+                            </div>
+                            <div class="flex gap-2 flex-wrap">
+                                <button type="button" id="matrixOcrUndo" onclick="undoMatrixOCRCorner()" class="bg-white border rounded-lg px-3 py-2 text-sm font-bold">تراجع عن نقطة</button>
+                                <button type="button" id="matrixOcrReset" onclick="resetMatrixOCRCorners()" class="bg-white border rounded-lg px-3 py-2 text-sm font-bold">إعادة التحديد</button>
+                                <button type="button" id="matrixOcrClose" onclick="closeMatrixOCRPanel()" class="bg-white border rounded-lg px-3 py-2 text-sm font-bold">عرض الصورة الأصلية</button>
+                                <button type="button" onclick="zoomMatrixOCR()" class="bg-white border rounded-lg px-3 py-2 text-sm font-bold" id="matrixOcrZoomButton">تكبير التحديد</button>
+                                <button type="button" id="matrixOcrRun" onclick="readMatrixOCR()" disabled class="bg-emerald-700 text-white rounded-xl px-4 py-2 text-sm font-bold disabled:opacity-40">قراءة الخانات ولصقها آلياً</button>
+                                <button type="button" id="matrixOcrCancel" hidden onclick="cancelMatrixOCR()" class="bg-rose-700 text-white rounded-xl px-3 py-2 text-sm font-bold">إيقاف القراءة</button>
+                            </div>
+                            <progress id="matrixOcrProgress" value="0" max="1" class="w-full accent-emerald-700" hidden></progress>
+                            <p id="matrixOcrStatus" role="status" class="text-sm font-bold whitespace-pre-line"></p>
+                        </div>
+
+                    </div>
+                </div>
+                <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 space-y-2">
+                    <h4 class="font-bold text-indigo-900 text-sm">طريقة إضافية: استخدام ChatGPT أو Gemini</h4>
+                    <p class="text-xs text-indigo-900">انسخ التعليمات وأرسلها مع صورة أو أكثر إلى أداة القراءة التي تختارها، ثم الصق الجدول الناتج هنا. إن أمكن أخفِ أسماء الطلاب عند استخدام التسلسل.</p>
+                    <button type="button" onclick="copyMatrixPrompt()" class="bg-indigo-700 text-white rounded-xl px-3 py-2 font-bold text-sm">نسخ تعليمات قراءة الصور</button>
+                </div>
+                <label class="block font-bold text-sm">جدول الدرجات (تملؤه القراءة الداخلية أو تلصقه من ChatGPT أو Gemini أو Excel)
+                    <textarea id="matrixRawText" rows="7" oninput="invalidateMatrixPreview()" dir="auto" spellcheck="false" placeholder="ت | تشرين الأول | تشرين الثاني | كانون الأول&#10;1 | 65 | 55 | 50&#10;2 | 84 | 72 | 75&#10;23 | 80 | ? | 75" class="block w-full rounded-xl border p-3 bg-slate-50 mt-1 font-mono text-sm"></textarea>
+                </label>
+                <p class="text-xs text-slate-600">يدعم جدول Markdown أو أعمدة Excel أو قيم مفصولة بفواصل. استخدم «؟» للقيمة غير الواضحة، و«فارغ» لتجاوز الخانة دون حذف الدرجة السابقة.</p>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="pasteMatrixClipboard()" class="border border-indigo-300 text-indigo-800 rounded-xl px-3 py-2 font-bold text-sm">لصق من الحافظة</button>
+                    <button type="button" onclick="previewMatrixGrades()" class="bg-indigo-700 text-white rounded-xl px-4 py-2 font-bold text-sm">معاينة ومراجعة الدرجات</button>
+                </div>
+                <p id="matrixStatus" role="status" class="text-sm font-bold text-slate-700 whitespace-pre-line"></p>
+            </div>
+            <div id="matrixPreview" hidden class="border border-indigo-200 rounded-xl p-3 space-y-3">
+                <h4 class="font-bold text-indigo-900">مطابقة الأسماء والدرجات</h4>
+                <p class="text-xs text-slate-600">قارن كل صف بالصورة الأصلية، وصحح أي رقم داخل الجدول. الدرجة القديمة تظهر أسفل كل خانة. الخانات غير الواضحة تمنع الحفظ، ويمكن تجاوزها بإفراغها.</p>
+                <div id="matrixPreviewTable" class="overflow-x-auto max-h-[52vh] overflow-y-auto"></div>
+                <p id="matrixReviewSummary" role="status" class="text-sm font-bold"></p>
+                <label class="flex items-start gap-2 text-sm font-bold"><input id="matrixAllowOverwrite" type="checkbox" onchange="validateMatrixReview()" class="mt-1"> السماح بتغيير درجات موجودة مسبقاً (بعد مراجعتها)</label>
+                <label class="flex items-start gap-2 text-sm font-bold"><input id="matrixReviewed" type="checkbox" onchange="validateMatrixReview()" class="mt-1"> راجعت الأسماء والأشهر والأرقام من السجل الأصلي</label>
+                <div class="flex gap-2 flex-wrap justify-end">
+                    <button type="button" onclick="closeMatrixGradesModal()" class="border rounded-xl px-3 py-2 font-bold">إلغاء</button>
+                    <button type="button" id="matrixApplyButton" onclick="applyMatrixGrades()" disabled class="bg-emerald-700 text-white rounded-xl px-4 py-2 font-bold disabled:opacity-40">حفظ الدرجات المؤكدة في السحابة</button>
+                </div>
             </div>
         </div>
     </div>
@@ -2436,6 +2564,647 @@
             alert(`تم لصق وتحديث ${updatedCount} خانة بنجاح.`);
         }
 
+        // استيراد آمن للدرجات عبر جداول من صفحة واحدة أو صفحات متعددة.
+        // لا نعتمد على تخمين الأرقام من الصور، ولا ننقل الصور إلى أي خدمة من داخل البرنامج.
+        const matrixUI = id => document.getElementById(id);
+        let matrixContext = null, matrixReview = null, matrixApplying = false;
+        let matrixImages = [], matrixImageIndex = 0, matrixZoomed = false;
+        const matrixMonths = [
+            { key:'bot_1', label:'تشرين الأول', old:'ت ١', aliases:['تشرين 1','تشرين أول','أكتوبر','اكتوبر','October','Oct'] },
+            { key:'bot_2', label:'تشرين الثاني', old:'ت ٢', aliases:['تشرين 2','تشرين ثاني','نوفمبر','November','Nov'] },
+            { key:'bot_3', label:'كانون الأول', old:'ك ١', aliases:['كانون 1','كانون أول','ديسمبر','December','Dec'] },
+            { key:'top_2', label:'نصف السنة', old:'نصف السنة', aliases:['امتحان نصف السنة','منتصف السنة'] },
+            { key:'bot_5', label:'آذار', old:'آذار', aliases:['اذار','مارس','March','Mar'] },
+            { key:'bot_6', label:'نيسان', old:'نيسان', aliases:['أبريل','ابريل','April','Apr'] },
+            { key:'bot_7', label:'أيار', old:'أيار', aliases:['مايو','May'] },
+            { key:'top_5', label:'الامتحان النهائي', old:'الامتحان النهائي', aliases:['النهائي','الامتحان الاخير'] }
+        ];
+        const matrixDigits = value => String(value ?? '').replace(/[٠-٩۰-۹]/g, d => String(d.charCodeAt(0) - (d.charCodeAt(0) >= 0x06F0 ? 0x06F0 : 0x0660))).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,'');
+        const matrixNameKey = value => matrixDigits(value).normalize('NFKC').replace(/[\u0640\u064b-\u065f\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/\s+/g,' ').trim().toLowerCase();
+        const matrixHeaderKey = value => matrixNameKey(value).replace(/[\s_\-().:]/g,'');
+        function matrixSpecs() {
+            return matrixMonths.map((m,i) => {
+                const actual = String(customHeaders[m.key] || m.old).trim();
+                return { index:i, label:matrixHeaderKey(actual) === matrixHeaderKey(m.old) ? m.label : actual,
+                    aliases:[m.label,m.old,actual,...m.aliases].map(matrixHeaderKey) };
+            });
+        }
+        function matrixSelectedColumns() {
+            return Array.from(matrixUI('matrixColumns').querySelectorAll('input:checked'), el => Number(el.value)).sort((a,b)=>a-b);
+        }
+        function matrixAuthAllowed(view) {
+            return loggedIn() && !isReadOnly() && !view.report && !!view.year && !!baseline &&
+                (isAdmin() || (isTeacher() && view.cls === sessionClass && view.sub === sessionSubject));
+        }
+        function matrixContextCurrent() {
+            if (!matrixContext) return false;
+            const view = currentView();
+            return matrixAuthAllowed(view) && matrixContext.owner === sessionUser?.uid &&
+                same(view, matrixContext.view) && same(classStudentsMap[view.cls] || [], matrixContext.names) &&
+                same(matrixSpecs().map(x=>x.label), matrixContext.labels);
+        }
+        function matrixStatus(message, error = false) {
+            const el = matrixUI('matrixStatus');
+            el.textContent = message;
+            el.className = 'text-sm font-bold whitespace-pre-line ' + (error ? 'text-rose-700' : 'text-slate-700');
+        }
+        function matrixResetImages() {
+            resetMatrixOcrImage(); matrixOcrLastEnd=0;
+            matrixUI('matrixCameraFile').value='';
+            for (const item of matrixImages) URL.revokeObjectURL(item.url);
+            matrixImages = []; matrixImageIndex = 0; matrixZoomed = false;
+            matrixUI('matrixImagePreview').removeAttribute('src');
+            matrixUI('matrixImageReview').hidden = true;
+            matrixUI('matrixImageFiles').value = '';
+        }
+        window.openMatrixGradesModal = function() {
+            const view = currentView();
+            if (!matrixAuthAllowed(view) || matrixApplying) return;
+            const names = [...(classStudentsMap[view.cls] || [])];
+            if (!names.length) return alert('لا توجد أسماء طلاب في الصف المختار. حدّث البيانات أولاً.');
+            if (new Set(names).size !== names.length) return alert('يوجد اسم طالب مكرر في السجل. راجع قائمة الطلاب أولاً.');
+            const specs = matrixSpecs();
+            matrixContext = { view:{...view}, owner:sessionUser.uid, names, labels:specs.map(x=>x.label) };
+            matrixUI('matrixScope').textContent = view.sub + ' — ' + view.cls + ' — ' + view.year + ' — عدد الطلاب: ' + toArabicDigits(names.length);
+            matrixUI('matrixColumns').innerHTML = specs.map(c => '<label class="flex items-center gap-1 border rounded-lg px-2 py-1 text-sm font-bold bg-white"><input type="checkbox" value="'+c.index+'" onchange="matrixColumnsChanged()">'+escapeHTML(c.label)+'</label>').join('');
+            matrixUI('matrixMatchMode').value = 'index';
+            matrixUI('matrixStartRow').value = '1'; matrixUI('matrixEndRow').value = String(names.length);
+            matrixUI('matrixRawText').value = '';
+            matrixResetImages();
+            matrixUI('matrixGradesModal').hidden = false;
+            chooseMatrixColumns([0,1,2]); changeMatrixMode();
+        };
+        window.closeMatrixGradesModal = function() {
+            if (matrixApplying) return;
+            if(matrixOcrRun){cancelMatrixOCR();return;}
+            matrixUI('matrixGradesModal').hidden = true;
+            matrixUI('matrixRawText').value = '';
+            matrixUI('matrixPreviewTable').replaceChildren();
+            matrixResetImages(); matrixContext = null; matrixReview = null;
+        };
+        window.invalidateMatrixPreview = function() {
+            if (matrixApplying) return;
+            matrixReview = null; matrixUI('matrixPreview').hidden = true;
+            matrixUI('matrixPreviewTable').replaceChildren();
+            matrixUI('matrixApplyButton').disabled = true;
+            matrixUI('matrixReviewed').checked = false; matrixUI('matrixAllowOverwrite').checked = false;
+            matrixStatus('');
+        };
+        window.matrixColumnsChanged = function() {
+            if(matrixOcrRun)return;
+            invalidateMatrixPreview();
+            const cols = matrixSelectedColumns(), specs = matrixSpecs();
+            matrixUI('matrixColumnOrder').textContent = cols.length ? 'ترتيب أعمدة اللصق عند غياب العناوين: ' + cols.map(c=>specs[c].label).join('، ') : 'اختر شهراً واحداً على الأقل.';
+            updateMatrixOcrGrid();
+        };
+        window.chooseMatrixColumns = function(cols) {
+            if (!matrixContext || matrixApplying || matrixOcrRun) return;
+            for (const el of matrixUI('matrixColumns').querySelectorAll('input')) el.checked = cols.includes(Number(el.value));
+            matrixColumnsChanged();
+        };
+        window.changeMatrixMode = function() {
+            invalidateMatrixPreview();
+            const mode = matrixUI('matrixMatchMode').value;
+            matrixUI('matrixRange').hidden = mode !== 'order';
+            matrixUI('matrixModeHint').textContent = mode === 'index'
+                ? 'الصق رقم التسلسل مع كل صف: يمكن أن تبدأ من ١ أو ٢٣ أو أي رقم صحيح. الأرقام الباقية لن تتغير. تحقق من تطابق ترتيب السجل الورقي مع أسماء البرنامج.'
+                : mode === 'name' ? 'ضع الاسم الكامل أولاً. تُطابق الأسماء دون تخمين، ويُرفض الاسم غير المطابق أو المكرر.'
+                : 'حدّد بداية ونهاية الصفحة بدقة؛ يجب أن يساوي عدد الأسطر حجم النطاق. لا يلزم أن يبدأ من الطالب الأول.';
+        };
+        function matrixReadRange(mode, values, total) {
+            if (mode !== 'order') return null;
+            const start = matrixDigits(values.start).trim(), end = matrixDigits(values.end).trim();
+            if (!/^\d+$/.test(start) || !/^\d+$/.test(end) || Number(start)<1 || Number(end)<Number(start) || Number(end)>total)
+                throw new Error('حدّد نطاق تسلسل صحيحاً ضمن قائمة الطلاب الحالية.');
+            return { start:Number(start), end:Number(end) };
+        }
+        function matrixPromptText(cols, mode, namesCount, range) {
+            const labels = cols.map(c=>matrixSpecs()[c].label), id = mode === 'index' ? ['ت'] : mode === 'name' ? ['اسم الطالب'] : [];
+            return [
+                'اقرأ صور سجل الدرجات المرفقة بدقة. قد تكون صورة واحدة أو عدة صفحات، وقد يختلف عدد الطلاب في كل سجل.',
+                'استخرج فقط الأعمدة التالية بالترتيب المحدد: ' + labels.join('، ') + '. اعتمد على عنوان كل عمود في الصورة وليس موقعه وحده.',
+                mode === 'index' ? 'اكتب رقم التسلسل المطبوع لكل طالب في العمود الأول. حافظ على الرقم الحقيقي حتى إذا بدأت الصفحة من 23 أو أي رقم آخر. لا تعِد الترقيم ولا تكرر الطالب نفسه.' : mode === 'name' ? 'اكتب اسم الطالب الكامل كما هو في السجل في العمود الأول.' : 'لا تكتب الأسماء أو التسلسل. اكتب الدرجات بحسب ترتيب الصفوف في النطاق من ' + range.start + ' إلى ' + range.end + ' فقط، دون إسقاط أي صف.',
+                'عدد طلاب الصف في البرنامج حالياً ' + namesCount + '، لكن لا تفترض أن كل صورة تحتوي عليهم جميعاً. لا تخترع صفوفاً غير موجودة.',
+                'اقرأ الأرقام العربية المكتوبة يدوياً بعناية وقارنها مرة أخرى. إذا لم تكن الدرجة واضحة، أو كانت مشطوبة ولا يمكن تحديد تصحيحها، اكتب ? ولا تخمّن. اكتب فارغ للخانة الخالية، وغائب أو نقل أو فصل إذا كانت الحالة مكتوبة بوضوح. لا تحوّل الفراغ إلى صفر.',
+                'أعد جدولاً نصياً فقط بأعمدة مفصولة بعلامة | أو TAB، دون حساب معدلات، ولا تكتب شرحاً أو أي معلومات أخرى. اجعل أول سطر عنواناً بهذا الشكل:',
+                [...id,...labels].join(' | ')
+            ].join('\n');
+        }
+        window.copyMatrixPrompt = async function() {
+            try {
+                if (!matrixContextCurrent()) throw new Error('تغيّر الصف أو أسماء الطلاب. أغلق النافذة وافتحها مجدداً.');
+                const cols = matrixSelectedColumns(); if (!cols.length) throw new Error('اختر الأعمدة أولاً.');
+                const mode = matrixUI('matrixMatchMode').value;
+                const range = matrixReadRange(mode, {start:matrixUI('matrixStartRow').value,end:matrixUI('matrixEndRow').value}, matrixContext.names.length);
+                const promptText = matrixPromptText(cols,mode,matrixContext.names.length,range);
+                if (!await writeTextToClipboard(promptText)) prompt('انسخ هذه التعليمات وأرسلها مع الصور:', promptText);
+                else matrixStatus('تم نسخ التعليمات. أرسلها مع الصور إلى ChatGPT أو Gemini ثم الصق الجدول الناتج.');
+            } catch (err) { matrixStatus(err.message,true); }
+        };
+        window.pasteMatrixClipboard = async function() {
+            if(matrixOcrRun)return;
+            const text = await readTextFromClipboard();
+            if (!matrixContext || matrixUI('matrixGradesModal').hidden||matrixOcrRun) return;
+            if (typeof text === 'string' && text.trim()) { matrixUI('matrixRawText').value = text; invalidateMatrixPreview(); }
+            else { matrixUI('matrixRawText').focus(); matrixStatus('الصق النص داخل الخانة باستخدام خيار اللصق في جهازك.'); }
+        };
+        function showMatrixImage() {
+            if (!matrixImages.length||matrixOcrRun) return;
+            if(matrixOcrImageUrl&&matrixOcrImageUrl!==matrixImages[matrixImageIndex].url)resetMatrixOcrImage();
+            matrixUI('matrixImageReview').hidden = false;
+            matrixUI('matrixImagePreview').src = matrixImages[matrixImageIndex].url;
+            matrixUI('matrixImagePreview').style.maxWidth = matrixZoomed ? 'none' : '100%';
+            matrixUI('matrixImagePreview').style.width = matrixZoomed ? '150%' : 'auto';
+            matrixUI('matrixImageCounter').textContent = 'الصورة ' + toArabicDigits(matrixImageIndex+1) + ' من ' + toArabicDigits(matrixImages.length);
+            matrixUI('matrixImageZoom').textContent = matrixZoomed ? 'تصغير الصورة' : 'تكبير الصورة';
+        }
+        window.loadMatrixImages = function(sourceId='matrixImageFiles') {
+            const input=matrixUI(sourceId),files=Array.from(input.files||[]);
+            if (!matrixContext||matrixApplying||matrixOcrRun)return;
+            // كل الملفات للمعاينة المحلية فقط؛ لا تُقرأ من السحابة ولا تُحفظ فيها.
+            for (const file of files) {
+                if (!file.type.startsWith('image/') || file.size > 25*1024*1024) { matrixStatus('تجاوزت إحدى الصور الحد المسموح (٢٥ ميغابايت) أو ليست صورة.',true); continue; }
+                if (matrixImages.length >= 12) { matrixStatus('يمكن معاينة ١٢ صورة في جلسة واحدة.',true); break; }
+                matrixImages.push({ url:URL.createObjectURL(file) });
+            }
+            input.value='';
+            if (matrixImages.length) { matrixImageIndex=matrixImages.length-1; showMatrixImage(); if(sourceId==='matrixCameraFile')void openMatrixOCR(); }
+        };
+        window.stepMatrixImage = function(delta) {
+            if(matrixOcrRun)return;
+            matrixImageIndex=Math.min(matrixImages.length-1,Math.max(0,matrixImageIndex+delta));
+            showMatrixImage();
+        };
+        window.toggleMatrixImageZoom = function() { matrixZoomed=!matrixZoomed; showMatrixImage(); };
+
+        // التحليل الصارم: القيم التي لا يمكن قراءتها تظل غير صالحة حتى يُصححها المستخدم.
+        // قراءة OCR محلية: محرك Tesseract.js يُحمّل عند الطلب فقط.
+        // تأكيد المستخدم للحدود والتسلسل يمنع إزاحة الصفوف أو تبديل الأشهر.
+        let matrixOcrSource = null, matrixOcrPoints = [], matrixOcrImageUrl = null;
+        let matrixOcrLoadToken = 0, matrixOcrZoom = false, matrixOcrRun = null;
+        let matrixOcrLibraryPromise = null, matrixOcrLastEnd = 0;
+        const matrixOcrCornerNames = ['أعلى يسار','أعلى يمين','أسفل يمين','أسفل يسار'];
+        function matrixOcrStatus(message,error=false) {
+            const el=matrixUI('matrixOcrStatus');
+            el.textContent=message; el.className='text-sm font-bold whitespace-pre-line '+(error?'text-rose-700':'text-emerald-900');
+        }
+        function matrixOcrLayout(cols, direction='rtl') {
+            const chosen=[...cols].sort((a,b)=>a-b);
+            if (!chosen.length) throw new Error('اختر شهراً أو أكثر قبل قراءة الصورة.');
+            if (chosen.length>1 && !chosen.every(c=>c<3) && !chosen.every(c=>c>=4&&c<=6))
+                throw new Error('اقرأ مجموعة أشهر الفصل الأول أو الفصل الثاني في كل مرة، أو عمود امتحان واحد. لا تحدد أعمدة مفصولة بالمعدل أو امتحان نصف السنة.');
+            const physical=Array.from({length:chosen[chosen.length-1]-chosen[0]+1},(_,i)=>chosen[0]+i);
+            if (direction==='rtl') physical.reverse();
+            return {chosen,physical};
+        }
+        function matrixOcrRange(startValue,endValue,total) {
+            const a=matrixDigits(startValue).trim(),b=matrixDigits(endValue).trim();
+            if(!/^\d+$/.test(a)||!/^\d+$/.test(b)||+a<1||+b<+a||+b>total)
+                throw new Error('أدخل أول وآخر تسلسل في الصورة بما يطابق قائمة الصف.');
+            return {start:+a,end:+b,count:+b-+a+1};
+        }
+        function matrixOcrOptions() {
+            if(!matrixContextCurrent()) throw new Error('تغير السجل أو ترتيب الطلاب. أعد فتح نافذة الاستيراد.');
+            const range=matrixOcrRange(matrixUI('matrixOcrStart').value,matrixUI('matrixOcrEnd').value,matrixContext.names.length);
+            const layout=matrixOcrLayout(matrixSelectedColumns(),matrixUI('matrixOcrDirection').value);
+            if(range.count*layout.chosen.length>180) throw new Error('قسّم القراءة إلى عدة صفحات أو نطاقات أصغر (١٨٠ خانة كحد أقصى للقراءة الواحدة).');
+            return {range,...layout};
+        }
+        // Homography maps the rectified table to the four selected corners (TL,TR,BR,BL).
+        function matrixOcrProjector(points) {
+            if(points.length!==4||points.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y))) throw new Error('حدد الزوايا الأربع أولاً.');
+            const cross=(a,b,c)=>(b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x);
+            const signs=points.map((p,i)=>cross(p,points[(i+1)%4],points[(i+2)%4]));
+            if(signs.some(x=>x<=1)) throw new Error('حدد الزوايا بالترتيب: أعلى يسار، أعلى يمين، أسفل يمين، أسفل يسار.');
+            const [p0,p1,p2,p3]=points;
+            const dx1=p1.x-p2.x, dx2=p3.x-p2.x, dx3=p0.x-p1.x+p2.x-p3.x;
+            const dy1=p1.y-p2.y, dy2=p3.y-p2.y, dy3=p0.y-p1.y+p2.y-p3.y;
+            const denom=dx1*dy2-dx2*dy1;
+            if(Math.abs(denom)<1e-8)throw new Error('حدود الجدول غير صالحة.');
+            const g=(dx3*dy2-dx2*dy3)/denom,h=(dx1*dy3-dx3*dy1)/denom;
+            const a=p1.x-p0.x+g*p1.x,b=p3.x-p0.x+h*p3.x;
+            const d=p1.y-p0.y+g*p1.y,e=p3.y-p0.y+h*p3.y;
+            const f=(u,v)=>{
+                const s=g*u+h*v+1;
+                return {x:(a*u+b*v+p0.x)/s,y:(d*u+e*v+p0.y)/s};
+            };
+            if([1,1+g,1+h,1+g+h].some(v=>v<=0.001))throw new Error('التحديد شديد الانحراف. التقط صورة أوضح.');
+            return f;
+        }
+        function matrixOcrGridGeometry(points,opt) {
+            const project=matrixOcrProjector(points),distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+            // Reject grids whose cells are too tiny to read without inventing resolution.
+            const width=Math.min(distance(points[0],points[1]),distance(points[3],points[2]))/opt.physical.length;
+            const height=Math.min(distance(points[0],points[3]),distance(points[1],points[2]))/opt.range.count;
+            if(width<14||height<9)throw new Error('خانات الصورة صغيرة جداً. قرّب التصوير أو اقرأ جزءاً أصغر من السجل.');
+            return project;
+        }
+        function drawMatrixOCRGrid() {
+            if(!matrixOcrSource)return;
+            const canvas=matrixUI('matrixOcrCanvas'),ctx=canvas.getContext('2d');
+            if(canvas.width!==matrixOcrSource.width||canvas.height!==matrixOcrSource.height){canvas.width=matrixOcrSource.width;canvas.height=matrixOcrSource.height;}
+            ctx.drawImage(matrixOcrSource,0,0);
+            const scale=Math.max(1,canvas.width/850),dot=5*scale;
+            ctx.lineWidth=2.5*scale;ctx.strokeStyle='#00bfa6';ctx.fillStyle='#00bfa6';
+            if(matrixOcrPoints.length){
+                ctx.beginPath();matrixOcrPoints.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));if(matrixOcrPoints.length===4)ctx.closePath();ctx.stroke();
+                matrixOcrPoints.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,dot,0,2*Math.PI);ctx.fill();ctx.font='bold '+(17*scale)+'px sans-serif';ctx.fillStyle='#fff';ctx.strokeStyle='#0b4f4a';ctx.lineWidth=3*scale;ctx.strokeText(String(i+1),p.x+8*scale,p.y-6*scale);ctx.fillText(String(i+1),p.x+8*scale,p.y-6*scale);ctx.fillStyle='#00bfa6';});
+            }
+            let ok=false;
+            try{
+                const opt=matrixOcrOptions();
+                const names=matrixSpecs();
+                matrixUI('matrixOcrHint').textContent='حدّد شبكة الدرجات فقط (من اليسار إلى اليمين): '+opt.physical.map(c=>names[c].label+(opt.chosen.includes(c)?'':' — غير مستورد')).join(' | ')+'؛ '+toArabicDigits(opt.range.count)+' صفاً.';
+                if(matrixOcrPoints.length===4){
+                    const project=matrixOcrGridGeometry(matrixOcrPoints,opt);
+                    ctx.strokeStyle='rgba(0,229,255,0.95)';ctx.lineWidth=Math.max(1,1.6*scale);
+                    const line=(a,b)=>{ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();};
+                    for(let i=1;i<opt.range.count;i++)line(project(0,i/opt.range.count),project(1,i/opt.range.count));
+                    for(let c=1;c<opt.physical.length;c++)line(project(c/opt.physical.length,0),project(c/opt.physical.length,1));
+                    ctx.fillStyle='#075985';ctx.font='bold '+(14*scale)+'px sans-serif';
+                    for(let i=0;i<opt.range.count;i++){
+                        const p=project(0,(i+.5)/opt.range.count);ctx.fillStyle='rgba(255,255,255,.94)';ctx.fillRect(Math.max(0,p.x-34*scale),p.y-10*scale,30*scale,18*scale);ctx.fillStyle='#075985';ctx.fillText(String(opt.range.start+i),Math.max(0,p.x-32*scale),p.y+4*scale);
+                    }
+                    matrixUI('matrixOcrCornerHint').textContent='تأكد أن خطوط الشبكة الزرقاء تطابق الصفوف والأعمدة الورقية، ثم اضغط القراءة.';ok=true;
+                }
+            }catch(err){matrixUI('matrixOcrHint').textContent=err.message;}
+            if(matrixOcrPoints.length<4)matrixUI('matrixOcrCornerHint').textContent='انقر النقطة '+toArabicDigits(matrixOcrPoints.length+1)+': '+matrixOcrCornerNames[matrixOcrPoints.length]+' (بدون عناوين الأشهر والأسماء).';
+            else if(!ok)matrixUI('matrixOcrCornerHint').textContent='راجع الحدود والنطاق أو أعد تحديد الزوايا الأربع.';
+            matrixUI('matrixOcrRun').disabled=!!matrixOcrRun||!ok;
+        }
+        function resetMatrixOcrImage() {
+            ++matrixOcrLoadToken;matrixOcrSource=null;matrixOcrPoints=[];matrixOcrImageUrl=null;matrixOcrZoom=false;
+            matrixUI('matrixOcrPanel').hidden=true;matrixUI('matrixOcrRun').disabled=true;matrixUI('matrixImageViewport').hidden=false;
+            const canvas=matrixUI('matrixOcrCanvas');canvas.width=1;canvas.height=1;canvas.style.width='100%';
+            matrixUI('matrixOcrZoomButton').textContent='تكبير التحديد';
+        }
+        window.openMatrixOCR = async function() {
+            if(matrixOcrRun||!matrixContextCurrent())return;
+            if(!matrixSelectedColumns().length){matrixStatus('اختر أعمدة الدرجات أولاً.',true);return;}
+            if(!matrixImages.length){matrixStatus('اختر صورة من الجهاز أو التقط صورة السجل أولاً.',true);matrixUI('matrixImageFiles').focus();return;}
+            const url=matrixImages[matrixImageIndex].url;
+            if(matrixOcrImageUrl===url&&matrixOcrSource){matrixUI('matrixOcrPanel').hidden=false;matrixUI('matrixImageViewport').hidden=true;drawMatrixOCRGrid();matrixUI('matrixOcrPanel').scrollIntoView({block:'nearest'});return;}
+            resetMatrixOcrImage();matrixOcrImageUrl=url;const generation=matrixOcrLoadToken;
+            matrixUI('matrixOcrPanel').hidden=false;matrixUI('matrixImageViewport').hidden=true;matrixOcrStatus('جاري تجهيز الصورة…');
+            // Propose next page start after the last successful reading; the user can change it.
+            const proposed=matrixOcrLastEnd>0&&matrixOcrLastEnd<matrixContext.names.length&&matrixImageIndex>0?matrixOcrLastEnd+1:1;
+            matrixUI('matrixOcrStart').value=String(proposed);
+            matrixUI('matrixOcrEnd').value=String(matrixContext.names.length);
+            try{
+                const img=new Image();
+                await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('تعذر فتح الصورة. استخدم JPG أو PNG واضحة.'));img.src=url;});
+                if(generation!==matrixOcrLoadToken||!matrixContextCurrent())return;
+                const source=document.createElement('canvas'),s=Math.min(1,3000/Math.max(img.naturalWidth,img.naturalHeight));
+                source.width=Math.max(1,Math.round(img.naturalWidth*s));source.height=Math.max(1,Math.round(img.naturalHeight*s));
+                source.getContext('2d',{willReadFrequently:true}).drawImage(img,0,0,source.width,source.height);
+                matrixOcrSource=source;matrixOcrImageUrl=url;
+                matrixOcrStatus('حدد نطاق التسلسل ثم الزوايا الأربع على الصورة أدناه.');
+                drawMatrixOCRGrid();matrixUI('matrixOcrPanel').scrollIntoView({block:'nearest'});
+            }catch(err){if(generation===matrixOcrLoadToken)matrixOcrStatus(err.message,true);}
+        };
+        window.markMatrixOCRCorner=function(event){
+            if(matrixOcrRun||!matrixOcrSource||matrixOcrPoints.length>=4)return;
+            const canvas=matrixUI('matrixOcrCanvas'),box=canvas.getBoundingClientRect();
+            if(!box.width||!box.height)return;
+            matrixOcrPoints.push({x:Math.min(canvas.width-1,Math.max(0,(event.clientX-box.left)*canvas.width/box.width)),y:Math.min(canvas.height-1,Math.max(0,(event.clientY-box.top)*canvas.height/box.height))});
+            drawMatrixOCRGrid();
+        };
+        window.closeMatrixOCRPanel=function(){if(!matrixOcrRun){matrixUI('matrixOcrPanel').hidden=true;matrixUI('matrixImageViewport').hidden=false;}};
+        window.undoMatrixOCRCorner=function(){if(!matrixOcrRun){matrixOcrPoints.pop();drawMatrixOCRGrid();}};
+        window.resetMatrixOCRCorners=function(){if(!matrixOcrRun){matrixOcrPoints=[];drawMatrixOCRGrid();}};
+        window.zoomMatrixOCR=function(){matrixOcrZoom=!matrixOcrZoom;matrixUI('matrixOcrCanvas').style.width=matrixOcrZoom?'180%':'100%';matrixUI('matrixOcrZoomButton').textContent=matrixOcrZoom?'تصغير التحديد':'تكبير التحديد';};
+        window.updateMatrixOcrGrid=function(){if(matrixOcrSource&&!matrixUI('matrixOcrPanel').hidden)drawMatrixOCRGrid();};
+
+        // Rectify one cell with a perspective transform, excluding thin table borders.
+        // Preserve the cell aspect ratio, enhance contrast, and test two different preprocessing passes.
+        function matrixOcrCellPixels(source,project,row,col,nRows,nCols) {
+            const marginX=.10,marginY=.12;
+            const u0=(col+marginX)/nCols,u1=(col+1-marginX)/nCols,v0=(row+marginY)/nRows,v1=(row+1-marginY)/nRows;
+            const tl=project(u0,v0),tr=project(u1,v0),bl=project(u0,v1),br=project(u1,v1);
+            const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+            const ratio=Math.max(.6,Math.min(4,(dist(tl,tr)+dist(bl,br))/Math.max(1,dist(tl,bl)+dist(tr,br))));
+            const height=100,width=Math.round(height*ratio), pixels=new Uint8ClampedArray(width*height),hist=new Uint32Array(256);
+            for(let j=0;j<height;j++)for(let i=0;i<width;i++){
+                const p=project(u0+(u1-u0)*(i+.5)/width,v0+(v1-v0)*(j+.5)/height);
+                const x=Math.min(source.width-1,Math.max(0,Math.round(p.x))),y=Math.min(source.height-1,Math.max(0,Math.round(p.y))),k=(y*source.width+x)*4;
+                const val=Math.round(.299*source.data[k]+.587*source.data[k+1]+.114*source.data[k+2]);pixels[j*width+i]=val;hist[val]++;
+            }
+            const percentile=f=>{let sum=0;for(let a=0;a<256;a++){sum+=hist[a];if(sum>=pixels.length*f)return a;}return 255;};
+            const low=percentile(.025),high=percentile(.93),contrast=high-low;
+            if(contrast<12)return {width,height,gray:pixels,binary:null,contrast};
+            // Otsu threshold on contrast-stretched grayscale. A low threshold avoids filling background.
+            const gray=new Uint8ClampedArray(pixels.length),h=new Uint32Array(256);
+            let totalWeight=0;
+            for(let i=0;i<pixels.length;i++){gray[i]=Math.max(0,Math.min(255,Math.round((pixels[i]-low)*255/contrast)));h[gray[i]]++;totalWeight+=gray[i];}
+            let best=0,threshold=128,weight=0,meanSum=0;
+            for(let k=0;k<256;k++){weight+=h[k];meanSum+=k*h[k];if(!weight)continue;if(weight===gray.length)break;const diff=meanSum/weight-(totalWeight-meanSum)/(gray.length-weight);const score=weight*(gray.length-weight)*diff*diff;if(score>best){best=score;threshold=k;}}
+            threshold=Math.max(50,Math.min(200,threshold));
+            const binary=gray.map(x=>x<=threshold?0:255);
+            return {width,height,gray,binary,contrast};
+        }
+        function matrixOcrCanvasFromPixels(cell,variant) {
+            const pad=16,s=document.createElement('canvas');s.width=cell.width+pad*2;s.height=cell.height+pad*2;
+            const ctx=s.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,s.width,s.height);
+            const img=ctx.createImageData(cell.width,cell.height),data=variant==='binary'?cell.binary:cell.gray;
+            for(let i=0;i<data.length;i++){img.data[i*4]=img.data[i*4+1]=img.data[i*4+2]=data[i];img.data[i*4+3]=255;}
+            ctx.putImageData(img,pad,pad);return s;
+        }
+        function matrixOcrCandidate(data) {
+            const raw=matrixDigits(data?.text).trim().replace(/٫/g,'.'),confidence=Number(data?.confidence);
+            // A number must match the whole recognized cell; do NOT infer O=0, l=1 or join fragments.
+            if(!Number.isFinite(confidence)||!/^\d{1,3}(?:\.\d+)?$/.test(raw))return null;
+            const score=Number(raw);
+            if(!Number.isFinite(score)||score<0||score>100)return null;
+            return {value:score,confidence};
+        }
+        function matrixOcrAgreement(a,b) {
+            const p=matrixOcrCandidate(a),q=matrixOcrCandidate(b);
+            if(p&&q&&p.value===q.value&&Math.min(p.confidence,q.confidence)>=70&&Math.max(p.confidence,q.confidence)>=83)
+                return {value:String(p.value),confirmed:true};
+            // Low-confidence or disagreement remains '?' and blocks application until reviewed.
+            const suggestions=[...new Set([p?.value,q?.value].filter(x=>x!==undefined))];
+            return {value:'?',confirmed:false,suggestions};
+        }
+        async function loadMatrixOcrLibrary() {
+            if(window.Tesseract?.createWorker)return window.Tesseract;
+            if(!matrixOcrLibraryPromise){
+                matrixOcrLibraryPromise=new Promise((resolve,reject)=>{
+                    const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js';script.async=true;script.crossOrigin='anonymous';
+                    const timer=setTimeout(()=>{script.remove();reject(new Error('تأخر تحميل مكتبة القراءة. تحقق من الإنترنت ثم أعد المحاولة.'));},45000);
+                    script.onload=()=>{clearTimeout(timer);if(window.Tesseract?.createWorker)resolve(window.Tesseract);else reject(new Error('لم تُحمّل مكتبة القراءة بصورة صحيحة.'));};
+                    script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('تعذر تنزيل مكتبة القراءة. تحقق من الإنترنت.'));};
+                    document.head.appendChild(script);
+                }).catch(err=>{matrixOcrLibraryPromise=null;throw err;});
+            }
+            return matrixOcrLibraryPromise;
+        }
+        function matrixOcrTimeout(promise,ms,message) {
+            let timer;
+            const run=matrixOcrRun, races=[promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),ms);})];
+            if(run?.stopPromise)races.push(run.stopPromise.then(()=>{throw new Error('أُلغيت القراءة.');}));
+            return Promise.race(races).finally(()=>clearTimeout(timer));
+        }
+        function matrixOcrSetBusy(busy) {
+            for(const id of ['matrixOcrStart','matrixOcrEnd','matrixOcrDirection','matrixOcrUndo','matrixOcrReset','matrixOcrClose','matrixOcrRun','matrixOpenOCR','matrixImageFiles','matrixCameraFile','matrixMatchMode','matrixRawText','matrixOcrZoomButton'])matrixUI(id).disabled=busy;
+            for(const el of matrixUI('matrixColumns').querySelectorAll('input,button'))el.disabled=busy;
+            matrixUI('matrixOcrCancel').hidden=!busy;matrixUI('matrixOcrProgress').hidden=!busy;
+            if(!busy)drawMatrixOCRGrid();
+        }
+        window.cancelMatrixOCR=function(){
+            const run=matrixOcrRun;if(!run)return;
+            run.cancelled=true;run.stopResolve?.();matrixOcrStatus('جاري إيقاف القراءة…');
+            if(run.worker)void run.worker.terminate().catch(()=>{});
+        };
+        function matrixOcrBuildText(existing, cols, incoming, names, specs, mode, permitDuplicate) {
+            let rows=[];
+            if(existing.trim()){
+                if(mode!=='index')throw new Error('الجدول الموجود يستخدم الاسم أو الترتيب فقط. احفظه أولاً أو امسحه قبل دمج نتائج الصورة.');
+                rows=parseMatrixText(existing,'index',cols,names,null,specs);
+            }
+            const byIndex=new Map(rows.map(row=>[row.index+1,row.values]));
+            const duplicate=incoming.filter(row=>byIndex.has(row.number)).length;
+            if(duplicate&&!permitDuplicate)throw Object.assign(new Error('duplicate-ocr'),{duplicate});
+            for(const row of incoming){
+                const prior=byIndex.get(row.number);
+                byIndex.set(row.number,row.values.map((value,i)=>value==='?'&&prior&&parseMatrixGrade(prior[i]).kind==='value'?prior[i]:value));
+            }
+            const header=['ت',...cols.map(c=>specs[c].label)].join('\t');
+            return [header,...[...byIndex].sort((a,b)=>a[0]-b[0]).map(([i,values])=>[i,...values].join('\t'))].join('\n');
+        }
+        window.readMatrixOCR=async function(){
+            if(matrixOcrRun||matrixApplying||!matrixOcrSource)return;
+            let opt,project;
+            try{
+                opt=matrixOcrOptions();project=matrixOcrGridGeometry(matrixOcrPoints,opt);
+                if(matrixUI('matrixRawText').value.trim()&&matrixUI('matrixMatchMode').value!=='index')throw new Error('احفظ النص الحالي أو امسحه أولاً. قراءة الصور تُخرج أرقام التسلسل.');
+            }catch(err){matrixOcrStatus(err.message,true);return;}
+            const scope=matrixContext,rawAtStart=matrixUI('matrixRawText').value,mode=matrixUI('matrixMatchMode').value,source=matrixOcrSource;
+            const run={cancelled:false,worker:null,stopResolve:null};run.stopPromise=new Promise(resolve=>run.stopResolve=resolve);matrixOcrRun=run;
+            invalidateMatrixPreview();matrixOcrSetBusy(true);
+            const total=opt.range.count*opt.chosen.length,incoming=[],uncertain=[];
+            matrixUI('matrixOcrProgress').max=total;matrixUI('matrixOcrProgress').value=0;
+            matrixOcrStatus('تحميل محرك القراءة واللغة العربية والإنجليزية…');
+            try{
+                const engine=await matrixOcrTimeout(loadMatrixOcrLibrary(),55000,'تأخر تشغيل قارئ الصور.');
+                if(run.cancelled||matrixOcrRun!==run) return;
+                let abandoned=false;
+                const init=engine.createWorker(['ara','eng'],1,{workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js',logger:m=>{if(matrixOcrRun===run&&!run.cancelled&&m.status&&m.status!=='recognizing text')matrixOcrStatus('جاري تجهيز محرك القراءة'+(Number.isFinite(m.progress)?' — '+Math.round(m.progress*100)+'%':'')+'…');}});
+                init.then(w=>{if(abandoned||run.cancelled||matrixOcrRun!==run)void w.terminate().catch(()=>{});},()=>{});
+                try{run.worker=await matrixOcrTimeout(init,150000,'تأخر تنزيل ملفات التعرف على الأرقام. تحقق من الاتصال وأعد المحاولة.');}catch(e){abandoned=true;throw e;}
+                if(run.cancelled||matrixOcrRun!==run)return;
+                const worker=run.worker, params={tessedit_char_whitelist:'0123456789٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹.٫',classify_bln_numeric_mode:'1',tessedit_pageseg_mode:'7',user_defined_dpi:'300'};
+                await matrixOcrTimeout(worker.setParameters(params),25000,'تعذر إعداد محرك الأرقام.');
+                const imageData=source.getContext('2d',{willReadFrequently:true}).getImageData(0,0,source.width,source.height);
+                let done=0;
+                for(let r=0;r<opt.range.count;r++){
+                    const values=[];
+                    for(const col of opt.chosen){
+                        if(run.cancelled||matrixOcrRun!==run||!matrixContextCurrent())throw new Error('توقفت القراءة بسبب تغيير السجل أو إلغائها.');
+                        const c=opt.physical.indexOf(col),cell=matrixOcrCellPixels(imageData,project,r,c,opt.range.count,opt.physical.length);
+                        matrixOcrStatus('قراءة الطالب '+toArabicDigits(opt.range.start+r)+' — '+matrixSpecs()[col].label+' ('+toArabicDigits(done+1)+' / '+toArabicDigits(total)+')');
+                        let result={value:'?',confirmed:false,suggestions:[]};
+                        if(cell.binary){
+                            const first=await matrixOcrTimeout(worker.recognize(matrixOcrCanvasFromPixels(cell,'gray')),30000,'توقفت قراءة إحدى الخانات. يمكنك إعادة المحاولة بصورة أوضح.');
+                            if(run.cancelled)throw new Error('أُلغيت القراءة.');
+                            await matrixOcrTimeout(worker.setParameters({...params,tessedit_pageseg_mode:'8'}),15000,'تعذر تغيير إعداد القراءة.');
+                            const second=await matrixOcrTimeout(worker.recognize(matrixOcrCanvasFromPixels(cell,'binary')),30000,'توقفت قراءة إحدى الخانات.');
+                            result=matrixOcrAgreement(first.data,second.data);
+                            await matrixOcrTimeout(worker.setParameters(params),15000,'تعذر استعادة إعداد القراءة.');
+                        }
+                        values.push(result.value);
+                        if(!result.confirmed)uncertain.push({row:opt.range.start+r,col,suggestions:result.suggestions||[]});
+                        matrixUI('matrixOcrProgress').value=++done;
+                    }
+                    incoming.push({number:opt.range.start+r,values});
+                }
+                if(run.cancelled||matrixOcrRun!==run||scope!==matrixContext||!matrixContextCurrent())return;
+                if(!same(opt.chosen,matrixSelectedColumns())||matrixUI('matrixRawText').value!==rawAtStart)
+                    throw new Error('تغيرت الأعمدة أو النص أثناء القراءة؛ لم تُلصق النتائج.');
+                let text;
+                try{text=matrixOcrBuildText(rawAtStart,opt.chosen,incoming,scope.names,matrixSpecs(),mode,false);}
+                catch(err){
+                    if(!err.duplicate)throw err;
+                    if(!confirm('توجد '+err.duplicate+' صفوف مكررة في المعاينة. هل تريد تحديثها بالقراءة الجديدة؟ الدرجات المحفوظة لن تتغير الآن.')){matrixOcrStatus('لم تُلصق الصفحة. بقي النص السابق دون تغيير.');return;}
+                    text=matrixOcrBuildText(rawAtStart,opt.chosen,incoming,scope.names,matrixSpecs(),mode,true);
+                }
+                matrixUI('matrixMatchMode').value='index';matrixUI('matrixRawText').value=text;
+                matrixOcrLastEnd=opt.range.end;
+                // Release busy state before preview; cloud save still requires manual review and confirmation.
+                matrixOcrRun=null;matrixOcrSetBusy(false);changeMatrixMode();previewMatrixGrades();
+                const hints=uncertain.slice(0,10).map(x=>'ت '+x.row+'، '+matrixSpecs()[x.col].label+': '+(x.suggestions.length?x.suggestions.join(' أو '):'غير واضح'));
+                matrixOcrStatus('تم لصق '+toArabicDigits(total)+' خانة في المعاينة. غير مؤكدة: '+toArabicDigits(uncertain.length)+'. راجع جميع النتائج، فالثقة الآلية لا تضمن صحة الرقم.'+(hints.length?'\n'+hints.join('\n'):''));
+            }catch(err){
+                if(matrixOcrRun===run)matrixOcrStatus(run.cancelled?'أُلغيت القراءة دون تغيير الدرجات أو النص السابق.':(err?.message||'تعذر إكمال القراءة.')+' لم تُحفظ أي درجات.',!run.cancelled);
+            }finally{
+                if(run.worker){try{await run.worker.terminate();}catch(_){}}
+                if(matrixOcrRun===run){matrixOcrRun=null;matrixOcrSetBusy(false);}
+            }
+        };
+
+        function parseMatrixGrade(value) {
+            const raw = matrixDigits(value).trim().replace(/٫/g,'.');
+            if (raw === '' || /^(?:فارغ|فارغة|فارغه|بلا درجة|بدون درجة|اترك|تجاوز|[-–—]+)$/.test(raw)) return {kind:'skip'};
+            const statuses = {'غائب':'غائب','غايب':'غائب','غ':'غائب','نقل':'نقل','منقول':'نقل','فصل':'فصل','مفصول':'فصل','صفر':0};
+            if (Object.prototype.hasOwnProperty.call(statuses,raw)) return {kind:'value',value:statuses[raw]};
+            if (!/^\d+(?:\.\d+)?$/.test(raw)) return {kind:'invalid'};
+            const n = Number(raw);
+            return Number.isFinite(n) && n>=0 && n<=100 ? {kind:'value',value:n} : {kind:'invalid'};
+        }
+        const matrixIndexHeaders = ['ت','تسلسل','التسلسل','رقم','الرقم','رقم التسلسل','رقم الطالب','no','number','index','#'].map(matrixHeaderKey);
+        const matrixNameHeaders = ['اسم','الاسم','اسم الطالب','اسم التلميذ','اسم التلميذة','اسم الطالبة','name','student'].map(matrixHeaderKey);
+        function splitMatrixLine(line, width, mode) {
+            if (line.includes('|')) {
+                const trimmed = line.trim();
+                let cells = trimmed.split('|');
+                if (trimmed.startsWith('|') && trimmed.endsWith('|') && cells.length === width+2) { cells.shift(); cells.pop(); }
+                else if (cells.length === width+1 && trimmed.startsWith('|')) cells.shift();
+                else if (cells.length === width+1 && trimmed.endsWith('|')) cells.pop();
+                return cells.map(c=>c.trim());
+            }
+            if (line.includes('\t')) return line.split('\t').map(c=>c.trim());
+            if (line.includes(';') || line.includes('؛')) return line.split(/[;؛]/).map(c=>c.trim());
+            if (line.includes(',') || line.includes('،')) return line.split(/[,،]/).map(c=>c.trim());
+            if (width===1 || mode==='name') return [line.trim()];
+            return line.trim().split(/\s+/);
+        }
+        function parseMatrixText(raw, mode, cols, names, range, specs) {
+            if (!['index','name','order'].includes(mode) || !cols.length) throw new Error('اختر طريقة المطابقة وأعمدة الدرجات.');
+            if (!String(raw||'').trim()) throw new Error('الصق جدول الدرجات أولاً.');
+            if (String(raw).length>500000) throw new Error('النص كبير جداً. قسّمه إلى صفحات أصغر.');
+            const rows = [], seen=new Set(), width=cols.length+(mode==='order'?0:1), offset=mode==='order'?0:1;
+            const lines = String(raw).replace(/\r\n?/g,'\n').replace(/^\ufeff/,'').split('\n');
+            let mapping = [...cols], nextOrder=range?.start || 1;
+            for (let lineNo=0;lineNo<lines.length;lineNo++) {
+                const line=matrixDigits(lines[lineNo]);
+                if (!line.trim() || /^\s*```(?:[\w-]+)?\s*$/.test(line)) continue;
+                const cells=splitMatrixLine(line,width,mode);
+                if (cells.every(c=>/^:?-{2,}:?$/.test(c))) continue; // markdown separator
+                const keys=cells.map(matrixHeaderKey);
+                const hasIdHeader=matrixIndexHeaders.includes(keys[0])||matrixNameHeaders.includes(keys[0]);
+                const isHeader=hasIdHeader||keys.some(k=>specs.some(c=>c.aliases.includes(k)));
+                if (cells.length!==width) throw new Error('السطر '+(lineNo+1)+': عدد الأعمدة '+cells.length+'، المطلوب '+width+'. افصلها بعلامة | أو Tab ولا تُسقط الخانات.');
+                if (isHeader) {
+                    if ((mode==='index'&&!matrixIndexHeaders.includes(keys[0]))||(mode==='name'&&!matrixNameHeaders.includes(keys[0]))||(mode==='order'&&hasIdHeader))
+                        throw new Error('السطر '+(lineNo+1)+': عنوان عمود التعريف لا يوافق طريقة المطابقة المختارة.');
+                    const resolved=keys.slice(offset).map(k=>specs.filter(c=>c.aliases.includes(k)));
+                    if (resolved.some(matches=>matches.length!==1)) throw new Error('السطر '+(lineNo+1)+': عنوان شهر غير معروف أو ملتبس. اختر العناوين من البرنامج.');
+                    mapping=resolved.map(a=>a[0].index);
+                    if (new Set(mapping).size!==cols.length||!cols.every(c=>mapping.includes(c))) throw new Error('السطر '+(lineNo+1)+': الأشهر في العنوان لا تطابق الأعمدة المحددة.');
+                    continue;
+                }
+                let index;
+                if (mode==='index') {
+                    if (!/^\d+$/.test(cells[0])||Number(cells[0])<1||Number(cells[0])>names.length)
+                        throw new Error('السطر '+(lineNo+1)+': رقم التسلسل غير صحيح أو خارج قائمة الصف.');
+                    index=Number(cells[0])-1;
+                } else if (mode==='name') {
+                    const key=matrixNameKey(cells[0]), hits=names.map((n,i)=>({n,i})).filter(v=>matrixNameKey(v.n)===key);
+                    if (hits.length!==1) throw new Error('السطر '+(lineNo+1)+': الاسم غير مطابق بشكل فريد. راجع الاسم أو استخدم التسلسل.');
+                    index=hits[0].i;
+                } else {
+                    if (!range||nextOrder>range.end) throw new Error('عدد الصفوف أكبر من نطاق التسلسل المحدد.');
+                    index=nextOrder++-1;
+                }
+                if (seen.has(index)) throw new Error('تكرر الطالب ذو التسلسل '+(index+1)+' في أكثر من سطر؛ راجع الصفحات المتكررة.');
+                seen.add(index);
+                const values=cols.map(c=>cells[offset+mapping.indexOf(c)]);
+                rows.push({index,name:names[index],values});
+            }
+            if (!rows.length) throw new Error('لا توجد درجات قابلة للمعاينة.');
+            if (mode==='order' && rows.length!==range.end-range.start+1) throw new Error('عدد الأسطر '+rows.length+' لا يساوي عدد الطلاب ضمن النطاق '+(range.end-range.start+1)+'. استخدم صفاً صريحاً «فارغ» أو «؟» بدلاً من حذف الصف.');
+            return rows.sort((a,b)=>a.index-b.index);
+        }
+        function matrixOldGrade(sub, name, col) {
+            const grades=schoolDb.grades[sub] || {};
+            const row=own(grades,name) ? grades[name] : null;
+            return parseGradeToken(row?.[col],{stripLegacyZero:false});
+        }
+        window.previewMatrixGrades = function() {
+            if(matrixOcrRun)return;
+            invalidateMatrixPreview();
+            try {
+                if (!matrixContextCurrent()) throw new Error('تغيّر الصف أو السنة أو ترتيب الطلاب. أغلق النافذة وافتحها مجدداً.');
+                const cols=matrixSelectedColumns(), mode=matrixUI('matrixMatchMode').value, specs=matrixSpecs();
+                const range=matrixReadRange(mode,{start:matrixUI('matrixStartRow').value,end:matrixUI('matrixEndRow').value},matrixContext.names.length);
+                const rows=parseMatrixText(matrixUI('matrixRawText').value,mode,cols,matrixContext.names,range,specs);
+                for (const row of rows) row.old=cols.map(c=>matrixOldGrade(matrixContext.view.sub,row.name,c));
+                matrixReview={cols,rows};
+                const cellText=v=>isEmptyGrade(v)?'—':escapeHTML(formatGradeForDisplay(v));
+                const head='<thead class="sticky top-0 bg-indigo-100 z-10"><tr><th class="border p-2">ت</th><th class="border p-2">اسم الطالب</th>'+cols.map(c=>'<th class="border p-2">'+escapeHTML(specs[c].label)+'</th>').join('')+'</tr></thead>';
+                const body='<tbody>'+rows.map((row,r)=>'<tr><td class="border p-2">'+toArabicDigits(row.index+1)+'</td><td class="border p-2 text-right font-bold whitespace-nowrap">'+escapeHTML(row.name)+'</td>'+row.values.map((value,c)=>'<td class="border p-1 min-w-[88px]"><input type="text" inputmode="decimal" aria-label="'+escapeHTML(row.name+' '+specs[cols[c]].label)+'" data-matrix-r="'+r+'" data-matrix-c="'+c+'" oninput="matrixReviewEdited()" value="'+escapeHTML(value)+'" class="w-full min-w-[65px] text-center font-bold rounded-lg border p-2"><span class="block text-xs text-slate-500">السابق: '+cellText(row.old[c])+'</span></td>').join('')+'</tr>').join('')+'</tbody>';
+                matrixUI('matrixPreviewTable').innerHTML='<table class="w-full text-sm text-center border-collapse">'+head+body+'</table>';
+                matrixUI('matrixPreview').hidden=false;
+                matrixStatus('تمت مطابقة '+toArabicDigits(rows.length)+' طالباً من أصل '+toArabicDigits(matrixContext.names.length)+'. الطلاب غير المدرجين والحقول غير المختارة لن تتغير.');
+                validateMatrixReview();
+            } catch(err) { matrixStatus(err.message,true); }
+        };
+        window.matrixReviewEdited = function() {
+            matrixUI('matrixReviewed').checked=false;
+            validateMatrixReview();
+        };
+        function collectMatrixReview(mark = false) {
+            if (!matrixReview) return {invalid:0,conflicts:0,changes:[],skips:0};
+            let invalid=0,conflicts=0,skips=0;
+            const changes=[];
+            for (const input of matrixUI('matrixPreviewTable').querySelectorAll('input[data-matrix-r]')) {
+                const r=Number(input.dataset.matrixR), c=Number(input.dataset.matrixC);
+                const row=matrixReview.rows[r], col=matrixReview.cols[c], parsed=parseMatrixGrade(input.value);
+                const old=row.old[c];
+                let conflict=false;
+                if (parsed.kind==='invalid') invalid++;
+                else if (parsed.kind==='skip') skips++;
+                else if (!same(old,parsed.value)) {
+                    conflict=!isEmptyGrade(old);
+                    if (conflict) conflicts++;
+                    changes.push({name:row.name,index:row.index,col,old,value:parsed.value});
+                }
+                if(mark) {
+                    input.classList.toggle('bg-rose-100',parsed.kind==='invalid');
+                    input.classList.toggle('border-rose-600',parsed.kind==='invalid');
+                    input.classList.toggle('bg-amber-100',conflict);
+                    input.classList.toggle('border-amber-500',conflict);
+                    input.setAttribute('aria-invalid',String(parsed.kind==='invalid'));
+                }
+            }
+            return {invalid,conflicts,changes,skips};
+        }
+        window.validateMatrixReview = function() {
+            if (!matrixReview) return;
+            const r=collectMatrixReview(true);
+            matrixUI('matrixReviewSummary').textContent='خانات جديدة أو متغيرة: '+toArabicDigits(r.changes.length)+' | غير واضحة: '+toArabicDigits(r.invalid)+' | تستبدل درجة موجودة: '+toArabicDigits(r.conflicts)+' | متجاوزة: '+toArabicDigits(r.skips);
+            matrixUI('matrixReviewSummary').className='text-sm font-bold '+(r.invalid?'text-rose-700':r.conflicts?'text-amber-800':'text-emerald-800');
+            matrixUI('matrixApplyButton').disabled=matrixApplying||!r.changes.length||!!r.invalid||!matrixUI('matrixReviewed').checked||(r.conflicts>0&&!matrixUI('matrixAllowOverwrite').checked)||!matrixContextCurrent();
+        };
+        window.applyMatrixGrades = async function() {
+            if (matrixApplying||matrixOcrRun||!matrixReview) return;
+            if (!matrixContextCurrent()) { matrixStatus('تغيّر الصف أو السنة أو القائمة. افتح النافذة من جديد.',true); return; }
+            const r=collectMatrixReview(true);
+            if (!r.changes.length||r.invalid||!matrixUI('matrixReviewed').checked||(r.conflicts&&!matrixUI('matrixAllowOverwrite').checked)) return validateMatrixReview();
+            const view=matrixContext.view, owner=matrixContext.owner;
+            if (r.changes.some(x=>!same(matrixOldGrade(view.sub,x.name,x.col),x.old))) {
+                matrixStatus('تغيرت بعض الدرجات منذ المعاينة. أعد المعاينة قبل الحفظ.',true); return;
+            }
+            if (!confirm('حفظ '+r.changes.length+' درجة في '+view.sub+' — '+view.cls+'؟'+(r.conflicts?' سيُستبدل '+r.conflicts+' من الدرجات الموجودة.':''))) return;
+            matrixApplying=true; validateMatrixReview();
+            try {
+                if (!matrixContextCurrent()) throw new Error('تغير السجل قبل الحفظ.');
+                const grades=schoolDb.grades[view.sub] || (schoolDb.grades[view.sub]={});
+                for (const x of r.changes) {
+                    if (!own(grades,x.name)) Object.defineProperty(grades,x.name,{value:['','','','','','','',''],writable:true,enumerable:true,configurable:true});
+                    grades[x.name][x.col]=x.value;
+                }
+                persistLocally();
+                renderTable();
+                if (storageFailure) { matrixStatus('تعذر الحفظ المحلي. لا تغلق الصفحة؛ جرّب زر الحفظ في السحابة بعد معالجة التخزين.',true); return; }
+                matrixApplying=false; closeMatrixGradesModal();
+                if (!navigator.onLine) { alert('حُفظت '+r.changes.length+' درجة محلياً. سيتم رفعها عند عودة الإنترنت.'); return; }
+                cloudStatus('تم الحفظ محلياً — جاري تأكيد الحفظ في السحابة…','blue');
+                const saved=await flushPending();
+                if (sessionUser?.uid===owner) alert(saved?'تم تأكيد حفظ '+r.changes.length+' درجة في السحابة.':'حُفظت الدرجات محلياً، ولم تؤكد السحابة الرفع بعد. ستتم إعادة المحاولة.');
+            } catch(err) { matrixStatus(err.message||'تعذر إكمال الحفظ.',true); }
+            finally { matrixApplying=false; if(matrixReview)validateMatrixReview(); }
+        };
+
         window.openCustomYearModal = function() {
             if (!isAdmin()) return;
             document.getElementById('startYearInput').value = '';
@@ -3007,6 +3776,7 @@
         function editingInput() {
             // لا تغيّر قائمة الأسماء أثناء اختيار موضع الإدراج.
             if (accessBusy || !document.getElementById('subjectAccessPanel').hidden) return true;
+            if (!document.getElementById('matrixGradesModal').hidden) return true;
             const addModal = document.getElementById('addStudentModal');
             if (addModal && !addModal.classList.contains('hidden')) return true;
             const el = document.activeElement;
