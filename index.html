@@ -111,7 +111,7 @@
                 margin-bottom: 0 !important;
             }
 
-            #reportsContainer {
+            #reportsContainer, #studentReportsContainer {
                 display: flex !important;
                 flex-direction: column !important;
                 justify-content: flex-start !important;
@@ -185,7 +185,8 @@
             box-shadow: inset 0 0 0 1px #6366f1;
         }
             [hidden] { display: none !important; }
-        .teacher-mode [data-admin-only] { display: none !important; }
+        .teacher-mode [data-admin-only], .viewer-mode [data-admin-only], .viewer-mode #btn-entry { display: none !important; }
+        body:not(.viewer-mode) [data-viewer-only] { display: none !important; }
         @media print { #accessGate, #subjectAccessPanel { display: none !important; } }
     </style>
 </head>
@@ -194,10 +195,11 @@
     <section id="accessGate" class="max-w-md mx-auto mt-10 bg-white p-6 rounded-2xl shadow-lg space-y-4" dir="rtl">
         <h1 class="text-xl font-black text-indigo-900">نظام الدرجات — الدخول الآمن</h1>
         <p class="text-sm text-slate-600">اختر صفتك للدخول إلى السجلات المصرح بها.</p>
+        <p id="studentLoginHint" hidden class="text-xs text-indigo-800">أدخل الرمز الكامل الذي سلّمته لك إدارة المدرسة، دون بريد إلكتروني.</p>
         <form id="loginForm" class="space-y-4">
             <label class="block text-sm font-bold">صفة الدخول
                 <select id="loginMode" class="block w-full mt-1 border rounded-xl p-3" onchange="updateLoginFields()">
-                    <option value="admin">مدير البرنامج</option><option value="teacher">معلم مادة</option>
+                    <option value="admin">مدير البرنامج</option><option value="teacher">معلم مادة</option><option value="viewer">مدير المدرسة (اطلاع فقط)</option><option value="student">الطالب أو ولي الأمر</option>
                 </select>
             </label>
             <label id="loginEmailRow" class="block text-sm font-bold">البريد الإلكتروني للمدير
@@ -230,7 +232,8 @@
                 </div>
 
                 <span id="accessRoleLabel" class="text-xs font-bold bg-indigo-700 px-3 py-1 rounded-full"></span>
-                <button data-admin-only onclick="openSubjectAccessPanel()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-2 rounded-xl text-xs font-bold">🔐 رموز المواد</button>
+                <button data-admin-only onclick="openSubjectAccessPanel()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-2 rounded-xl text-xs font-bold">🔐 رموز المواد والمدير</button>
+                <button data-admin-only onclick="openStudentAccessPanel()" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded-xl text-xs font-bold">🔐 رموز الطلاب</button>
                 <button onclick="signOutOfGrades()" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-2 rounded-xl text-xs font-bold">خروج</button>
                 <span id="syncStatus" class="text-xs bg-emerald-600 text-white px-3 py-1 rounded-full font-semibold">جاري التحقق من المزامنة…</span>
                 <div class="flex gap-2">
@@ -554,6 +557,7 @@
                     </div>
                 </div>
                 <div class="flex gap-3 w-full md:w-auto">
+                    <button data-viewer-only onclick="refreshCloudNow()" class="bg-teal-700 text-white rounded-xl px-4 py-2 text-sm font-bold">تحديث النتائج</button>
                     <button onclick="window.print()" class="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-xl font-medium shadow transition flex items-center justify-center gap-2 text-sm">
                         🖨️ طباعة النتائج الشاملة
                     </button>
@@ -564,14 +568,59 @@
         </section>
     </div>
 
+    <section id="studentPortal" hidden class="max-w-7xl mx-auto space-y-4" dir="rtl">
+        <header class="bg-indigo-900 rounded-2xl p-5 text-white flex flex-wrap justify-between items-center gap-4 no-print">
+            <div>
+                <h1 class="text-xl font-black">بوابة الطالب وولي الأمر</h1>
+                <p id="studentPortalIdentity" class="text-indigo-100 text-sm mt-1"></p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button id="studentRefreshButton" onclick="refreshStudentPortal()" class="bg-teal-600 rounded-xl px-4 py-2 font-bold">تحديث الدرجات</button>
+                <button id="studentPrintButton" onclick="window.print()" disabled class="bg-indigo-600 rounded-xl px-4 py-2 font-bold disabled:opacity-40">طباعة النتيجة</button>
+                <button onclick="signOutOfGrades()" class="bg-slate-700 rounded-xl px-4 py-2 font-bold">خروج</button>
+            </div>
+        </header>
+        <p id="studentPortalStatus" role="status" class="bg-white rounded-xl p-3 text-sm font-bold text-slate-700 no-print">جاري تحميل نتيجة الطالب...</p>
+        <div id="studentReportsContainer" class="space-y-4"></div>
+    </section>
+
+    <section id="studentAccessPanel" hidden class="fixed inset-0 z-50 bg-black/50 p-4 flex items-center justify-center no-print" dir="rtl">
+        <div class="bg-white w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-lg p-5 space-y-4">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="text-lg font-black text-indigo-900">إدارة رموز الطلاب وأولياء الأمور</h2>
+                <button onclick="closeStudentAccessPanel()" class="font-bold text-slate-600">إغلاق ✕</button>
+            </div>
+            <p class="text-sm text-slate-600">الرمز يخص طالباً واحداً في صف وعام دراسي محددين. سلّمه لولي أمره على انفراد؛ لا يمكن استرجاعه، ولكن يمكنك إصدار رمز جديد.</p>
+            <p id="studentManageYear" class="text-sm font-bold text-indigo-800"></p>
+            <label class="block text-sm font-bold">الصف والشعبة
+                <select id="studentManageClass" onchange="loadStudentAccessRoster()" class="w-full mt-1 p-3 rounded-xl border"></select>
+            </label>
+            <label class="block text-sm font-bold">اختر الطالب
+                <select id="studentManageName" onchange="refreshStudentAccessState()" class="w-full mt-1 p-3 rounded-xl border"></select>
+            </label>
+            <p id="studentAccessState" class="text-sm font-bold text-indigo-900"></p>
+            <div class="flex flex-wrap gap-2">
+                <button id="studentCreateCodeButton" onclick="issueStudentCode()" disabled class="bg-indigo-700 text-white rounded-xl px-4 py-2 font-bold text-sm disabled:opacity-40">إصدار / تغيير الرمز</button>
+                <button id="studentDisableCodeButton" onclick="disableStudentCode()" disabled class="bg-rose-700 text-white rounded-xl px-4 py-2 font-bold text-sm disabled:opacity-40">إيقاف الرمز</button>
+                <button id="studentPublishButton" onclick="repairStudentClass()" disabled class="bg-teal-700 text-white rounded-xl px-4 py-2 font-bold text-sm disabled:opacity-40">تحديث نتائج الصف للرموز المفعلة</button>
+            </div>
+            <div id="studentIssuedCodeBox" hidden class="border border-emerald-300 bg-emerald-50 rounded-xl p-3 space-y-2">
+                <p class="font-bold text-emerald-900">رمز ولي الأمر الجديد — انسخه الآن</p>
+                <input id="studentIssuedCode" dir="ltr" readonly class="w-full border bg-white rounded-lg px-3 py-2 font-mono text-sm">
+                <button onclick="copyStudentCode()" class="bg-emerald-700 text-white rounded-lg px-3 py-2 text-sm font-bold">نسخ الرمز</button>
+            </div>
+            <p id="studentManageStatus" role="status" class="font-bold text-sm text-slate-700"></p>
+        </div>
+    </section>
+
     <section id="subjectAccessPanel" hidden class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" dir="rtl">
         <div class="bg-white rounded-2xl p-5 w-full max-w-xl space-y-4 max-h-[90vh] overflow-auto shadow-lg">
             <div class="flex justify-between gap-2">
-                <h2 class="text-lg font-black text-indigo-900">إدارة رموز المواد</h2>
+                <h2 class="text-lg font-black text-indigo-900">إدارة رموز المواد والمدير</h2>
                 <button onclick="closeSubjectAccessPanel()" class="text-slate-600 font-bold">إغلاق ✕</button>
             </div>
-            <p class="text-sm text-slate-600">اختر المادة ثم عيّن رمزاً جديداً أو غيّر رمزها. عند تغيير الرمز يفقد الحساب السابق صلاحية السحابة. الرموز لا تُحفظ داخل ملف البرنامج.</p>
-            <label class="block text-sm font-bold">المادة
+            <p class="text-sm text-slate-600">اختر المادة أو مدير المدرسة للاطلاع فقط، ثم عيّن رمزاً جديداً أو غيّره. عند تغيير الرمز يفقد الحساب السابق صلاحية السحابة. الرموز لا تُحفظ داخل ملف البرنامج.</p>
+            <label class="block text-sm font-bold">المادة أو الصلاحية
                 <select id="manageSubjectKey" onchange="showSubjectAccessState()" class="w-full border rounded-xl p-2 mt-1"></select>
             </label>
             <p id="subjectAccessState" class="text-sm font-bold"></p>
@@ -585,7 +634,7 @@
             <div class="flex flex-wrap gap-2">
                 <button id="setCodeButton" onclick="setSubjectCode()" class="bg-indigo-700 text-white rounded-xl px-4 py-2 text-sm font-bold">تعيين / تغيير الرمز</button>
                 <button id="prepareSubjectButton" onclick="prepareSubjectForYear()" class="bg-teal-700 text-white rounded-xl px-4 py-2 text-sm font-bold">تهيئة سجلات المادة لهذا العام</button>
-                <button id="disableCodeButton" onclick="disableSubjectCode()" class="bg-rose-700 text-white rounded-xl px-4 py-2 text-sm font-bold">إيقاف رمز المادة</button>
+                <button id="disableCodeButton" onclick="disableSubjectCode()" class="bg-rose-700 text-white rounded-xl px-4 py-2 text-sm font-bold">إيقاف الرمز</button>
             </div>
             <p id="accessManageStatus" role="status" class="text-sm font-bold text-slate-700"></p>
         </div>
@@ -750,7 +799,7 @@
         import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getFirestore, doc, runTransaction, getDocFromServer, serverTimestamp, writeBatch, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, setPersistence, inMemoryPersistence, browserSessionPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyBPdgKqGw3Die0irgiOLQ3pnHSz21C_S6o",
@@ -768,10 +817,21 @@
         const ADMIN_UID = "yGRUu7kQeYcPCiDdZFBpX0vHLkr2";
         const ACCESS_COLLECTION = "school_subject_access_v1";
         const ROLES_COLLECTION = "school_teacher_roles_v1";
+        const VIEWER_COLLECTION = "school_viewer_access_v1";
+        const PRINCIPAL_KEY = "principal";
+        const STUDENT_ACCESS_COLLECTION = "school_student_access_v1";
+        const STUDENT_ROLE_COLLECTION = "school_student_roles_v1";
+        let sessionStudentId = null;
+        const managedAccessRef = key => doc(db, key === PRINCIPAL_KEY ? VIEWER_COLLECTION : ACCESS_COLLECTION, key);
+        const managedAccessLabel = key => key === PRINCIPAL_KEY ? "مدير المدرسة (اطلاع فقط)" : subjectForKey(key);
         let sessionUser = null, sessionRole = null, sessionSubject = null, sessionSubjectKey = null;
         let authGeneration = 0, accessBusy = false;
         const isAdmin = () => sessionRole === 'admin' && sessionUser?.uid === ADMIN_UID;
         const isTeacher = () => sessionRole === 'teacher' && !!sessionSubject;
+        const isViewer = () => sessionRole === 'viewer' && !!sessionUser;
+        const isStudent = () => sessionRole === 'student' && !!sessionUser && !!sessionStudentId;
+        const isReadOnly = () => isViewer() || isStudent();
+        const canViewReports = () => isAdmin() || isViewer();
         const loggedIn = () => !!sessionUser && !!sessionRole;
 
         const subjects = [
@@ -2370,7 +2430,8 @@
             registerAcademicYear(yr);
             selectedGradeCells.clear();
             selectedStudentIndices.clear();
-            loadSubjectData();
+            if (isViewer()) { loadFromLocalStorage(yr); lastConfirmed = null; }
+            else loadSubjectData();
             if (!document.getElementById('tab-report').classList.contains('hidden')) {
                 updateReportStudentsList();
                 await fetchAllSubjectsDataBackground();
@@ -2398,6 +2459,7 @@
         function localNamespace() {
             if (isAdmin()) return "qasim45_";
             if (isTeacher()) return "qasim45_teacher_" + sessionUser.uid + "_";
+            if (isViewer()) return "qasim45_viewer_" + sessionUser.uid + "_";
             throw new Error("No authenticated session");
         }
         function pendingKey() { return localNamespace() + "pending_cloud_v2"; }
@@ -2439,7 +2501,7 @@
         }
 
         function readPending() {
-            if (!loggedIn()) return [];
+            if (!loggedIn() || isReadOnly()) return [];
             const raw = localStorage.getItem(pendingKey());
             if (!raw) return [];
             const list = JSON.parse(raw);
@@ -2456,6 +2518,13 @@
         }
 
         function pendingStatus() {
+            if (isStudent()) return;
+            if (isViewer()) {
+                cloudStatus(!navigator.onLine ? "غير متصل — يلزم الإنترنت لتحديث النتائج" :
+                    lastConfirmed ? "آخر تحديث للنتائج: " + lastConfirmed.toLocaleTimeString('ar-IQ') : "جاري جلب النتائج…",
+                    navigator.onLine && lastConfirmed ? 'green' : 'amber');
+                return;
+            }
             if (storageFailure) {
                 cloudStatus("تعذر التخزين المحلي — لا تغلق البرنامج!", 'red');
                 return;
@@ -2464,13 +2533,14 @@
                 const count = readPending().length;
                 if (count) cloudStatus(navigator.onLine ? "تغييرات محلية بانتظار المزامنة ☁️" : "بدون إنترنت — محفوظ محلياً وبانتظار الرفع ⚠️");
                 else if (!navigator.onLine) cloudStatus("بدون إنترنت — تعرض النسخة المحلية ⚠️");
+                else if (readStudentMirrorJobs().length) cloudStatus("الدرجات محفوظة — تحديث بوابة أولياء الأمور معلق", 'amber');
                 else if (lastConfirmed) cloudStatus("تمت المزامنة ☁️ " + lastConfirmed.toLocaleTimeString('ar-IQ'), 'green');
                 else cloudStatus("لا تغييرات معلقة محلياً");
             } catch (err) { cloudStatus("تعذر قراءة قائمة الحفظ المحلية!", 'red'); }
         }
 
         function cacheSnapshot(data = stateSnapshot()) {
-            if (!activeYear) return;
+            if (isReadOnly() || !activeYear) return;
             localStorage.setItem(getStorageKey(activeYear), JSON.stringify({ ...data, syncSchema: 2, updatedAt: Date.now() }));
             localStorage.setItem(registryKey(), JSON.stringify(savedYearsList));
         }
@@ -2533,7 +2603,7 @@
         }
 
         function persistLocally(recoveryOnly = false) {
-            if (!loggedIn() || !activeYear || !baseline) return;
+            if (!loggedIn() || isReadOnly() || !activeYear || !baseline) return;
             try {
                 const now = stateSnapshot();
                 const allChanges = makeChanges(baseline, now, activeYear);
@@ -2608,12 +2678,14 @@
         }
 
         function scheduleSync(delay = 1200) {
+            if (isReadOnly()) return;
             clearTimeout(syncTimer);
             if (navigator.onLine) syncTimer = setTimeout(() => { void flushPending(); }, delay);
         }
 
         async function flushPending() {
             if (!loggedIn()) return false;
+            if (isReadOnly()) return true;
             const owner = sessionUser.uid, key = pendingKey();
             if (syncPromise) return syncPromise;
             if (!navigator.onLine) { pendingStatus(); return false; }
@@ -2627,6 +2699,8 @@
                         const group = queue.filter(p => p.docId === first.docId);
                         const ids = new Set(group.map(p => p.id));
                         cloudStatus("جاري رفع التغييرات إلى السحابة…", 'blue');
+                        // ثبت قائمة تحديث البوابة محلياً قبل رفع الدرجة لضمان استعادتها بعد إغلاق مفاجئ.
+                        queueStudentMirrors(group);
                         await runTransaction(db, async tx => {
                             const ref = doc(db, "school_system_v12", first.docId);
                             const snap = await tx.get(ref);
@@ -2638,8 +2712,11 @@
                                 for (const patch of group) data = applyTeacherPatch(data, patch);
                                 tx.update(ref, { grades: data.grades, updatedAt: serverTimestamp() });
                             } else {
+                                // تُقرأ صلاحيات الأسماء المحذوفة قبل أي كتابة في المعاملة.
+                                const revoked = await removedStudentAccess(tx, group);
                                 for (const patch of group) data = applyCloudPatch(data, patch);
                                 tx.set(ref, { ...data, updatedAt: serverTimestamp() });
+                                for (const accessRef of revoked) tx.update(accessRef, { enabled: false, updatedAt: serverTimestamp() });
                             }
                         });
                         // لا تُحذف التغييرات إلا بعد تأكيد خادم Firebase.
@@ -2649,7 +2726,14 @@
                         lastConfirmed = new Date();
                     }
                     retryDelay = 2000;
+                    try {
+                        if (!await flushStudentMirrors(owner)) scheduleSync(30000);
+                    } catch (err) {
+                        console.warn('تحديث البوابة معلق:', err);
+                        scheduleSync(30000);
+                    }
                     pendingStatus();
+                    // تأكيد حفظ السجل الأصلي مستقل عن تحديث نسخ الاطلاع الآمنة.
                     return true;
                 } catch (err) {
                     console.error("Cloud synchronization:", err);
@@ -2667,7 +2751,7 @@
 
         function loadYearsRegistry() {
             try {
-                const rawYears = localStorage.getItem(registryKey());
+                const rawYears = isViewer() ? null : localStorage.getItem(registryKey());
                 if (rawYears) {
                     const parsed = JSON.parse(rawYears);
                     if (Array.isArray(parsed)) {
@@ -2689,7 +2773,7 @@
             baseline = null;
             restoreState(clone(initialState));
             try {
-                const raw = localStorage.getItem(getStorageKey(academicYear));
+                const raw = isViewer() ? null : localStorage.getItem(getStorageKey(academicYear));
                 if (raw) {
                     const data = JSON.parse(raw);
                     restoreState(data);
@@ -2754,7 +2838,7 @@
         }
 
         window.switchTab = async function(tab) {
-            if (!loggedIn() || (tab !== 'entry' && !isAdmin())) return;
+            if (!loggedIn() || isStudent() || (tab === 'entry' ? isViewer() : !canViewReports())) return;
             persistLocally();
             if(tab === 'entry') {
                 document.getElementById('tab-entry').classList.remove('hidden');
@@ -2835,7 +2919,7 @@
         }
 
         window.onReportClassChanged = async function() {
-            if (!isAdmin()) return;
+            if (!canViewReports()) return;
             const currentClass = document.getElementById('reportClassFilter').value;
             document.getElementById('classGuideInput').value = classGuidesMap[currentClass] || 'قاسم ناظم موسى';
             updateReportStudentsList();
@@ -2844,7 +2928,7 @@
         }
 
         window.loadSubjectData = function() {
-            if (!loggedIn()) return;
+            if (!loggedIn() || isReadOnly()) return;
             if (isTeacher()) document.getElementById('subjectSelect').value = sessionSubject;
             const currentSub = document.getElementById('subjectSelect').value;
             const currentClass = document.getElementById('classSectionSelect').value;
@@ -2885,7 +2969,7 @@
         }
 
         async function refreshViewFromCloud(view, force = false) {
-            if (!loggedIn() || (isTeacher() && (view.report || view.sub !== sessionSubject))) return false;
+            if (!loggedIn() || isStudent() || (isViewer() && !view.report) || (isTeacher() && (view.report || view.sub !== sessionSubject))) return false;
             if (!view.year || !navigator.onLine || storageFailure || !baseline) { pendingStatus(); return false; }
             if (!force && editingInput()) return false;
             const token = ++fetchToken;
@@ -2918,7 +3002,7 @@
                     if (Array.isArray(data.students)) { hasRoster = true; data.students.forEach(st => roster.add(st)); }
                     (data.deletedStudents || []).forEach(st => deleted.add(st));
                 }
-                if (hasRoster || isTeacher()) {
+                if (hasRoster || isTeacher() || isViewer()) {
                     classStudentsMap[view.cls] = [...roster].filter(st => !deleted.has(st));
                     deletedStudentsMap[view.cls] = [...deleted];
                 }
@@ -2954,6 +3038,19 @@
             } catch (err) {
                 if (token === fetchToken) {
                     console.error("Cloud refresh:", err);
+                    if (isViewer()) {
+                        if (err?.code === 'permission-denied') {
+                            restoreState(clone(initialState));
+                            lastConfirmed = null;
+                            updateReportStudentsList();
+                            document.getElementById('protectedApp').hidden = true;
+                            await signOut(auth);
+                            loginStatus("أوقف رمز الاطلاع أو تغير. راجع مالك البرنامج.");
+                        } else {
+                            cloudStatus("تعذر تحديث النتائج من السحابة — تحقق من الإنترنت", 'red');
+                        }
+                        return false;
+                    }
                     cloudStatus(err?.code === 'permission-denied' ? "تعذر قراءة السحابة (الصلاحيات) 🔒" : "تعذر التحديث — تعرض النسخة المحلية ⚠️", 'red');
                 }
                 return false;
@@ -2965,10 +3062,15 @@
         }
 
         async function fetchAllSubjectsDataBackground() {
-            return refreshViewFromCloud(currentView());
+            return refreshViewFromCloud(currentView(), isViewer());
         }
 
         window.refreshCloudNow = async function() {
+            if (isStudent()) { await refreshStudentPortal(); return; }
+            if (isViewer()) {
+                if (!await refreshViewFromCloud(currentView(), true)) alert("تعذر تحديث النتائج. تحقق من الاتصال والصلاحية.");
+                return;
+            }
             persistLocally();
             if (storageFailure) return alert("تعذر الحفظ المحلي. لا تغلق الصفحة.");
             const saved = await flushPending();
@@ -3107,7 +3209,7 @@
         }
 
         window.renderTable = function() {
-            if (!loggedIn()) return;
+            if (!loggedIn() || isReadOnly()) return;
             const currentSub = document.getElementById('subjectSelect').value;
             const currentClass = document.getElementById('classSectionSelect').value;
             const tbody = document.getElementById('tableBody');
@@ -3317,6 +3419,7 @@
         }
 
         window.saveDataToCloud = async function() {
+            if (isReadOnly()) return;
             persistLocally();
             if (storageFailure) return alert("تعذر التخزين المحلي. لا تغلق الصفحة حتى معالجة المشكلة.");
             const button = document.getElementById('cloudSaveButton');
@@ -3326,7 +3429,7 @@
                 if (result && !readPending().length) {
                     const refreshed = await refreshViewFromCloud(currentView(), true);
                     if (refreshed && !readPending().length) {
-                        alert("تم تأكيد المزامنة وجلب أحدث البيانات من السحابة بنجاح ☁️");
+                        alert(readStudentMirrorJobs().length ? "تم حفظ الدرجات الأصلية؛ تحديث بوابة أولياء الأمور معلق وسيعاد تلقائياً." : "تم تأكيد المزامنة وجلب أحدث البيانات من السحابة بنجاح ☁️");
                     } else if (readPending().length) {
                         alert("أُضيفت تغييرات جديدة أثناء المزامنة، وستتم مزامنتها تلقائياً.");
                     } else {
@@ -3560,7 +3663,7 @@
         }
 
         window.toggleReportMode = async function() {
-            if (!isAdmin()) return;
+            if (!canViewReports()) return;
             const mode = document.getElementById('reportPrintMode').value;
             document.getElementById('singleStudentDiv').classList.add('hidden');
             document.getElementById('rangeSelectDiv').classList.add('hidden');
@@ -3574,21 +3677,22 @@
         }
 
         window.generateStudentReport = function() {
-            if (!isAdmin()) return;
-            const mode = document.getElementById('reportPrintMode').value;
-            const selectedClass = document.getElementById('reportClassFilter').value;
-            const academicYear = document.getElementById('globalAcademicYear').value;
-            const maxFailureLimit = parseInt(document.getElementById('maxFailureAllowed').value) || 2;
-            const decisionMode = document.getElementById('decisionGraceMode').value;
+            if (!canViewReports() && !(isStudent() && studentAccessMeta)) return;
+            const studentOnly = isStudent();
+            const mode = studentOnly ? 'single' : document.getElementById('reportPrintMode').value;
+            const selectedClass = studentOnly ? studentAccessMeta.cls : document.getElementById('reportClassFilter').value;
+            const academicYear = studentOnly ? studentAccessMeta.year : document.getElementById('globalAcademicYear').value;
+            const maxFailureLimit = studentOnly ? (Number(studentAccessMeta.policy?.maxFailureAllowed) || 2) : (parseInt(document.getElementById('maxFailureAllowed').value) || 2);
+            const decisionMode = studentOnly ? (studentAccessMeta.policy?.decisionGraceMode || 'enabled') : document.getElementById('decisionGraceMode').value;
             const currentClassGuide = classGuidesMap[selectedClass] || 'قاسم ناظم موسى';
-            const container = document.getElementById('reportsContainer');
+            const container = document.getElementById(studentOnly ? 'studentReportsContainer' : 'reportsContainer');
             container.innerHTML = '';
 
             let targetStudents = [];
             const classStudents = classStudentsMap[selectedClass] || [];
 
             if (mode === 'single') {
-                const student = document.getElementById('studentSelectReport').value;
+                const student = studentOnly ? studentAccessMeta.name : document.getElementById('studentSelectReport').value;
                 if(student) targetStudents.push(student);
             } else if (mode === 'class') {
                 targetStudents = classStudents;
@@ -3814,32 +3918,37 @@
             });
         }
         window.updateLoginFields = function() {
-            const teacher = document.getElementById('loginMode').value === 'teacher';
-            document.getElementById('loginEmailRow').hidden = teacher;
-            document.getElementById('loginEmail').required = !teacher;
-            document.getElementById('loginSubjectRow').hidden = !teacher;
-            document.getElementById('loginPasswordLabel').textContent = teacher ? 'رمز المادة' : 'كلمة مرور حساب المدير';
+            const mode = document.getElementById('loginMode').value;
+            document.getElementById('loginEmailRow').hidden = mode !== 'admin';
+            document.getElementById('loginEmail').required = mode === 'admin';
+            document.getElementById('loginSubjectRow').hidden = mode !== 'teacher';
+            document.getElementById('loginPasswordLabel').textContent = mode === 'teacher' ? 'رمز المادة' : mode === 'viewer' ? 'رمز مدير المدرسة' : mode === 'student' ? 'رمز الطالب الخاص' : 'كلمة مرور حساب المدير';
+            document.getElementById('studentLoginHint').hidden = mode !== 'student';
         };
         function applyAccessUI() {
-            const teacher = isTeacher();
+            const teacher = isTeacher(), viewer = isViewer();
             document.body.classList.toggle('teacher-mode', teacher);
+            document.body.classList.toggle('viewer-mode', viewer);
             const sub = document.getElementById('subjectSelect');
-            sub.disabled = teacher;
+            sub.disabled = teacher || viewer;
             if (teacher) sub.value = sessionSubject;
-            document.querySelectorAll('.header-input, .student-name-input, #teacherNameEntry, #principalNameEntry')
-                .forEach(el => { el.readOnly = teacher; });
-            document.getElementById('accessRoleLabel').textContent = teacher ? 'معلم: ' + sessionSubject : 'مدير البرنامج';
+            document.querySelectorAll('.header-input, .student-name-input, #teacherNameEntry, #principalNameEntry, #schoolNameInput, #directorateInput, #classGuideInput')
+                .forEach(el => { el.readOnly = teacher || viewer; });
+            ['maxFailureAllowed', 'decisionGraceMode'].forEach(id => { document.getElementById(id).disabled = viewer; });
+            document.getElementById('accessRoleLabel').textContent = teacher ? 'معلم: ' + sessionSubject : viewer ? 'مدير المدرسة — اطلاع فقط' : 'مدير البرنامج';
         }
         async function activateSession(user) {
             const generation = ++authGeneration;
             const gate = document.getElementById('accessGate');
             const appEl = document.getElementById('protectedApp');
+            const portal = document.getElementById('studentPortal');
+            portal.hidden = true;
             if (sessionUser && sessionUser.uid !== user?.uid) {
                 appEl.hidden = true; gate.hidden = false; sessionRole = null;
                 location.reload(); return;
             }
             if (!user) {
-                sessionUser = null; sessionRole = null; sessionSubject = null; sessionSubjectKey = null;
+                sessionUser = null; sessionRole = null; sessionSubject = null; sessionSubjectKey = null; sessionStudentId = null; studentAccessMeta = null;
                 appEl.hidden = true; gate.hidden = false;
                 document.getElementById('loginButton').disabled = false;
                 loginStatus('اختر نوع الحساب وسجّل الدخول.');
@@ -3847,25 +3956,52 @@
             }
             loginStatus('جاري التحقق من الصلاحية…');
             try {
-                let role = null, key = null;
+                let role = null, key = null, studentId = null;
                 if (user.uid === ADMIN_UID) role = 'admin';
                 else {
                     const roleSnap = await getDocFromServer(doc(db, ROLES_COLLECTION, user.uid));
                     key = roleSnap.exists() ? roleSnap.data().subjectKey : null;
-                    if (!subjectForKey(key)) throw new Error('unauthorized');
-                    const route = await getDocFromServer(doc(db, ACCESS_COLLECTION, key));
-                    const routeData = route.exists() ? route.data() : {};
-                    if (routeData.enabled !== true || routeData.uid !== user.uid) throw new Error('unauthorized');
-                    role = 'teacher';
+                    if (subjectForKey(key)) {
+                        const route = await getDocFromServer(doc(db, ACCESS_COLLECTION, key));
+                        const routeData = route.exists() ? route.data() : {};
+                        if (routeData.enabled !== true || routeData.uid !== user.uid) throw new Error('unauthorized');
+                        role = 'teacher';
+                    } else {
+                        const route = await getDocFromServer(managedAccessRef(PRINCIPAL_KEY));
+                        const routeData = route.exists() ? route.data() : {};
+                        if (routeData.enabled === true && routeData.uid === user.uid) role = 'viewer';
+                        else {
+                            const studentRole = await getDocFromServer(studentRoleRef(user.uid));
+                            studentId = studentRole.exists() ? studentRole.data().studentId : null;
+                            if (typeof studentId !== 'string' || !/^[a-f0-9]{64}$/.test(studentId)) throw new Error('unauthorized');
+                            const student = await getDocFromServer(studentAccessRef(studentId));
+                            if (!student.exists() || student.data().enabled !== true || student.data().uid !== user.uid)
+                                throw new Error('unauthorized');
+                            role = 'student';
+                        }
+                    }
                 }
                 if (generation !== authGeneration || auth.currentUser?.uid !== user.uid) return;
                 sessionUser = user; sessionRole = role; sessionSubjectKey = key; sessionSubject = subjectForKey(key) || null;
+                sessionStudentId = studentId;
                 document.getElementById('loginPassword').value = '';
-                appEl.hidden = false; gate.hidden = true;
+                gate.hidden = true;
+                if (isStudent()) {
+                    appEl.hidden = true;
+                    portal.hidden = false;
+                    await refreshStudentPortal();
+                    return;
+                }
+                appEl.hidden = false;
                 applyAccessUI();
                 loadYearsRegistry();
-                loadSubjectData();
-                scheduleSync(0);
+                if (isViewer()) {
+                    loadFromLocalStorage(document.getElementById('globalAcademicYear').value);
+                    await switchTab('report');
+                } else {
+                    loadSubjectData();
+                    scheduleSync(0);
+                }
             } catch (error) {
                 if (generation !== authGeneration) return;
                 appEl.hidden = true; gate.hidden = false;
@@ -3876,45 +4012,65 @@
         }
         function initializeLogin() {
             fillSubjectSelect(document.getElementById('loginSubject'));
-            fillSubjectSelect(document.getElementById('manageSubjectKey'));
+            const manage = document.getElementById('manageSubjectKey');
+            fillSubjectSelect(manage);
+            const principal = document.createElement('option');
+            principal.value = PRINCIPAL_KEY;
+            principal.textContent = 'مدير المدرسة (اطلاع فقط)';
+            manage.appendChild(principal);
             updateLoginFields();
             document.getElementById('loginForm').addEventListener('submit', async event => {
                 event.preventDefault();
                 const button = document.getElementById('loginButton');
-                const password = document.getElementById('loginPassword').value;
+                let password = document.getElementById('loginPassword').value;
                 button.disabled = true;
                 loginStatus('جاري تسجيل الدخول…');
                 try {
                     let email = document.getElementById('loginEmail').value.trim();
-                    const teacher = document.getElementById('loginMode').value === 'teacher';
-                    if (teacher) {
-                        const key = document.getElementById('loginSubject').value;
-                        const snap = await getDocFromServer(doc(db, ACCESS_COLLECTION, key));
+                    const mode = document.getElementById('loginMode').value;
+                    if (mode === 'student') {
+                        const match = password.trim().toLowerCase().match(/^([a-f0-9]{24})\.([a-f0-9]{24})$/);
+                        if (!match) throw new Error('invalid code');
+                        email = studentEmail(match[1]);
+                        password = match[2];
+                    } else if (mode !== 'admin') {
+                        const key = mode === 'viewer' ? PRINCIPAL_KEY : document.getElementById('loginSubject').value;
+                        const snap = await getDocFromServer(managedAccessRef(key));
                         if (!snap.exists() || snap.data().enabled !== true) throw new Error('disabled');
                         email = snap.data().email;
                     }
+                    await setPersistence(auth, mode === 'student' ? browserSessionPersistence : browserLocalPersistence);
                     const credential = await signInWithEmailAndPassword(auth, email, password);
-                    if (!teacher && credential.user.uid !== ADMIN_UID) {
+                    if (mode === 'admin' && credential.user.uid !== ADMIN_UID) {
                         await signOut(auth);
                         throw new Error('unauthorized');
                     }
                     document.getElementById('loginPassword').value = '';
                 } catch (error) {
-                    loginStatus('تعذر تسجيل الدخول. راجع البريد وكلمة المرور أو رمز المادة والاتصال بالإنترنت.');
+                    loginStatus('تعذر تسجيل الدخول. راجع البريد وكلمة المرور أو رمز الدخول والاتصال بالإنترنت.');
                 } finally { button.disabled = false; }
             });
             onAuthStateChanged(auth, user => { void activateSession(user); });
         }
         window.signOutOfGrades = async function() {
             if (!loggedIn() || accessBusy) return;
+            if (isStudent()) {
+                clearStudentReport();
+                studentUI('studentPortal').hidden = true;
+                await signOut(auth);
+                location.reload();
+                return;
+            }
             persistLocally();
             if (storageFailure) return alert('تعذر الحفظ المحلي. لا تغلق الصفحة.');
-            if (readPending().length || syncPromise) {
+            if (readPending().length || readStudentMirrorJobs().length || syncPromise) {
                 if (!await flushPending() || readPending().length) {
                     alert('توجد تغييرات لم تُرفع. انتظر المزامنة قبل تسجيل الخروج.');
                     return;
                 }
             }
+            if (!isReadOnly() && readStudentMirrorJobs().length &&
+                !confirm('تم حفظ الدرجات الأصلية، لكن هناك تحديثات لبوابة أولياء الأمور لم تكتمل. ستعاد عند دخولك من هذا الجهاز. هل تريد الخروج؟')) return;
             document.getElementById('protectedApp').hidden = true;
             await signOut(auth);
             location.reload();
@@ -3936,9 +4092,10 @@
             if (!isAdmin()) return;
             const key = document.getElementById('manageSubjectKey').value;
             const el = document.getElementById('subjectAccessState');
+            document.getElementById('prepareSubjectButton').hidden = key === PRINCIPAL_KEY;
             el.textContent = 'جاري التحقق…';
             try {
-                const snap = await getDocFromServer(doc(db, ACCESS_COLLECTION, key));
+                const snap = await getDocFromServer(managedAccessRef(key));
                 if (document.getElementById('manageSubjectKey').value !== key) return;
                 el.textContent = snap.exists() && snap.data().enabled === true ? 'الرمز مفعّل' : 'لا يوجد رمز مفعّل';
             } catch (_) { el.textContent = 'تعذر الاتصال بالسحابة.'; }
@@ -3988,7 +4145,7 @@
             }
         }
         window.prepareSubjectForYear = async function() {
-            if (!isAdmin() || accessBusy) return;
+            if (!isAdmin() || accessBusy || document.getElementById('manageSubjectKey').value === PRINCIPAL_KEY) return;
             setAccessBusy(true);
             try {
                 manageStatus('جاري تهيئة السجلات المفقودة…');
@@ -4002,12 +4159,12 @@
             const key = document.getElementById('manageSubjectKey').value;
             const code = document.getElementById('newSubjectCode').value;
             if (code.length < 8 || code.length > 128 || /^\s+$/.test(code)) return manageStatus('اختر رمزاً قوياً لا يقل عن ٨ أحرف أو أرقام، والأفضل ١٢ فأكثر.');
-            if (!confirm('تعيين رمز جديد لمادة ' + subjectForKey(key) + '؟ سيتوقف الرمز السابق إن وجد.')) return;
+            if (!confirm('تعيين رمز جديد لـ ' + managedAccessLabel(key) + '؟ سيتوقف الرمز السابق إن وجد.')) return;
             setAccessBusy(true);
             let secondaryApp = null, secondaryAuth = null;
             try {
-                manageStatus('جاري تهيئة سجلات المادة ثم إنشاء الحساب…');
-                await prepareSubjectRecords(key);
+                manageStatus(key === PRINCIPAL_KEY ? 'جاري إنشاء حساب الاطلاع…' : 'جاري تهيئة سجلات المادة ثم إنشاء الحساب…');
+                if (key !== PRINCIPAL_KEY) await prepareSubjectRecords(key);
                 const rand = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,'0')).join('');
                 const email = 'teacher-' + key + '-' + rand + '@school-grades-system-59f7c.firebaseapp.com';
                 secondaryApp = initializeApp(firebaseConfig, 'teacher-provision-' + rand);
@@ -4017,10 +4174,10 @@
                 const uid = credential.user.uid;
                 // بيانات التوجيه والصلاحية فقط، ولا يُخزن الرمز في Firestore.
                 const batch = writeBatch(db);
-                batch.set(doc(db, ROLES_COLLECTION, uid), { subjectKey: key });
-                batch.set(doc(db, ACCESS_COLLECTION, key), { uid, email, enabled: true, updatedAt: serverTimestamp() });
+                if (key !== PRINCIPAL_KEY) batch.set(doc(db, ROLES_COLLECTION, uid), { subjectKey: key });
+                batch.set(managedAccessRef(key), { uid, email, enabled: true, updatedAt: serverTimestamp() });
                 await batch.commit();
-                manageStatus('تم تعيين الرمز. سجّله بأمان الآن قبل إغلاق النافذة، وشاركه مع معلم هذه المادة فقط.');
+                manageStatus('تم تعيين الرمز. سجّله بأمان قبل إغلاق النافذة، وشاركه مع ' + (key === PRINCIPAL_KEY ? 'مدير المدرسة فقط.' : 'معلم هذه المادة فقط.'));
                 await showSubjectAccessState();
             } catch(error) {
                 manageStatus('تعذر تعيين الرمز. تحقق من تفعيل Email/Password ومن نشر قواعد الحماية. ' + (error.code || ''));
@@ -4033,10 +4190,10 @@
         window.disableSubjectCode = async function() {
             if (!isAdmin() || accessBusy) return;
             const key = document.getElementById('manageSubjectKey').value;
-            if (!confirm('إيقاف صلاحية معلم ' + subjectForKey(key) + '؟ يبقى المدير قادراً على التعديل.')) return;
+            if (!confirm('إيقاف صلاحية ' + managedAccessLabel(key) + '؟ يبقى مالك البرنامج قادراً على التعديل.')) return;
             setAccessBusy(true);
             try {
-                await setDoc(doc(db, ACCESS_COLLECTION, key), { enabled: false, updatedAt: serverTimestamp() }, { merge: true });
+                await setDoc(managedAccessRef(key), { enabled: false, updatedAt: serverTimestamp() }, { merge: true });
                 manageStatus('تم إيقاف صلاحية الرمز.');
                 await showSubjectAccessState();
             } catch(_) { manageStatus('تعذر إيقاف الرمز. تحقق من الاتصال والصلاحيات.'); }
@@ -4058,11 +4215,13 @@
             } catch (err) { event.preventDefault(); event.returnValue = ''; }
         });
         window.addEventListener('online', async () => {
+            if (isStudent()) { void refreshStudentPortal(); return; }
             await flushPending();
             void refreshViewFromCloud(currentView());
         });
         window.addEventListener('offline', pendingStatus);
         window.addEventListener('focus', async () => {
+            if (isStudent()) return;
             if (navigator.onLine && activeYear) {
                 await flushPending();
                 void refreshViewFromCloud(currentView());
@@ -4082,10 +4241,370 @@
             loadSubjectData();
         }
 
+        // بوابة ولي الأمر: هوية مستقلة وسجل فردي، ولا يُسمح بقراءة سجلات الصف.
+        const studentUI = id => document.getElementById(id);
+        const studentManageStatus = message => studentUI('studentManageStatus').textContent = message;
+        let studentManageYear = null, studentManageRoster = [], studentManageGeneration = 0, studentManageBusy = false;
+        let studentAccessMeta = null, studentRefreshBusy = false;
+        const studentAccessRef = id => doc(db, STUDENT_ACCESS_COLLECTION, id);
+        const studentResultRef = (id, key) => doc(db, STUDENT_ACCESS_COLLECTION, id, 'subjects', key);
+        const studentRoleRef = uid => doc(db, STUDENT_ROLE_COLLECTION, uid);
+        function studentEmail(handle) {
+            return 'student-' + handle + '@school-grades-system-59f7c.firebaseapp.com';
+        }
+        function secureHex(length) {
+            return Array.from(crypto.getRandomValues(new Uint8Array(length)), x => x.toString(16).padStart(2, '0')).join('');
+        }
+        async function studentRecordId(year, cls, name) {
+            const bytes = new TextEncoder().encode(JSON.stringify([buildYearSafeKey(year), cls, name]));
+            const hash = await crypto.subtle.digest('SHA-256', bytes);
+            return Array.from(new Uint8Array(hash), x => x.toString(16).padStart(2, '0')).join('');
+        }
+        function sourceRow(data, name) {
+            if (!data || !Array.isArray(data.students) || !data.students.includes(name) ||
+                (Array.isArray(data.deletedStudents) && data.deletedStudents.includes(name))) return [];
+            return own(data.grades, name) && Array.isArray(data.grades[name]) ? clone(data.grades[name]) : [];
+        }
+
+        // قائمة مستقلة لإعادة محاولة تحديث بوابة أولياء الأمور، دون إعادة كتابة الدرجات الأصلية.
+        function studentMirrorKey() { return localNamespace() + 'student_mirror_v1'; }
+        function readStudentMirrorJobs() {
+            if (!loggedIn() || isReadOnly()) return [];
+            const raw = localStorage.getItem(studentMirrorKey());
+            if (!raw) return [];
+            const list = JSON.parse(raw);
+            if (!Array.isArray(list)) throw new Error('Invalid student mirror queue');
+            return list;
+        }
+        function queueStudentMirrors(group) {
+            const first = group[0];
+            if (!first?.sub) return;
+            const names = [...new Set(group.flatMap(p => p.cells.map(c => c[0])))];
+            if (!names.length) return;
+            const jobs = readStudentMirrorJobs();
+            const known = new Set(jobs.map(j => JSON.stringify([j.docId, j.name])));
+            for (const name of names) {
+                const key = JSON.stringify([first.docId, name]);
+                if (!known.has(key)) {
+                    jobs.push({ docId: first.docId, year: first.year, cls: first.cls, sub: first.sub, name });
+                    known.add(key);
+                }
+            }
+            localStorage.setItem(studentMirrorKey(), JSON.stringify(jobs));
+        }
+        async function flushStudentMirrors(owner) {
+            if (isReadOnly() || !loggedIn()) return true;
+            const queue = readStudentMirrorJobs(), groups = new Map();
+            for (const job of queue) {
+                if (!groups.has(job.docId)) groups.set(job.docId, []);
+                groups.get(job.docId).push(job);
+            }
+            const done = new Set();
+            let failed = false;
+            for (const [docId, jobs] of groups) {
+                if (!loggedIn() || sessionUser.uid !== owner) return false;
+                const key = keyForSubject(jobs[0].sub);
+                try {
+                    if (!key || (isTeacher() && jobs[0].sub !== sessionSubject)) throw new Error('Invalid mirror subject');
+                    const canonical = await getDocFromServer(doc(db, 'school_system_v12', docId));
+                    const data = canonical.exists() ? canonical.data() : null;
+                    for (const job of jobs) {
+                        if (!loggedIn() || sessionUser.uid !== owner) return false;
+                        try {
+                            const id = await studentRecordId(job.year, job.cls, job.name);
+                            const access = await getDocFromServer(studentAccessRef(id));
+                            if (access.exists() && access.data().enabled === true) {
+                                const a = access.data();
+                                if (a.name !== job.name || a.cls !== job.cls || buildYearSafeKey(a.year) !== buildYearSafeKey(job.year) || a.sources?.[key] !== docId)
+                                    throw new Error('Student identity mismatch');
+                                await setDoc(studentResultRef(id, key), { row: sourceRow(data, job.name), updatedAt: serverTimestamp() });
+                            }
+                            done.add(JSON.stringify([job.docId, job.name]));
+                        } catch (err) { failed = true; console.warn('Student portal update pending:', err?.code || err?.message); }
+                    }
+                } catch (err) { failed = true; console.warn('Student portal update pending:', err?.code || err?.message); }
+            }
+            if (!loggedIn() || sessionUser.uid !== owner) return false;
+            if (queue.length) localStorage.setItem(studentMirrorKey(), JSON.stringify(readStudentMirrorJobs().filter(j => !done.has(JSON.stringify([j.docId, j.name])))));
+            return !failed;
+        }
+
+        // إبطال رمز الاسم المحذوف/المعدّل ضمن عملية حفظ سجل الصف نفسها.
+        async function removedStudentAccess(tx, group) {
+            const first = group[0];
+            if (!isAdmin() || !first?.sub) return [];
+            const names = [...new Set(group.flatMap(p => [...p.remove, ...p.deleteAdd]))];
+            const refs = await Promise.all(names.map(async name => studentAccessRef(await studentRecordId(first.year, first.cls, name))));
+            const snaps = await Promise.all(refs.map(ref => tx.get(ref)));
+            return refs.filter((_, i) => snaps[i].exists() && snaps[i].data().enabled === true);
+        }
+
+        async function fetchStudentClass(year, cls, tx = null) {
+            if (!isAdmin() || !classesList.includes(cls) || !validateYear(year)) throw new Error('اختر صفاً وعاماً صحيحين.');
+            const sources = Object.fromEntries(subjectKeys.map((key, i) => [key, cloudDocId(year, cls, subjects[i])]));
+            const read = ref => tx ? tx.get(ref) : getDocFromServer(ref);
+            const [head, ...snaps] = await Promise.all([
+                read(doc(db, 'school_system_v12', 'global_headers_' + buildYearSafeKey(year))),
+                ...subjectKeys.map(key => read(doc(db, 'school_system_v12', sources[key])))
+            ]);
+            const docs = snaps.map(snap => snap.exists() ? snap.data() : null);
+            const roster = new Set(), deleted = new Set();
+            docs.forEach(d => {
+                if (Array.isArray(d?.students)) d.students.forEach(name => roster.add(name));
+                if (Array.isArray(d?.deletedStudents)) d.deletedStudents.forEach(name => deleted.add(name));
+            });
+            const header = head.exists() ? head.data() : {};
+            const info = docs.find(d => d?.schoolInfo)?.schoolInfo || {};
+            return { year, cls, sources, docs, names: [...roster].filter(name => !deleted.has(name)),
+                headers: { ...initialState.customHeaders, ...(header.headers || {}) },
+                schoolInfo: {
+                    principal: header.settings?.principal ?? info.principal ?? initialState.globalPrincipalName,
+                    schoolName: header.settings?.schoolName ?? info.schoolName ?? initialState.globalSchoolName,
+                    directorate: header.settings?.directorate ?? info.directorate ?? initialState.globalDirectorate,
+                    classGuide: header.classGuidesMap?.[cls] ?? info.classGuide ?? initialState.classGuidesMap[cls]
+                },
+                policy: { maxFailureAllowed: Number(studentUI('maxFailureAllowed').value) || 2,
+                    decisionGraceMode: studentUI('decisionGraceMode').value === 'disabled' ? 'disabled' : 'enabled' }
+            };
+        }
+        function setStudentManageBusy(busy) {
+            studentManageBusy = busy;
+            accessBusy = busy;
+            const hasStudent = !!studentUI('studentManageName').value;
+            for (const id of ['studentCreateCodeButton', 'studentDisableCodeButton']) studentUI(id).disabled = busy || !hasStudent;
+            studentUI('studentManageClass').disabled = busy;
+            studentUI('studentManageName').disabled = busy;
+            studentUI('studentPublishButton').disabled = busy || !studentManageRoster.length;
+        }
+        function clearIssuedStudentCode() {
+            studentUI('studentIssuedCode').value = '';
+            studentUI('studentIssuedCodeBox').hidden = true;
+        }
+        function studentSelection() {
+            return { year: studentManageYear, cls: studentUI('studentManageClass').value, name: studentUI('studentManageName').value };
+        }
+        window.openStudentAccessPanel = async function() {
+            if (!isAdmin() || accessBusy) return;
+            studentManageYear = studentUI('globalAcademicYear').value;
+            if (!validateYear(studentManageYear)) return alert('اختر سنة دراسية صحيحة أولاً.');
+            studentUI('studentManageYear').textContent = 'العام الدراسي: ' + studentManageYear;
+            const classSelect = studentUI('studentManageClass');
+            classSelect.replaceChildren();
+            classesList.forEach(cls => { const opt = document.createElement('option'); opt.value = cls; opt.textContent = cls; classSelect.appendChild(opt); });
+            classSelect.value = currentView().cls;
+            studentUI('studentAccessPanel').hidden = false;
+            await loadStudentAccessRoster();
+        };
+        window.closeStudentAccessPanel = function() {
+            if (studentManageBusy) return;
+            ++studentManageGeneration;
+            clearIssuedStudentCode();
+            studentUI('studentAccessPanel').hidden = true;
+        };
+        window.loadStudentAccessRoster = async function() {
+            if (!isAdmin() || studentManageBusy) return;
+            const generation = ++studentManageGeneration, selection = studentSelection();
+            clearIssuedStudentCode();
+            studentManageRoster = [];
+            studentUI('studentManageName').replaceChildren();
+            studentUI('studentAccessState').textContent = '';
+            setStudentManageBusy(true);
+            studentManageStatus('جاري التحقق من قائمة الطلاب في السحابة…');
+            try {
+                persistLocally();
+                if (storageFailure || !await flushPending()) throw new Error('أكمل مزامنة الدرجات أولاً.');
+                const data = await fetchStudentClass(selection.year, selection.cls);
+                if (generation !== studentManageGeneration) return;
+                studentManageRoster = data.names;
+                for (const name of data.names) {
+                    const opt = document.createElement('option'); opt.value = name; opt.textContent = name;
+                    studentUI('studentManageName').appendChild(opt);
+                }
+                studentManageStatus(data.names.length ? 'اختر الطالب ثم أصدر له رمزاً خاصاً.' : 'لا توجد أسماء محفوظة في السحابة لهذا الصف والعام.');
+            } catch (err) {
+                studentManageStatus('تعذر تحميل القائمة. تحقق من المزامنة والإنترنت.');
+            } finally { setStudentManageBusy(false); }
+            await refreshStudentAccessState();
+        };
+        window.refreshStudentAccessState = async function(preserveCode = false) {
+            if (!isAdmin()) return;
+            if (!preserveCode) clearIssuedStudentCode();
+            const selected = studentSelection(), el = studentUI('studentAccessState');
+            if (!selected.name) { el.textContent = ''; return; }
+            el.textContent = 'جاري التحقق من الرمز…';
+            try {
+                const id = await studentRecordId(selected.year, selected.cls, selected.name);
+                const snap = await getDocFromServer(studentAccessRef(id));
+                if (!same(selected, studentSelection())) return;
+                el.textContent = snap.exists() && snap.data().enabled === true ? 'رمز هذا الطالب مفعّل' : 'لا يوجد رمز دخول مفعّل لهذا الطالب';
+            } catch (_) { if (same(selected, studentSelection())) el.textContent = 'تعذر التحقق من حالة الرمز.'; }
+        };
+        async function requireFreshStudentSelection(selection) {
+            persistLocally();
+            if (storageFailure || !await flushPending()) throw new Error('أكمل مزامنة الدرجات أولاً.');
+            const data = await fetchStudentClass(selection.year, selection.cls);
+            if (!data.names.includes(selection.name)) throw new Error('الطالب غير موجود في القائمة الحالية. أعد تحميل القائمة.');
+            return data;
+        }
+        function studentMetadata(data, name, uid) {
+            return { uid, enabled: true, name, cls: data.cls, year: data.year,
+                sources: data.sources, headers: data.headers, schoolInfo: data.schoolInfo,
+                policy: data.policy, updatedAt: serverTimestamp() };
+        }
+        function writeStudentRows(batch, id, data, name) {
+            subjectKeys.forEach((key, i) => batch.set(studentResultRef(id, key),
+                { row: sourceRow(data.docs[i], name), updatedAt: serverTimestamp() }));
+        }
+        window.issueStudentCode = async function() {
+            if (!isAdmin() || studentManageBusy) return;
+            const selected = studentSelection();
+            if (!selected.name) return;
+            if (!confirm('إصدار رمز خاص للطالب: ' + selected.name + '؟ سيتم إيقاف الرمز السابق إن وجد.')) return;
+            clearIssuedStudentCode();
+            setStudentManageBusy(true);
+            let secondaryApp = null, secondaryAuth = null;
+            try {
+                studentManageStatus('جاري قراءة درجات الطالب من السحابة وإنشاء حسابه…');
+                await requireFreshStudentSelection(selected);
+                const id = await studentRecordId(selected.year, selected.cls, selected.name);
+                const handle = secureHex(12), secret = secureHex(12);
+                secondaryApp = initializeApp(firebaseConfig, 'student-provision-' + handle);
+                secondaryAuth = getAuth(secondaryApp);
+                await setPersistence(secondaryAuth, inMemoryPersistence);
+                const credential = await createUserWithEmailAndPassword(secondaryAuth, studentEmail(handle), secret);
+                const uid = credential.user.uid;
+                await runTransaction(db, async tx => {
+                    const data = await fetchStudentClass(selected.year, selected.cls, tx);
+                    if (!data.names.includes(selected.name)) throw new Error('الطالب لم يعد في قائمة الصف.');
+                    tx.set(studentRoleRef(uid), { studentId: id });
+                    tx.set(studentAccessRef(id), studentMetadata(data, selected.name, uid));
+                    writeStudentRows(tx, id, data, selected.name);
+                });
+                studentUI('studentIssuedCode').value = handle + '.' + secret;
+                studentUI('studentIssuedCodeBox').hidden = false;
+                studentManageStatus('تم إصدار الرمز. انسخه وسلّمه لولي أمر الطالب وحده.');
+                await refreshStudentAccessState(true);
+            } catch (err) {
+                studentManageStatus('تعذر إصدار الرمز: ' + (err?.message || 'تحقق من القواعد والإنترنت.'));
+            } finally {
+                if (secondaryAuth) { try { await signOut(secondaryAuth); } catch (_) {} }
+                if (secondaryApp) { try { await deleteApp(secondaryApp); } catch (_) {} }
+                setStudentManageBusy(false);
+            }
+        };
+        window.copyStudentCode = async function() {
+            if (!isAdmin() || !studentUI('studentIssuedCode').value) return;
+            try { await navigator.clipboard.writeText(studentUI('studentIssuedCode').value); studentManageStatus('تم نسخ رمز الدخول. شاركه على انفراد.'); }
+            catch (_) { studentUI('studentIssuedCode').select(); studentManageStatus('حدّد الرمز وانسخه يدوياً.'); }
+        };
+        window.disableStudentCode = async function() {
+            if (!isAdmin() || studentManageBusy) return;
+            const selected = studentSelection();
+            if (!selected.name || !confirm('إيقاف رمز الطالب: ' + selected.name + '؟')) return;
+            clearIssuedStudentCode();
+            setStudentManageBusy(true);
+            try {
+                const id = await studentRecordId(selected.year, selected.cls, selected.name);
+                await runTransaction(db, async tx => {
+                    const ref = studentAccessRef(id), snap = await tx.get(ref);
+                    if (snap.exists()) tx.update(ref, { enabled: false, updatedAt: serverTimestamp() });
+                });
+                studentManageStatus('تم إيقاف صلاحية الرمز.');
+                await refreshStudentAccessState(true);
+            } catch (_) { studentManageStatus('تعذر إيقاف الرمز. تحقق من الاتصال.'); }
+            finally { setStudentManageBusy(false); }
+        };
+        window.repairStudentClass = async function() {
+            if (!isAdmin() || studentManageBusy) return;
+            const { year, cls } = studentSelection();
+            if (!confirm('تحديث النتائج الفردية للرموز المفعلة في هذا الصف من الدرجات المحفوظة سحابياً؟')) return;
+            clearIssuedStudentCode();
+            setStudentManageBusy(true);
+            let count = 0, failures = 0;
+            try {
+                persistLocally();
+                if (storageFailure || !await flushPending()) throw new Error('أكمل مزامنة الدرجات أولاً.');
+                const data = await fetchStudentClass(year, cls);
+                for (const name of data.names) {
+                    studentManageStatus('جاري تحديث الرموز المفعلة… ' + count);
+                    try {
+                        const id = await studentRecordId(year, cls, name);
+                        const ref = studentAccessRef(id);
+                        const snap = await getDocFromServer(ref);
+                        if (!snap.exists() || snap.data().enabled !== true) continue;
+                        const a = snap.data();
+                        if (a.name !== name || a.cls !== cls || buildYearSafeKey(a.year) !== buildYearSafeKey(year)) throw new Error('Student identity mismatch');
+                        // لا يغيّر تحديث النتائج الرمز أو UID أو حالة تفعيل الحساب.
+                        await runTransaction(db, async tx => {
+                            const latest = await tx.get(ref);
+                            if (!latest.exists() || latest.data().enabled !== true || latest.data().uid !== a.uid) return;
+                            const fresh = await fetchStudentClass(year, cls, tx);
+                            if (!fresh.names.includes(name)) {
+                                tx.update(ref, { enabled: false, updatedAt: serverTimestamp() });
+                                return;
+                            }
+                            tx.update(ref, { headers: fresh.headers, schoolInfo: fresh.schoolInfo, policy: fresh.policy, updatedAt: serverTimestamp() });
+                            writeStudentRows(tx, id, fresh, name);
+                        });
+                        count++;
+                    } catch (err) { failures++; console.warn('Student repair:', err?.code || err?.message); }
+                }
+                studentManageStatus('تم تحديث ' + count + ' نتيجة فردية.' + (failures ? ' تعذر تحديث ' + failures + '؛ أعد المحاولة.' : ''));
+            } catch (err) { studentManageStatus('تعذر تحديث النتائج: ' + (err?.message || 'تحقق من الاتصال.')); }
+            finally { setStudentManageBusy(false); }
+        };
+
+        function clearStudentReport() {
+            studentUI('studentReportsContainer').replaceChildren();
+            studentUI('studentPrintButton').disabled = true;
+            studentAccessMeta = null;
+        }
+        window.refreshStudentPortal = async function() {
+            if (!isStudent() || studentRefreshBusy) return;
+            const uid = sessionUser.uid, id = sessionStudentId;
+            studentRefreshBusy = true;
+            studentUI('studentRefreshButton').disabled = true;
+            clearStudentReport();
+            studentUI('studentPortalStatus').textContent = 'جاري التحقق من أحدث درجات الطالب من السحابة…';
+            try {
+                const access = await getDocFromServer(studentAccessRef(id));
+                if (!access.exists() || access.data().uid !== uid || access.data().enabled !== true) throw new Error('unauthorized');
+                const a = access.data();
+                if (!classesList.includes(a.cls) || !validateYear(a.year) || !a.name) throw new Error('invalid student record');
+                studentUI('studentPortalIdentity').textContent = a.name + ' — ' + a.cls + ' — ' + a.year;
+                // كل قراءة تخص طالباً واحداً فقط. القواعد ترفض الصف الكامل والدرجات القديمة غير المتزامنة.
+                const results = await Promise.allSettled(subjectKeys.map(key => getDocFromServer(studentResultRef(id, key))));
+                if (!isStudent() || sessionUser.uid !== uid || sessionStudentId !== id) return;
+                if (results.some(r => r.status !== 'fulfilled' || !r.value.exists())) {
+                    studentUI('studentPortalStatus').textContent = 'بعض الدرجات لم يكتمل تحديثها بعد. أعد المحاولة لاحقاً أو تواصل مع إدارة المدرسة.';
+                    return;
+                }
+                studentAccessMeta = a;
+                restoreState(clone(initialState));
+                classStudentsMap[a.cls] = [a.name];
+                customHeaders = { ...customHeaders, ...(a.headers || {}) };
+                globalPrincipalName = a.schoolInfo?.principal ?? globalPrincipalName;
+                globalSchoolName = a.schoolInfo?.schoolName ?? globalSchoolName;
+                globalDirectorate = a.schoolInfo?.directorate ?? globalDirectorate;
+                classGuidesMap[a.cls] = a.schoolInfo?.classGuide ?? classGuidesMap[a.cls];
+                results.forEach((r, i) => { schoolDb.grades[subjects[i]][a.name] = sanitizeGradesRow(r.value.data().row, false); });
+                generateStudentReport();
+                studentUI('studentPrintButton').disabled = false;
+                studentUI('studentPortalStatus').textContent = 'تم التحقق من درجاتك المحفوظة في السحابة: ' + new Date().toLocaleString('ar-IQ');
+            } catch (err) {
+                clearStudentReport();
+                studentAccessMeta = null;
+                restoreState(clone(initialState));
+                studentUI('studentPortalIdentity').textContent = '';
+                studentUI('studentPortalStatus').textContent = err?.code === 'permission-denied' || err?.message === 'unauthorized'
+                    ? 'رمز الدخول غير مفعّل أو تغيّر. راجع إدارة المدرسة.' : 'تعذر تحميل الدرجات. تحقق من الإنترنت وأعد التحديث.';
+            } finally {
+                studentRefreshBusy = false;
+                studentUI('studentRefreshButton').disabled = false;
+            }
+        };
+
         window.onload = initializeLogin;
     </script>
 </body>
 </html>
-
-
-
