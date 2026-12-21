@@ -195,7 +195,7 @@
     <section id="accessGate" class="max-w-md mx-auto mt-10 bg-white p-6 rounded-2xl shadow-lg space-y-4" dir="rtl">
         <h1 class="text-xl font-black text-indigo-900">نظام الدرجات — الدخول الآمن</h1>
         <p class="text-sm text-slate-600">اختر صفتك للدخول إلى السجلات المصرح بها.</p>
-        <p id="studentLoginHint" hidden class="text-xs text-indigo-800">أدخل الرمز الكامل الذي سلّمته لك إدارة المدرسة، دون بريد إلكتروني.</p>
+        <p id="studentLoginHint" hidden class="text-xs text-indigo-800">اختر طريقة الدخول التي حددتها لك الإدارة. لا حاجة لبريد إلكتروني.</p>
         <form id="loginForm" class="space-y-4">
             <label class="block text-sm font-bold">صفة الدخول
                 <select id="loginMode" class="block w-full mt-1 border rounded-xl p-3" onchange="updateLoginFields()">
@@ -211,7 +211,15 @@
             <label id="loginSubjectRow" hidden class="block text-sm font-bold">المادة الدراسية
                 <select id="loginSubject" class="block w-full mt-1 border rounded-xl p-3"></select>
             </label>
-            <label class="block text-sm font-bold"><span id="loginPasswordLabel">كلمة مرور حساب المدير</span>
+            <label id="loginStudentMethodRow" hidden class="block text-sm font-bold">طريقة دخول الطالب
+                <select id="loginStudentMethod" onchange="updateLoginFields()" class="block w-full mt-1 border rounded-xl p-3">
+                    <option value="card">رقم البطاقة الموحدة فقط</option><option value="code">رمز الطالب الخاص (أو الرمز السابق)</option>
+                </select>
+            </label>
+            <label id="loginStudentCardRow" hidden class="block text-sm font-bold">رقم البطاقة الموحدة
+                <input id="loginStudentCard" type="password" inputmode="numeric" dir="ltr" autocomplete="off" maxlength="20" class="block w-full mt-1 border rounded-xl p-3">
+            </label>
+            <label id="loginPasswordRow" class="block text-sm font-bold"><span id="loginPasswordLabel">كلمة مرور حساب المدير</span>
                 <input id="loginPassword" type="password" autocomplete="current-password" required class="block w-full mt-1 border rounded-xl p-3">
             </label>
             <button id="loginButton" type="submit" disabled class="w-full bg-indigo-700 text-white rounded-xl p-3 font-bold">تسجيل الدخول</button>
@@ -593,7 +601,7 @@
                 <h2 class="text-lg font-black text-indigo-900">إدارة رموز الطلاب وأولياء الأمور</h2>
                 <button onclick="closeStudentAccessPanel()" class="font-bold text-slate-600">إغلاق ✕</button>
             </div>
-            <p class="text-sm text-slate-600">الرمز يخص طالباً واحداً في صف وعام دراسي محددين. سلّمه لولي أمره على انفراد؛ لا يمكن استرجاعه، ولكن يمكنك إصدار رمز جديد.</p>
+            <p class="text-sm text-slate-600">فعّل الدخول لكل طالب برقم بطاقته الموحدة أو برمز خاص. تستطيع تغيير طريقة الدخول وإيقافها عند الحاجة. يطّلع الطالب على نتيجته وحدها.</p>
             <p id="studentManageYear" class="text-sm font-bold text-indigo-800"></p>
             <label class="block text-sm font-bold">الصف والشعبة
                 <select id="studentManageClass" onchange="loadStudentAccessRoster()" class="w-full mt-1 p-3 rounded-xl border"></select>
@@ -603,21 +611,33 @@
             </label>
             <p id="studentAccessState" class="text-sm font-bold text-indigo-900"></p>
             <div class="rounded-xl border border-indigo-200 bg-indigo-50 p-3 space-y-2">
-                <label for="studentChosenCode" class="block text-sm font-bold text-indigo-900">رمز ولي الأمر الجديد من اختيارك</label>
+                <label class="block text-sm font-bold text-indigo-900">طريقة دخول الطالب
+                    <select id="studentAccessMethod" onchange="changeStudentAccessMethod()" class="block w-full mt-1 border rounded-xl bg-white p-2">
+                        <option value="card">رقم البطاقة الموحدة فقط</option>
+                        <option value="code">رمز رقمي خاص</option>
+                    </select>
+                </label>
+                <label id="studentCardNumberRow" class="block text-sm font-bold text-indigo-900">رقم البطاقة الموحدة
+                    <input id="studentCardNumber" type="text" inputmode="numeric" dir="ltr" autocomplete="off" maxlength="20" class="block w-full mt-1 border rounded-xl bg-white p-2">
+                    <span class="block text-xs font-normal mt-1">أدخل الرقم كما هو على البطاقة. يستطيع من يعرف هذا الرقم الدخول إلى نتيجة الطالب؛ لا تشاركه علناً.</span>
+                </label>
+                <div id="studentChosenCodeRow" hidden class="space-y-2">
+                <label for="studentChosenCode" id="studentChosenCodeLabel" class="block text-sm font-bold text-indigo-900">رمز الدخول الرقمي الجديد من اختيارك</label>
                 <div class="flex flex-wrap gap-2">
-                    <input id="studentChosenCode" type="password" dir="ltr" autocomplete="new-password" autocapitalize="characters" spellcheck="false" maxlength="48" placeholder="أدخل الرمز الذي تختاره" class="flex-1 min-w-0 border rounded-xl bg-white px-3 py-2 font-mono text-sm">
+                    <input id="studentChosenCode" type="password" dir="ltr" autocomplete="new-password" inputmode="numeric" spellcheck="false" maxlength="48" placeholder="أدخل الرمز الرقمي الذي تختاره" class="flex-1 min-w-0 border rounded-xl bg-white px-3 py-2 font-mono text-sm">
                     <button id="studentSuggestCodeButton" onclick="suggestStudentCode()" class="bg-white border border-indigo-300 text-indigo-800 rounded-xl px-3 py-2 font-bold text-sm">اقتراح رمز عشوائي</button>
                     <button id="studentShowCodeButton" onclick="toggleStudentChosenCode()" class="bg-white border border-indigo-300 text-indigo-800 rounded-xl px-3 py-2 font-bold text-sm">إظهار الرمز</button>
                 </div>
-                <p class="text-xs text-indigo-800">١٢ إلى ٤٨ حرفاً ورقماً إنجليزياً، دون فراغات. لا فرق بين الأحرف الكبيرة والصغيرة. لا تستخدم اسم الطالب أو تاريخ ميلاده أو رقم هاتفه.</p>
+                <p class="text-xs text-indigo-800">١٢ إلى ٤٨ رقماً فقط (عربية أو إنجليزية)، دون فراغات. تجنب الأرقام المتكررة والمتسلسلة. لا تستخدم رقم البطاقة أو الهاتف أو تاريخ الميلاد كرمز سري.</p>
+                </div>
             </div>
             <div class="flex flex-wrap gap-2">
-                <button id="studentCreateCodeButton" onclick="issueStudentCode()" disabled class="bg-indigo-700 text-white rounded-xl px-4 py-2 font-bold text-sm disabled:opacity-40">إصدار / تغيير الرمز</button>
-                <button id="studentDisableCodeButton" onclick="disableStudentCode()" disabled class="bg-rose-700 text-white rounded-xl px-4 py-2 font-bold text-sm disabled:opacity-40">إيقاف الرمز</button>
+                <button id="studentCreateCodeButton" onclick="issueStudentCode()" disabled class="bg-indigo-700 text-white rounded-xl px-4 py-2 font-bold text-sm disabled:opacity-40">تفعيل / تغيير الدخول</button>
+                <button id="studentDisableCodeButton" onclick="disableStudentCode()" disabled class="bg-rose-700 text-white rounded-xl px-4 py-2 font-bold text-sm disabled:opacity-40">إيقاف الدخول</button>
                 <button id="studentPublishButton" onclick="repairStudentClass()" disabled class="bg-teal-700 text-white rounded-xl px-4 py-2 font-bold text-sm disabled:opacity-40">تحديث نتائج الصف للرموز المفعلة</button>
             </div>
             <div id="studentIssuedCodeBox" hidden class="border border-emerald-300 bg-emerald-50 rounded-xl p-3 space-y-2">
-                <p class="font-bold text-emerald-900">رمز ولي الأمر الجديد — انسخه الآن</p>
+                <p id="studentIssuedCodeLabel" class="font-bold text-emerald-900">رمز ولي الأمر الجديد — انسخه الآن</p>
                 <input id="studentIssuedCode" dir="ltr" readonly class="w-full border bg-white rounded-lg px-3 py-2 font-mono text-sm">
                 <button onclick="copyStudentCode()" class="bg-emerald-700 text-white rounded-lg px-3 py-2 text-sm font-bold">نسخ الرمز</button>
             </div>
@@ -3957,8 +3977,22 @@
             document.getElementById('loginEmail').required = mode === 'admin';
             document.getElementById('loginSubjectRow').hidden = mode !== 'teacher';
             document.getElementById('loginClassRow').hidden = mode !== 'teacher';
+            const cardMode = mode === 'student' && document.getElementById('loginStudentMethod').value === 'card';
+            const card = document.getElementById('loginStudentCard');
+            document.getElementById('loginStudentMethodRow').hidden = mode !== 'student';
+            document.getElementById('loginStudentCardRow').hidden = !cardMode;
+            card.required = cardMode;
+            card.disabled = !cardMode;
+            if (!cardMode) card.value = '';
+            const secret = document.getElementById('loginPassword');
+            document.getElementById('loginPasswordRow').hidden = cardMode;
+            secret.required = !cardMode;
+            secret.disabled = cardMode;
+            if (cardMode) secret.value = '';
+            secret.removeAttribute('inputmode');
             document.getElementById('loginPasswordLabel').textContent = mode === 'teacher' ? 'رمز الصف والشعبة والمادة' : mode === 'viewer' ? 'رمز مدير المدرسة' : mode === 'student' ? 'رمز الطالب الخاص' : 'كلمة مرور حساب المدير';
             document.getElementById('studentLoginHint').hidden = mode !== 'student';
+            document.getElementById('studentLoginHint').textContent = cardMode ? 'أدخل رقم البطاقة الموحدة الذي فعّلته الإدارة للطالب. لا حاجة إلى رمز أو بريد إلكتروني.' : 'أدخل الرمز الكامل الذي سلّمته لك الإدارة، دون بريد إلكتروني.';
         };
         function applyAccessUI() {
             const teacher = isTeacher(), viewer = isViewer();
@@ -4025,6 +4059,7 @@
                 sessionClassKey = classKey; sessionClass = classForKey(classKey) || null;
                 sessionStudentId = studentId;
                 document.getElementById('loginPassword').value = '';
+                document.getElementById('loginStudentCard').value = '';
                 gate.hidden = true;
                 if (isStudent()) {
                     appEl.hidden = true;
@@ -4071,7 +4106,9 @@
                     let email = document.getElementById('loginEmail').value.trim();
                     const mode = document.getElementById('loginMode').value;
                     if (mode === 'student') {
-                        const credentials = await studentLoginCredentials(password);
+                        const credentials = document.getElementById('loginStudentMethod').value === 'card'
+                            ? await cardStudentCredentials(document.getElementById('loginStudentCard').value)
+                            : await studentLoginCredentials(password);
                         email = credentials.email;
                         password = credentials.password;
                     } else if (mode !== 'admin') {
@@ -4088,8 +4125,9 @@
                         throw new Error('unauthorized');
                     }
                     document.getElementById('loginPassword').value = '';
+                    document.getElementById('loginStudentCard').value = '';
                 } catch (error) {
-                    loginStatus('تعذر تسجيل الدخول. راجع البريد وكلمة المرور أو رمز الدخول والاتصال بالإنترنت.');
+                    loginStatus(document.getElementById('loginMode').value === 'student' && document.getElementById('loginStudentMethod').value === 'card' ? 'تعذر الدخول. تأكد من رقم البطاقة الموحدة وتفعيل دخول الطالب والاتصال بالإنترنت.' : 'تعذر تسجيل الدخول. راجع البريد وكلمة المرور أو رمز الدخول والاتصال بالإنترنت.');
                 } finally { button.disabled = false; }
             });
             onAuthStateChanged(auth, user => { void activateSession(user); });
@@ -4328,37 +4366,88 @@
         }
         // Preserve old handle.secret credentials; newly selected codes are authenticated directly
         // by Firebase Auth using a deterministic, non-public synthetic email. No code in Firestore.
+        // Normalize Arabic-Indic and Persian digits without removing leading zeroes.
+        function normalizeStudentDigits(value) {
+            return String(value ?? '').trim().replace(/[٠-٩۰-۹]/g, d =>
+                String(d.charCodeAt(0) - (d.charCodeAt(0) >= 0x06F0 ? 0x06F0 : 0x0660)));
+        }
         function normalizeCustomStudentCode(value) {
-            const raw = String(value || '').trim();
-            if (!/^[A-Za-z0-9]{12,48}$/.test(raw) || !/[A-Za-z]/.test(raw) || !/[0-9]/.test(raw)) {
-                throw new Error('اختر رمزاً من ١٢ إلى ٤٨ حرفاً ورقماً إنجليزياً، يتضمن الحروف والأرقام دون فراغات.');
+            const raw = normalizeStudentDigits(value);
+            if (/^[0-9]{12,48}$/.test(raw)) return raw;
+            if (/^[A-Za-z0-9]{12,48}$/.test(raw) && /[A-Za-z]/.test(raw) && /[0-9]/.test(raw))
+                return raw.toUpperCase(); // Compatibility with previously issued codes.
+            throw new Error('أدخل الرمز الكامل الصحيح.');
+        }
+        function predictableStudentCode(code) {
+            if (new Set(code).size < 4) return true;
+            for (let period = 1; period <= Math.floor(code.length / 2); period++) {
+                if ([...code].every((c, i) => c === code[i % period])) return true;
             }
-            return raw.toUpperCase();
+            for (const step of [1, 9]) {
+                if ([...code].every((c, i) => Number(c) === (Number(code[0]) + step * i) % 10)) return true;
+            }
+            return false;
+        }
+        function normalizeNewStudentCode(value) {
+            const code = normalizeStudentDigits(value);
+            if (!/^[0-9]{12,48}$/.test(code))
+                throw new Error('اختر رمزاً من ١٢ إلى ٤٨ رقماً فقط.');
+            if (predictableStudentCode(code))
+                throw new Error('الرمز سهل التخمين. اختر أرقاماً غير متسلسلة أو مكررة، أو استخدم اقتراح رمز عشوائي.');
+            return code;
+        }
+        function normalizeCardNumber(value) {
+            const card = normalizeStudentDigits(value);
+            if (!/^[0-9]{8,20}$/.test(card))
+                throw new Error('أدخل رقم البطاقة الموحدة بالأرقام فقط كما هو على البطاقة.');
+            return card;
+        }
+        async function studentCredentialHash(value) {
+            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+            return Array.from(new Uint8Array(digest), x => x.toString(16).padStart(2, '0')).join('');
         }
         async function customStudentCredentials(value) {
             const code = normalizeCustomStudentCode(value);
-            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('school-grades-student-custom-v1:' + code));
-            const hash = Array.from(new Uint8Array(digest), x => x.toString(16).padStart(2, '0')).join('');
+            const hash = await studentCredentialHash('school-grades-student-custom-v1:' + code);
             return { email: 'student-custom-' + hash.slice(0, 48) + '@school-grades-system-59f7c.firebaseapp.com', password: code };
+        }
+        async function cardStudentCredentials(cardValue) {
+            // Card-only authentication: this is NOT an independent password. Anyone who knows
+            // the number can sign in if the administrator has enabled it. Never store the raw card.
+            const card = normalizeCardNumber(cardValue);
+            const [accountHash, passwordHash] = await Promise.all([
+                studentCredentialHash('school-grades-student-card-only-email-v1:' + card),
+                studentCredentialHash('school-grades-student-card-only-password-v1:' + card)
+            ]);
+            return { email: 'student-card-' + accountHash.slice(0, 48) + '@school-grades-system-59f7c.firebaseapp.com', password: 'C!a' + passwordHash };
         }
         async function studentLoginCredentials(value) {
             const legacy = String(value || '').trim().toLowerCase().match(/^([a-f0-9]{24})\.([a-f0-9]{24})$/);
             return legacy ? { email: studentEmail(legacy[1]), password: legacy[2] } : await customStudentCredentials(value);
         }
+        window.changeStudentAccessMethod = function() {
+            if (!isAdmin() || studentManageBusy) return;
+            clearChosenStudentCode();
+            clearIssuedStudentCode();
+            const cardMode = studentUI('studentAccessMethod').value === 'card';
+            studentUI('studentCardNumberRow').hidden = !cardMode;
+            studentUI('studentChosenCodeRow').hidden = cardMode;
+            studentUI('studentCreateCodeButton').textContent = cardMode ? 'تفعيل / تغيير دخول البطاقة' : 'إصدار / تغيير الرمز';
+            setStudentManageBusy(false);
+            studentManageStatus('');
+        };
         window.suggestStudentCode = function() {
-            if (!isAdmin() || studentManageBusy || !studentUI('studentManageName').value) return;
-            // Reject modulo-biased bytes; generate an unambiguous code that satisfies both character rules.
-            const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            let result = '';
+            if (!isAdmin() || studentManageBusy || studentUI('studentAccessMethod').value !== 'code' || !studentUI('studentManageName').value) return;
+            let result;
             do {
                 result = '';
                 while (result.length < 16) {
                     for (const b of crypto.getRandomValues(new Uint8Array(24))) {
-                        if (b < Math.floor(256 / alphabet.length) * alphabet.length) result += alphabet[b % alphabet.length];
+                        if (b < 250) result += String(b % 10);
                         if (result.length === 16) break;
                     }
                 }
-            } while (!/[A-Z]/.test(result) || !/[0-9]/.test(result));
+            } while (predictableStudentCode(result));
             studentUI('studentChosenCode').value = result;
             studentUI('studentChosenCode').type = 'text';
             studentUI('studentShowCodeButton').textContent = 'إخفاء الرمز';
@@ -4370,6 +4459,7 @@
             studentUI('studentShowCodeButton').textContent = el.type === 'password' ? 'إظهار الرمز' : 'إخفاء الرمز';
         };
         function clearChosenStudentCode() {
+            studentUI('studentCardNumber').value = '';
             const el = studentUI('studentChosenCode');
             el.value = '';
             el.type = 'password';
@@ -4491,7 +4581,10 @@
             studentManageBusy = busy;
             accessBusy = busy;
             const hasStudent = !!studentUI('studentManageName').value;
-            for (const id of ['studentCreateCodeButton', 'studentDisableCodeButton', 'studentChosenCode', 'studentSuggestCodeButton', 'studentShowCodeButton']) studentUI(id).disabled = busy || !hasStudent;
+            const cardMode = studentUI('studentAccessMethod').value === 'card';
+            for (const id of ['studentCreateCodeButton', 'studentDisableCodeButton', 'studentAccessMethod']) studentUI(id).disabled = busy || !hasStudent;
+            for (const id of ['studentChosenCode', 'studentSuggestCodeButton', 'studentShowCodeButton']) studentUI(id).disabled = busy || !hasStudent || cardMode;
+            studentUI('studentCardNumber').disabled = busy || !hasStudent || !cardMode;
             studentUI('studentManageClass').disabled = busy;
             studentUI('studentManageName').disabled = busy;
             studentUI('studentPublishButton').disabled = busy || !studentManageRoster.length;
@@ -4513,6 +4606,7 @@
             classesList.forEach(cls => { const opt = document.createElement('option'); opt.value = cls; opt.textContent = cls; classSelect.appendChild(opt); });
             classSelect.value = currentView().cls;
             studentUI('studentAccessPanel').hidden = false;
+            changeStudentAccessMethod();
             await loadStudentAccessRoster();
         };
         window.closeStudentAccessPanel = function() {
@@ -4542,7 +4636,7 @@
                     const opt = document.createElement('option'); opt.value = name; opt.textContent = name;
                     studentUI('studentManageName').appendChild(opt);
                 }
-                studentManageStatus(data.names.length ? 'اختر الطالب ثم أصدر له رمزاً خاصاً.' : 'لا توجد أسماء محفوظة في السحابة لهذا الصف والعام.');
+                studentManageStatus(data.names.length ? 'اختر الطالب ثم أدخل رقم البطاقة أو اختر رمزاً خاصاً.' : 'لا توجد أسماء محفوظة في السحابة لهذا الصف والعام.');
             } catch (err) {
                 studentManageStatus('تعذر تحميل القائمة. تحقق من المزامنة والإنترنت.');
             } finally { setStudentManageBusy(false); }
@@ -4581,10 +4675,13 @@
             if (!isAdmin() || studentManageBusy) return;
             const selected = studentSelection();
             if (!selected.name) return;
-            let chosen;
-            try { chosen = normalizeCustomStudentCode(studentUI('studentChosenCode').value); }
-            catch (err) { studentManageStatus(err.message); studentUI('studentChosenCode').focus(); return; }
-            if (!confirm('إصدار رمز خاص للطالب: ' + selected.name + '؟ سيتم إيقاف الرمز السابق إن وجد بعد نجاح الإصدار.')) return;
+            const cardMode = studentUI('studentAccessMethod').value === 'card';
+            let chosen, card = '';
+            try {
+                if (cardMode) card = normalizeCardNumber(studentUI('studentCardNumber').value);
+                else chosen = normalizeNewStudentCode(studentUI('studentChosenCode').value);
+            } catch (err) { studentManageStatus(err.message); return; }
+            if (!confirm((cardMode ? 'تفعيل الدخول برقم البطاقة للطالب: ' : 'إصدار رمز خاص للطالب: ') + selected.name + '؟ سيتم إيقاف الطريقة السابقة إن اختلفت بعد نجاح التفعيل.')) return;
             clearIssuedStudentCode();
             setStudentManageBusy(true);
             let secondaryApp = null, secondaryAuth = null;
@@ -4592,27 +4689,58 @@
                 studentManageStatus('جاري قراءة درجات الطالب من السحابة وإنشاء حسابه…');
                 await requireFreshStudentSelection(selected);
                 const id = await studentRecordId(selected.year, selected.cls, selected.name);
-                const credentials = await customStudentCredentials(chosen);
+                const credentials = cardMode ? await cardStudentCredentials(card) : await customStudentCredentials(chosen);
                 secondaryApp = initializeApp(firebaseConfig, 'student-provision-' + secureHex(12));
                 secondaryAuth = getAuth(secondaryApp);
                 await setPersistence(secondaryAuth, inMemoryPersistence);
-                // Firebase refuses an email (and thus a chosen code) already assigned to any account.
-                const credential = await createUserWithEmailAndPassword(secondaryAuth, credentials.email, credentials.password);
+                // A previously enabled card may be signed in again to reactivate the same account.
+                let credential;
+                try {
+                    credential = await createUserWithEmailAndPassword(secondaryAuth, credentials.email, credentials.password);
+                } catch (err) {
+                    if (!cardMode || err?.code !== 'auth/email-already-in-use') throw err;
+                    credential = await signInWithEmailAndPassword(secondaryAuth, credentials.email, credentials.password);
+                }
                 const uid = credential.user.uid;
+                const roleRef = studentRoleRef(uid);
+                const existingRole = await getDocFromServer(roleRef);
+                const previousId = existingRole.exists() ? existingRole.data().studentId : null;
+                if (previousId && previousId !== id) {
+                    const old = await getDocFromServer(studentAccessRef(previousId));
+                    if (!cardMode || !old.exists() || old.data().name !== selected.name)
+                        throw Object.assign(new Error('duplicate-card'), { code: 'duplicate-card' });
+                    if (!confirm('هذه البطاقة مرتبطة بسجل سابق بالاسم نفسه (' + old.data().cls + '، ' + old.data().year + '). هل تؤكد أنه الطالب نفسه وتريد نقل الدخول إلى السجل المختار؟')) return;
+                }
                 await runTransaction(db, async tx => {
                     const data = await fetchStudentClass(selected.year, selected.cls, tx);
                     if (!data.names.includes(selected.name)) throw new Error('الطالب لم يعد في قائمة الصف.');
-                    tx.set(studentRoleRef(uid), { studentId: id });
+                    const role = await tx.get(roleRef);
+                    if ((role.exists() ? role.data().studentId : null) !== previousId)
+                        throw Object.assign(new Error('card-changed'), { code: 'card-changed' });
+                    if (previousId && previousId !== id) {
+                        const oldRef = studentAccessRef(previousId);
+                        const old = await tx.get(oldRef);
+                        if (!cardMode || !old.exists() || old.data().name !== selected.name)
+                            throw Object.assign(new Error('duplicate-card'), { code: 'duplicate-card' });
+                        if (old.data().uid === uid) tx.update(oldRef, { enabled: false, updatedAt: serverTimestamp() });
+                    }
+                    tx.set(roleRef, { studentId: id });
                     tx.set(studentAccessRef(id), studentMetadata(data, selected.name, uid));
                     writeStudentRows(tx, id, data, selected.name);
                 });
-                studentUI('studentIssuedCode').value = chosen;
-                studentUI('studentIssuedCodeBox').hidden = false;
+                if (!cardMode) {
+                    studentUI('studentIssuedCode').value = chosen;
+                    studentUI('studentIssuedCodeLabel').textContent = 'رمز ولي الأمر الجديد — انسخه الآن';
+                    studentUI('studentIssuedCodeBox').hidden = false;
+                }
                 clearChosenStudentCode();
-                studentManageStatus('تم إصدار الرمز. انسخه وسلّمه لولي أمر الطالب وحده.');
+                studentManageStatus(cardMode ? 'تم تفعيل دخول الطالب برقم البطاقة الموحدة فقط، دون رمز إضافي.' : 'تم إصدار الرمز. انسخه وسلّمه لولي أمر الطالب وحده.');
                 await refreshStudentAccessState(true);
             } catch (err) {
-                studentManageStatus(err?.code === 'auth/email-already-in-use'
+                studentManageStatus(err?.code === 'duplicate-card'
+                    ? 'رقم البطاقة مرتبط بطالب آخر. تأكد من الرقم والطالب المختار؛ لم تتغير الصلاحية.'
+                    : err?.code === 'card-changed' ? 'تغير ربط البطاقة أثناء العملية. أعد المحاولة بعد مراجعة حالة الدخول.'
+                    : err?.code === 'auth/email-already-in-use'
                     ? 'هذا الرمز مستخدم أو سبق تخصيصه. اختر رمزاً مختلفاً؛ لم يتغير الرمز الحالي للطالب.'
                     : err?.code === 'auth/weak-password' || err?.code === 'auth/password-does-not-meet-requirements'
                     ? 'الرمز لا يوافق سياسة الحماية. اختر رمزاً أطول وأقوى.'
