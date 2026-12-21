@@ -203,7 +203,7 @@
                     <button type="button" onclick="openCustomYearModal()" title="توليد أو إضافة سنة دراسية مخصصة" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-2 py-1 rounded-lg transition">＋ سنة</button>
                 </div>
 
-                <span id="syncStatus" class="text-xs bg-emerald-600 text-white px-3 py-1 rounded-full font-semibold">محفوظ محلياً وجاهز ✨</span>
+                <span id="syncStatus" class="text-xs bg-emerald-600 text-white px-3 py-1 rounded-full font-semibold">جاري التحقق من المزامنة…</span>
                 <div class="flex gap-2">
                     <button onclick="switchTab('entry')" id="btn-entry" class="bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs md:text-sm font-medium transition">إدخال الدرجات</button>
                     <button onclick="switchTab('report')" id="btn-report" class="bg-indigo-800 text-white px-4 py-2 rounded-xl text-xs md:text-sm font-medium transition opacity-70">نتيجة الطالب الشاملة</button>
@@ -244,7 +244,9 @@
                     <button onclick="openImportModal()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition flex items-center gap-1">📥 استيراد وإضافة بيانات</button>
                     <button onclick="addNewStudent()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition">➕ إضافة طالب</button>
                     <button onclick="deleteSelectedStudents()" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition flex items-center gap-1">🗑️ حذف المحدد</button>
-                    <button onclick="saveDataToCloud()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition">💾 حفظ في السحابة ☁️</button>
+                    <button id="cloudSaveButton" onclick="saveDataToCloud()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition">💾 حفظ في السحابة ☁️</button>
+                    <button onclick="refreshCloudNow()" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition">🔄 تحديث من السحابة</button>
+                    <button onclick="recoverOldLocalGrades()" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition" title="استعادة الدرجات غير المرفوعة من النسخة المحلية السابقة دون تغيير الدرجات الموجودة في السحابة">استعادة درجات محلية قديمة</button>
                 </div>
             </div>
 
@@ -683,7 +685,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getFirestore, doc, runTransaction, getDocFromServer, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyBPdgKqGw3Die0irgiOLQ3pnHSz21C_S6o",
@@ -1889,6 +1891,7 @@
                     const newName = rows[i];
                     if (oldName && newName && oldName !== newName) {
                         studentsInClass[sIdx] = newName;
+                        deletedStudentsMap[currentClass] = [...new Set([...(deletedStudentsMap[currentClass] || []), oldName])].filter(st => st !== newName);
                         subjects.forEach(sub => {
                             if (schoolDb.grades[sub] && schoolDb.grades[sub][oldName]) {
                                 schoolDb.grades[sub][newName] = schoolDb.grades[sub][oldName];
@@ -2148,18 +2151,6 @@
             renderAcademicYearsDatalist();
         }
 
-        function setPermissionStatus(err) {
-            const statusEl = document.getElementById('syncStatus');
-            if (!statusEl) return;
-            if (err && err.code === 'permission-denied') {
-                statusEl.innerText = "محفوظ محلياً (يلزم ضبط صلاحيات Firebase) 🔒";
-                statusEl.className = "text-xs bg-rose-600 text-white px-3 py-1 rounded-full font-semibold";
-            } else {
-                statusEl.innerText = "محفوظ محلياً (تعذر الاتصال بالسحابة) ⚠️";
-                statusEl.className = "text-xs bg-amber-600 text-white px-3 py-1 rounded-full font-semibold";
-            }
-        }
-
         function calcEnteredAverage(values) {
             const numericItems = values
                 .map(v => parseGradeToken(v, { stripLegacyZero: false }))
@@ -2274,7 +2265,6 @@
             registerAcademicYear(yr);
             document.getElementById('globalAcademicYear').value = yr;
             closeCustomYearModal();
-            persistLocally(yr);
             onAcademicYearChange();
         }
 
@@ -2283,6 +2273,11 @@
             let yr = inputEl.value.trim();
             if (!yr) {
                 yr = "٢٠٢٦ - ٢٠٢٧";
+                inputEl.value = yr;
+            }
+            const match = normalizeWesternDigits(yr).match(/^\s*(\d{4})\s*[-–]\s*(\d{4})\s*$/);
+            if (match && Number(match[2]) === Number(match[1]) + 1) {
+                yr = formatAcademicYearLabel(match[1]);
                 inputEl.value = yr;
             }
             registerAcademicYear(yr);
@@ -2322,30 +2317,239 @@
             return "qasim45_local_db_" + normalizeWesternDigits(academicYear).replace(/\s+/g, '');
         }
 
-        function persistLocally(academicYear = null) {
-            try {
-                const yr = academicYear || document.getElementById('globalAcademicYear').value;
-                registerAcademicYear(yr);
+        // V2: قائمة تغييرات محلية دائمة. لا تُرسل الصفوف القديمة كاملة إلى السحابة.
+        const PENDING_KEY = "qasim45_pending_cloud_v2";
+        const clone = value => JSON.parse(JSON.stringify(value));
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj || {}, key);
+        let activeYear = null, baseline = null, syncTimer = null, syncPromise = null;
+        let retryDelay = 2000, fetchToken = 0, writeGeneration = 0, storageFailure = false;
+        let lastConfirmed = null;
+        const initialState = stateSnapshot();
 
-                const cleanedGrades = {};
-                subjects.forEach(sub => {
-                    cleanedGrades[sub] = {};
-                    const subMap = schoolDb.grades[sub] || {};
-                    Object.keys(subMap).forEach(st => {
-                        cleanedGrades[sub][st] = sanitizeGradesRow(subMap[st], false);
-                    });
-                });
-
-                const payload = {
-                    customHeaders, globalPrincipalName, globalSchoolName, globalDirectorate,
-                    teachersMap, classGuidesMap, deletedStudentsMap, classStudentsMap,
-                    grades: cleanedGrades, savedYearsList, updatedAt: Date.now()
-                };
-                localStorage.setItem(getStorageKey(yr), JSON.stringify(payload));
-                localStorage.setItem("qasim45_years_registry", JSON.stringify(savedYearsList));
-            } catch (err) {
-                console.error("تعذر الحفظ في التخزين المحلي:", err);
+        function stateSnapshot() {
+            const grades = {};
+            for (const sub of subjects) {
+                grades[sub] = {};
+                for (const [st, row] of Object.entries(schoolDb.grades[sub] || {})) {
+                    grades[sub][st] = sanitizeGradesRow(row, false);
+                }
             }
+            return clone({ customHeaders, globalPrincipalName, globalSchoolName, globalDirectorate,
+                teachersMap, classGuidesMap, deletedStudentsMap, classStudentsMap, grades, savedYearsList });
+        }
+
+        function restoreState(data) {
+            customHeaders = { ...initialState.customHeaders, ...data.customHeaders };
+            globalPrincipalName = data.globalPrincipalName ?? initialState.globalPrincipalName;
+            globalSchoolName = data.globalSchoolName ?? initialState.globalSchoolName;
+            globalDirectorate = data.globalDirectorate ?? initialState.globalDirectorate;
+            teachersMap = { ...initialState.teachersMap, ...data.teachersMap };
+            classGuidesMap = { ...initialState.classGuidesMap, ...data.classGuidesMap };
+            deletedStudentsMap = { ...clone(initialState.deletedStudentsMap), ...data.deletedStudentsMap };
+            classStudentsMap = { ...clone(initialState.classStudentsMap), ...data.classStudentsMap };
+            schoolDb = { grades: { ...clone(initialState.grades), ...data.grades } };
+            for (const cls of classesList) {
+                const deleted = new Set(deletedStudentsMap[cls] || []);
+                classStudentsMap[cls] = (classStudentsMap[cls] || []).filter(st => !deleted.has(st));
+            }
+        }
+
+        function readPending() {
+            const raw = localStorage.getItem(PENDING_KEY);
+            if (!raw) return [];
+            const list = JSON.parse(raw);
+            if (!Array.isArray(list)) throw new Error("Invalid pending queue");
+            return list;
+        }
+
+        function cloudStatus(message, color = 'amber') {
+            const el = document.getElementById('syncStatus');
+            if (!el) return;
+            el.innerText = message;
+            const colors = { amber: 'bg-amber-600', green: 'bg-emerald-600', red: 'bg-rose-600', blue: 'bg-blue-600' };
+            el.className = "text-xs text-white px-3 py-1 rounded-full font-semibold " + colors[color];
+        }
+
+        function pendingStatus() {
+            if (storageFailure) {
+                cloudStatus("تعذر التخزين المحلي — لا تغلق البرنامج!", 'red');
+                return;
+            }
+            try {
+                const count = readPending().length;
+                if (count) cloudStatus(navigator.onLine ? "تغييرات محلية بانتظار المزامنة ☁️" : "بدون إنترنت — محفوظ محلياً وبانتظار الرفع ⚠️");
+                else if (!navigator.onLine) cloudStatus("بدون إنترنت — تعرض النسخة المحلية ⚠️");
+                else if (lastConfirmed) cloudStatus("تمت المزامنة ☁️ " + lastConfirmed.toLocaleTimeString('ar-IQ'), 'green');
+                else cloudStatus("لا تغييرات معلقة محلياً");
+            } catch (err) { cloudStatus("تعذر قراءة قائمة الحفظ المحلية!", 'red'); }
+        }
+
+        function cacheSnapshot(data = stateSnapshot()) {
+            if (!activeYear) return;
+            localStorage.setItem(getStorageKey(activeYear), JSON.stringify({ ...data, syncSchema: 2, updatedAt: Date.now() }));
+            localStorage.setItem("qasim45_years_registry", JSON.stringify(savedYearsList));
+        }
+
+        function changedFields(previous = {}, next = {}) {
+            const result = {};
+            for (const [key, value] of Object.entries(next)) {
+                if (!same(previous[key], value)) result[key] = clone(value);
+            }
+            return result;
+        }
+
+        function cloudDocId(year, cls, sub) {
+            return cls.replace(/[\s-]/g, '_') + "_" + sub.replace(/[\s-]/g, '_') + "_" + buildYearSafeKey(year);
+        }
+
+        function makeChanges(before, after, year) {
+            const changes = [];
+            const headers = changedFields(before.customHeaders, after.customHeaders);
+            const settings = changedFields(
+                { principal: before.globalPrincipalName, schoolName: before.globalSchoolName, directorate: before.globalDirectorate },
+                { principal: after.globalPrincipalName, schoolName: after.globalSchoolName, directorate: after.globalDirectorate });
+            const teacherPatch = changedFields(before.teachersMap, after.teachersMap);
+            const guidePatch = changedFields(before.classGuidesMap, after.classGuidesMap);
+            if (Object.keys(headers).length || Object.keys(settings).length || Object.keys(teacherPatch).length || Object.keys(guidePatch).length) {
+                changes.push({ docId: "global_headers_" + buildYearSafeKey(year), year, headers, settings, teacherPatch, guidePatch });
+            }
+            for (const cls of classesList) {
+                const oldStudents = before.classStudentsMap[cls] || [];
+                const students = after.classStudentsMap[cls] || [];
+                const add = students.filter(st => !oldStudents.includes(st));
+                const remove = oldStudents.filter(st => !students.includes(st));
+                const oldDeleted = before.deletedStudentsMap[cls] || [];
+                const newDeleted = after.deletedStudentsMap[cls] || [];
+                const deleteAdd = newDeleted.filter(st => !oldDeleted.includes(st));
+                const deleteRemove = oldDeleted.filter(st => !newDeleted.includes(st));
+                const rosterChanged = add.length || remove.length || deleteAdd.length || deleteRemove.length;
+                for (const sub of subjects) {
+                    const cells = [];
+                    for (const st of students) {
+                        const old = sanitizeGradesRow(before.grades[sub]?.[st], false);
+                        const next = sanitizeGradesRow(after.grades[sub]?.[st], false);
+                        // المصفوفة تُدمج خانة بخانة، بما في ذلك الصفر والمسح المقصود.
+                        for (const i of editableGradeIndices) {
+                            if (!same(old[i], next[i])) cells.push([st, i, next[i]]);
+                        }
+                    }
+                    const info = { ...settings };
+                    if (own(teacherPatch, sub)) info.teacher = teacherPatch[sub];
+                    if (own(guidePatch, cls)) info.classGuide = guidePatch[cls];
+                    if (rosterChanged || cells.length || Object.keys(info).length) {
+                        changes.push({ docId: cloudDocId(year, cls, sub), year, cls, sub,
+                            cells, add, remove, deleteAdd, deleteRemove, seedStudents: students, info,
+                            seedInfo: { principal: after.globalPrincipalName, schoolName: after.globalSchoolName,
+                                directorate: after.globalDirectorate, teacher: after.teachersMap[sub], classGuide: after.classGuidesMap[cls] } });
+                    }
+                }
+            }
+            return changes;
+        }
+
+        function persistLocally(recoveryOnly = false) {
+            if (!activeYear || !baseline) return;
+            try {
+                const now = stateSnapshot();
+                const changes = makeChanges(baseline, now, activeYear);
+                if (changes.length) {
+                    const queue = readPending();
+                    for (const change of changes) {
+                        change.id = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
+                        if (recoveryOnly) change.recoveryOnly = true;
+                        queue.push(change);
+                    }
+                    localStorage.setItem(PENDING_KEY, JSON.stringify(queue));
+                    baseline = now; // القائمة محفوظة أولاً، حتى عند فشل حفظ نسخة العرض.
+                    scheduleSync();
+                }
+                cacheSnapshot(now);
+                baseline = now;
+                storageFailure = false;
+                pendingStatus();
+            } catch (err) {
+                storageFailure = true;
+                console.error("تعذر الحفظ المحلي", err);
+                pendingStatus();
+            }
+        }
+
+        // تطبيق التغييرات على أحدث مستند من الخادم، دون المساس بخانات الأشهر الأخرى.
+        function applyCloudPatch(data, patch) {
+            const result = { ...(data || {}), academicYear: patch.year };
+            if (!patch.sub) {
+                result.headers = { ...result.headers, ...patch.headers };
+                result.settings = { ...result.settings, ...patch.settings };
+                result.teachersMap = { ...result.teachersMap, ...patch.teacherPatch };
+                result.classGuidesMap = { ...result.classGuidesMap, ...patch.guidePatch };
+                return result;
+            }
+            const roster = new Set(Array.isArray(result.students) ? result.students : patch.seedStudents);
+            const deleted = new Set(result.deletedStudents || []);
+            for (const st of [...patch.remove, ...patch.deleteAdd]) { roster.delete(st); deleted.add(st); }
+            for (const st of [...patch.add, ...patch.deleteRemove]) { deleted.delete(st); roster.add(st); }
+            result.grades = { ...result.grades };
+            for (const [st, i, val] of patch.cells) {
+                if (deleted.has(st)) continue;
+                roster.add(st);
+                const row = sanitizeGradesRow(result.grades[st], false);
+                if (!patch.recoveryOnly || isEmptyGrade(row[i])) row[i] = val;
+                result.grades[st] = row;
+            }
+            const ordered = (patch.add.length || patch.remove.length)
+                ? [...new Set([...patch.seedStudents.filter(st => roster.has(st)), ...roster])]
+                : [...roster];
+            result.students = ordered.filter(st => !deleted.has(st));
+            result.deletedStudents = [...deleted];
+            result.schoolInfo = { ...patch.seedInfo, ...result.schoolInfo, ...patch.info };
+            return result;
+        }
+
+        function scheduleSync(delay = 1200) {
+            clearTimeout(syncTimer);
+            if (navigator.onLine) syncTimer = setTimeout(() => { void flushPending(); }, delay);
+        }
+
+        async function flushPending() {
+            if (syncPromise) return syncPromise;
+            if (!navigator.onLine) { pendingStatus(); return false; }
+            syncPromise = (async () => {
+                try {
+                    while (true) {
+                        const queue = readPending();
+                        if (!queue.length) break;
+                        const first = queue[0];
+                        const group = queue.filter(p => p.docId === first.docId);
+                        const ids = new Set(group.map(p => p.id));
+                        cloudStatus("جاري رفع التغييرات إلى السحابة…", 'blue');
+                        await runTransaction(db, async tx => {
+                            const ref = doc(db, "school_system_v12", first.docId);
+                            const snap = await tx.get(ref);
+                            let data = snap.exists() ? snap.data() : {};
+                            for (const patch of group) data = applyCloudPatch(data, patch);
+                            tx.set(ref, { ...data, updatedAt: serverTimestamp() });
+                        });
+                        // لا تُحذف التغييرات إلا بعد تأكيد خادم Firebase.
+                        localStorage.setItem(PENDING_KEY, JSON.stringify(readPending().filter(p => !ids.has(p.id))));
+                        writeGeneration++;
+                        lastConfirmed = new Date();
+                    }
+                    retryDelay = 2000;
+                    pendingStatus();
+                    return true;
+                } catch (err) {
+                    console.error("Cloud synchronization:", err);
+                    cloudStatus(err?.code === 'permission-denied'
+                        ? "رفضت السحابة الصلاحيات — التغييرات معلقة محلياً 🔒"
+                        : "تعذر الرفع — التغييرات محفوظة محلياً وستعاد المحاولة ⚠️", 'red');
+                    scheduleSync(retryDelay);
+                    retryDelay = Math.min(retryDelay * 2, 60000);
+                    return false;
+                }
+            })();
+            try { return await syncPromise; }
+            finally { syncPromise = null; }
         }
 
         function loadYearsRegistry() {
@@ -2362,48 +2566,52 @@
         }
 
         function loadFromLocalStorage(academicYear) {
+            if (activeYear && getStorageKey(activeYear) === getStorageKey(academicYear)) return;
+            if (activeYear) {
+                persistLocally();
+                if (storageFailure) throw new Error("Local storage unavailable");
+            }
+            fetchToken++;
+            activeYear = academicYear;
+            baseline = null;
+            restoreState(clone(initialState));
             try {
                 const raw = localStorage.getItem(getStorageKey(academicYear));
-                if (!raw) return false;
-                const data = JSON.parse(raw);
-
-                if (data.customHeaders) customHeaders = { ...customHeaders, ...data.customHeaders };
-                if (data.globalPrincipalName) globalPrincipalName = data.globalPrincipalName;
-                if (data.globalSchoolName) globalSchoolName = data.globalSchoolName;
-                if (data.globalDirectorate) globalDirectorate = data.globalDirectorate;
-                if (data.teachersMap) teachersMap = { ...teachersMap, ...data.teachersMap };
-                if (data.classGuidesMap) classGuidesMap = { ...classGuidesMap, ...data.classGuidesMap };
-                if (data.deletedStudentsMap) deletedStudentsMap = { ...deletedStudentsMap, ...data.deletedStudentsMap };
-                if (Array.isArray(data.savedYearsList)) {
-                    savedYearsList = Array.from(new Set([...data.savedYearsList, ...savedYearsList]));
-                    renderAcademicYearsDatalist();
+                if (raw) {
+                    const data = JSON.parse(raw);
+                    restoreState(data);
+                    // احتفظ بالنسخة القديمة قبل أول تحديث، لاسترجاع أي درجات لم تُرفع سابقاً.
+                    if (data.syncSchema !== 2 && !localStorage.getItem(getStorageKey(academicYear) + "_legacy_backup")) {
+                        localStorage.setItem(getStorageKey(academicYear) + "_legacy_backup", raw);
+                    }
+                    if (Array.isArray(data.savedYearsList)) savedYearsList = Array.from(new Set([...data.savedYearsList, ...savedYearsList]));
                 }
-
-                if (data.classStudentsMap) {
-                    classesList.forEach(cls => {
-                        if (Array.isArray(data.classStudentsMap[cls])) {
-                            const deleted = new Set(deletedStudentsMap[cls] || []);
-                            classStudentsMap[cls] = data.classStudentsMap[cls].filter(s => !deleted.has(s));
-                        }
-                    });
+                for (const patch of readPending().filter(p => getStorageKey(p.year) === getStorageKey(academicYear))) {
+                    if (!patch.sub) {
+                        Object.assign(customHeaders, patch.headers || {});
+                        Object.assign(teachersMap, patch.teacherPatch || {});
+                        Object.assign(classGuidesMap, patch.guidePatch || {});
+                        if (own(patch.settings, 'principal')) globalPrincipalName = patch.settings.principal;
+                        if (own(patch.settings, 'schoolName')) globalSchoolName = patch.settings.schoolName;
+                        if (own(patch.settings, 'directorate')) globalDirectorate = patch.settings.directorate;
+                        continue;
+                    }
+                    const data = applyCloudPatch({
+                        students: classStudentsMap[patch.cls], deletedStudents: deletedStudentsMap[patch.cls],
+                        grades: schoolDb.grades[patch.sub]
+                    }, patch);
+                    classStudentsMap[patch.cls] = data.students;
+                    deletedStudentsMap[patch.cls] = data.deletedStudents;
+                    schoolDb.grades[patch.sub] = data.grades;
                 }
-
-                if (data.grades) {
-                    subjects.forEach(sub => {
-                        if (!schoolDb.grades[sub]) schoolDb.grades[sub] = {};
-                        if (data.grades[sub]) {
-                            Object.keys(data.grades[sub]).forEach(st => {
-                                schoolDb.grades[sub][st] = sanitizeGradesRow(data.grades[sub][st], false);
-                            });
-                        }
-                    });
-                }
-
+                baseline = stateSnapshot();
+                storageFailure = false;
+                renderAcademicYearsDatalist();
                 syncHeaderInputsFromState();
-                return true;
             } catch (err) {
+                storageFailure = true;
                 console.error("خطأ في قراءة التخزين المحلي:", err);
-                return false;
+                pendingStatus();
             }
         }
 
@@ -2427,42 +2635,6 @@
             if (schEl) schEl.value = globalSchoolName;
             if (prinEl) prinEl.value = globalPrincipalName;
             if (clsGuideEl) clsGuideEl.value = classGuidesMap[activeCls] || 'قاسم ناظم موسى';
-        }
-
-        function mergeClassStudents(currentClass, incomingStudents) {
-            if (!Array.isArray(incomingStudents)) return;
-            const deleted = new Set(deletedStudentsMap[currentClass] || []);
-            if (!Array.isArray(classStudentsMap[currentClass])) {
-                classStudentsMap[currentClass] = [];
-            }
-            const existing = new Set(classStudentsMap[currentClass]);
-            incomingStudents.forEach(st => {
-                const name = String(st || '').trim();
-                if (name && !deleted.has(name) && !existing.has(name)) {
-                    classStudentsMap[currentClass].push(name);
-                    existing.add(name);
-                }
-            });
-        }
-
-        function mergeSubjectGrades(sub, incomingGrades, currentClass) {
-            if (!incomingGrades || typeof incomingGrades !== 'object') return;
-            if (!schoolDb.grades[sub]) schoolDb.grades[sub] = {};
-            const deleted = new Set(deletedStudentsMap[currentClass] || []);
-
-            Object.keys(incomingGrades).forEach(student => {
-                if (deleted.has(student)) return;
-                const incArr = sanitizeGradesRow(incomingGrades[student], false);
-                const curArr = schoolDb.grades[sub][student];
-                if (!curArr) {
-                    schoolDb.grades[sub][student] = incArr;
-                } else {
-                    const cleanCur = sanitizeGradesRow(curArr, false);
-                    const curHasEntered = cleanCur.some(v => !isEmptyGrade(v));
-                    const incHasEntered = incArr.some(v => !isEmptyGrade(v));
-                    schoolDb.grades[sub][student] = curHasEntered ? cleanCur : (incHasEntered ? incArr : cleanCur);
-                }
-            });
         }
 
         function buildYearSafeKey(academicYear) {
@@ -2556,117 +2728,154 @@
             const currentClass = document.getElementById('classSectionSelect').value;
             const academicYear = document.getElementById('globalAcademicYear').value;
 
-            loadFromLocalStorage(academicYear);
-            
+            try { loadFromLocalStorage(academicYear); }
+            catch (err) {
+                document.getElementById('globalAcademicYear').value = activeYear;
+                alert("تعذر حفظ العام السابق محلياً. لم يتم الانتقال إلى العام الجديد.");
+                return;
+            }
+            if (storageFailure) { pendingStatus(); return; }
+
             document.getElementById('currentSubjectTitle').innerText = `سجل درجات مادة: ${currentSub} (${currentClass}) - العام الدراسي: ${academicYear}`;
             
             document.getElementById('teacherNameEntry').value = teachersMap[currentSub] || 'قاسم ناظم موسى';
             document.getElementById('principalNameEntry').value = globalPrincipalName;
             
             renderTable();
+            if (navigator.onLine) cloudStatus("جاري التحقق من أحدث بيانات السحابة…", 'blue');
             fetchFromCloudBackground(currentSub, currentClass, academicYear);
         }
 
-        async function fetchFromCloudBackground(currentSub, currentClass, academicYear) {
-            if (!navigator.onLine) return;
-            const statusEl = document.getElementById('syncStatus');
+        function currentView() {
+            const report = !document.getElementById('tab-report').classList.contains('hidden');
+            return { report, cls: document.getElementById(report ? 'reportClassFilter' : 'classSectionSelect').value,
+                sub: document.getElementById('subjectSelect').value, year: activeYear };
+        }
+
+        function editingInput() {
+            const el = document.activeElement;
+            return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && !el.readOnly &&
+                el.type !== 'checkbox' && el.type !== 'radio';
+        }
+
+        async function refreshViewFromCloud(view, force = false) {
+            if (!view.year || !navigator.onLine || storageFailure || !baseline) { pendingStatus(); return false; }
+            if (!force && editingInput()) return false;
+            const token = ++fetchToken;
+            const generation = writeGeneration;
+            const subs = view.report ? subjects : [view.sub];
             try {
-                const cleanYear = buildYearSafeKey(academicYear);
-                
-                const headersRef = doc(db, "school_system_v12", "global_headers_" + cleanYear);
-                const headersSnap = await getDoc(headersRef);
-                if (headersSnap.exists() && headersSnap.data().headers) {
-                    customHeaders = { ...customHeaders, ...headersSnap.data().headers };
-                    syncHeaderInputsFromState();
+                const headerId = "global_headers_" + buildYearSafeKey(view.year);
+                const ids = [headerId, ...subs.map(sub => cloudDocId(view.year, view.cls, sub))];
+                // قراءة مباشرة من الخادم، وليس من ذاكرة Firebase المؤقتة.
+                const snaps = await Promise.all(ids.map(id => getDocFromServer(doc(db, "school_system_v12", id))));
+                if (token !== fetchToken || !same(view, currentView()) || storageFailure || (!force && editingInput())) return false;
+                if (generation !== writeGeneration) {
+                    setTimeout(() => { if (same(view, currentView())) void refreshViewFromCloud(view); }, 250);
+                    return false;
                 }
-
-                const docId = currentClass.replace(/[\s-]/g, '_') + "_" + currentSub.replace(/[\s-]/g, '_') + "_" + cleanYear;
-                const docRef = doc(db, "school_system_v12", docId);
-                const docSnap = await getDoc(docRef);
-
-                if (docSnap.exists()) {
-                    const data = docSnap.data();
-                    if (Array.isArray(data.deletedStudents)) {
-                        deletedStudentsMap[currentClass] = Array.from(new Set([...(deletedStudentsMap[currentClass] || []), ...data.deletedStudents]));
-                    }
-                    if (data.students) {
-                        mergeClassStudents(currentClass, data.students);
-                    }
-                    if (data.grades) {
-                        mergeSubjectGrades(currentSub, data.grades, currentClass);
-                    }
-                    if (data.schoolInfo) {
-                        if (data.schoolInfo.principal) globalPrincipalName = data.schoolInfo.principal;
-                        if (data.schoolInfo.schoolName) globalSchoolName = data.schoolInfo.schoolName;
-                        if (data.schoolInfo.directorate) globalDirectorate = data.schoolInfo.directorate;
-                        if (data.schoolInfo.teacher) {
-                            teachersMap[currentSub] = data.schoolInfo.teacher;
-                            document.getElementById('teacherNameEntry').value = teachersMap[currentSub];
-                        }
-                        if (data.schoolInfo.classGuide) {
-                            classGuidesMap[currentClass] = data.schoolInfo.classGuide;
-                        }
-                        syncHeaderInputsFromState();
-                    }
-
-                    persistLocally(academicYear);
-                    renderTable();
-                    statusEl.innerText = "محفوظ محلياً ومتصل بالسحابة ☁️";
-                    statusEl.className = "text-xs bg-emerald-600 text-white px-3 py-1 rounded-full font-semibold";
+                const pending = readPending();
+                const docs = snaps.map((snap, i) => {
+                    const patches = pending.filter(p => p.docId === ids[i]);
+                    if (!snap.exists() && !patches.length) return null;
+                    let data = snap.exists() ? snap.data() : {};
+                    for (const patch of patches) data = applyCloudPatch(data, patch);
+                    return data;
+                });
+                const head = docs[0] || {};
+                if (head.headers) customHeaders = { ...customHeaders, ...head.headers };
+                const roster = new Set(), deleted = new Set();
+                let hasRoster = false;
+                for (const data of docs.slice(1)) {
+                    if (!data) continue;
+                    if (Array.isArray(data.students)) { hasRoster = true; data.students.forEach(st => roster.add(st)); }
+                    (data.deletedStudents || []).forEach(st => deleted.add(st));
                 }
-            } catch(e) {
-                console.warn("العمل بالوضع المحلي:", e);
-                setPermissionStatus(e);
+                if (hasRoster) {
+                    classStudentsMap[view.cls] = [...roster].filter(st => !deleted.has(st));
+                    deletedStudentsMap[view.cls] = [...deleted];
+                }
+                for (let i = 0; i < subs.length; i++) {
+                    const sub = subs[i], data = docs[i + 1];
+                    // الخادم هو المصدر المعتمد؛ التغييرات المحلية الجديدة مدمجة أعلاه فقط.
+                    // درجات النسخة القديمة محفوظة في النسخة الاحتياطية ويمكن استعادتها يدوياً.
+                    for (const st of classStudentsMap[view.cls] || []) {
+                        schoolDb.grades[sub][st] = sanitizeGradesRow(data?.grades?.[st], false);
+                    }
+                    const info = data?.schoolInfo || {};
+                    if (own(info, 'principal')) globalPrincipalName = info.principal;
+                    if (own(info, 'schoolName')) globalSchoolName = info.schoolName;
+                    if (own(info, 'directorate')) globalDirectorate = info.directorate;
+                    if (own(info, 'teacher')) teachersMap[sub] = info.teacher;
+                    if (own(info, 'classGuide')) classGuidesMap[view.cls] = info.classGuide;
+                }
+                if (own(head.settings, 'principal')) globalPrincipalName = head.settings.principal;
+                if (own(head.settings, 'schoolName')) globalSchoolName = head.settings.schoolName;
+                if (own(head.settings, 'directorate')) globalDirectorate = head.settings.directorate;
+                Object.assign(teachersMap, head.teachersMap || {});
+                Object.assign(classGuidesMap, head.classGuidesMap || {});
+                baseline = stateSnapshot();
+                try { cacheSnapshot(baseline); }
+                catch (err) { storageFailure = true; pendingStatus(); return false; }
+                syncHeaderInputsFromState();
+                document.getElementById('teacherNameEntry').value = teachersMap[view.sub] || '';
+                if (view.report) updateReportStudentsList(); else renderTable();
+                lastConfirmed = new Date();
+                pendingStatus();
+                return true;
+            } catch (err) {
+                if (token === fetchToken) {
+                    console.error("Cloud refresh:", err);
+                    cloudStatus(err?.code === 'permission-denied' ? "تعذر قراءة السحابة (الصلاحيات) 🔒" : "تعذر التحديث — تعرض النسخة المحلية ⚠️", 'red');
+                }
+                return false;
             }
+        }
+
+        async function fetchFromCloudBackground(currentSub, currentClass, academicYear) {
+            return refreshViewFromCloud({ report: false, sub: currentSub, cls: currentClass, year: activeYear });
         }
 
         async function fetchAllSubjectsDataBackground() {
-            if (!navigator.onLine) return;
-            const currentClass = document.getElementById('reportClassFilter').value;
-            const academicYear = document.getElementById('globalAcademicYear').value;
-            const cleanYear = buildYearSafeKey(academicYear);
+            return refreshViewFromCloud(currentView());
+        }
 
-            loadFromLocalStorage(academicYear);
+        window.refreshCloudNow = async function() {
+            persistLocally();
+            if (storageFailure) return alert("تعذر الحفظ المحلي. لا تغلق الصفحة.");
+            const saved = await flushPending();
+            if (!saved) return alert("تعذر رفع التغييرات المعلقة. تحقق من الإنترنت والصلاحيات.");
+            if (await refreshViewFromCloud(currentView(), true)) alert("تم جلب أحدث البيانات من السحابة بنجاح.");
+            else alert("لم يكتمل التحديث. أعد المحاولة.");
+        };
 
-            try {
-                const headersRef = doc(db, "school_system_v12", "global_headers_" + cleanYear);
-                const headersSnap = await getDoc(headersRef);
-                if (headersSnap.exists() && headersSnap.data().headers) {
-                    customHeaders = { ...customHeaders, ...headersSnap.data().headers };
-                }
-            } catch(e) { console.error("Error fetching global headers", e); }
-
-            for (let sub of subjects) {
-                try {
-                    const docId = currentClass.replace(/[\s-]/g, '_') + "_" + sub.replace(/[\s-]/g, '_') + "_" + cleanYear;
-                    const docRef = doc(db, "school_system_v12", docId);
-                    const docSnap = await getDoc(docRef);
-                    if (docSnap.exists()) {
-                        const data = docSnap.data();
-                        if (Array.isArray(data.deletedStudents)) {
-                            deletedStudentsMap[currentClass] = Array.from(new Set([...(deletedStudentsMap[currentClass] || []), ...data.deletedStudents]));
-                        }
-                        if (data.students) {
-                            mergeClassStudents(currentClass, data.students);
-                        }
-                        if (data.grades) {
-                            mergeSubjectGrades(sub, data.grades, currentClass);
-                        }
-                        if (data.schoolInfo) {
-                            if (data.schoolInfo.principal) globalPrincipalName = data.schoolInfo.principal;
-                            if (data.schoolInfo.schoolName) globalSchoolName = data.schoolInfo.schoolName;
-                            if (data.schoolInfo.directorate) globalDirectorate = data.schoolInfo.directorate;
-                            if (data.schoolInfo.teacher) teachersMap[sub] = data.schoolInfo.teacher;
-                            if (data.schoolInfo.classGuide) classGuidesMap[currentClass] = data.schoolInfo.classGuide;
-                        }
-                    }
-                } catch(e) {
-                    console.error(`خطأ في جلب بيانات مادة ${sub}:`, e);
+        window.recoverOldLocalGrades = async function() {
+            if (!activeYear) return;
+            const view = currentView();
+            if (view.report) return alert("انتقل إلى سجل الدرجات وحدد المادة والصف أولاً.");
+            let backup;
+            try { backup = JSON.parse(localStorage.getItem(getStorageKey(view.year) + "_legacy_backup") || "null"); }
+            catch (err) { return alert("تعذر قراءة النسخة المحلية القديمة."); }
+            if (!backup) return alert("لا توجد نسخة محلية قديمة في هذا المتصفح لهذا العام.");
+            persistLocally();
+            if (storageFailure || !await flushPending() || !await refreshViewFromCloud(view, true) || !same(view, currentView())) {
+                return alert("يلزم الاتصال بالسحابة وإكمال التحديث قبل الاستعادة.");
+            }
+            const cells = [];
+            for (const st of classStudentsMap[view.cls] || []) {
+                const local = sanitizeGradesRow(backup.grades?.[view.sub]?.[st], false);
+                const remote = sanitizeGradesRow(schoolDb.grades[view.sub]?.[st], false);
+                for (const i of editableGradeIndices) {
+                    if (isEmptyGrade(remote[i]) && !isEmptyGrade(local[i])) cells.push([st, i, local[i]]);
                 }
             }
-            persistLocally(academicYear);
-            syncHeaderInputsFromState();
-        }
+            if (!cells.length) return alert("لا توجد درجات محلية قديمة في خانات سحابية فارغة لهذا الصف والمادة.");
+            if (!confirm("تم العثور على " + cells.length + " درجة محلية في خانات سحابية فارغة. استعدها فقط إن كانت صحيحة وليست درجات مسحتها عمداً. هل تريد استعادتها؟")) return;
+            for (const [st, i, val] of cells) schoolDb.grades[view.sub][st][i] = val;
+            persistLocally(true);
+            renderTable();
+            await saveDataToCloud();
+        };
 
         /* حساب إحصائيات التذييل: استبعاد الفارغ والمنقول والمفصول من المشتركين ومن نسبة النجاح */
         window.updateFooterStats = function(currentSub, currentClass) {
@@ -2924,7 +3133,7 @@
                 selectedStudentIndices.clear();
                 persistLocally();
                 renderTable();
-                alert("تم حذف الطلاب المحددين وتثبيت الحذف محلياً. اضغط على 'حفظ في السحابة' لمزامنة الحذف سحابياً.");
+                alert("تم حذف الطلاب المحددين وتثبيت الحذف محلياً. ستتم مزامنة الحذف تلقائياً عند توفر الاتصال.");
             }
         }
 
@@ -2976,57 +3185,28 @@
         }
 
         window.saveDataToCloud = async function() {
-            const currentSub = document.getElementById('subjectSelect').value;
-            const currentClass = document.getElementById('classSectionSelect').value;
-            const academicYear = document.getElementById('globalAcademicYear').value;
-            const statusEl = document.getElementById('syncStatus');
-
-            registerAcademicYear(academicYear);
-            persistLocally(academicYear);
-            
-            statusEl.innerText = "جاري الحفظ بالسحابة...";
+            persistLocally();
+            if (storageFailure) return alert("تعذر التخزين المحلي. لا تغلق الصفحة حتى معالجة المشكلة.");
+            const button = document.getElementById('cloudSaveButton');
+            if (button) button.disabled = true;
             try {
-                const cleanYear = buildYearSafeKey(academicYear);
-                
-                const headersRef = doc(db, "school_system_v12", "global_headers_" + cleanYear);
-                await setDoc(headersRef, { headers: customHeaders, academicYear }, { merge: true });
-
-                const docId = currentClass.replace(/[\s-]/g, '_') + "_" + currentSub.replace(/[\s-]/g, '_') + "_" + cleanYear;
-                const docRef = doc(db, "school_system_v12", docId);
-                
-                let currentGrades = schoolDb.grades[currentSub] || {};
-                let cleanedGrades = {};
-                (classStudentsMap[currentClass] || []).forEach(st => {
-                    cleanedGrades[st] = sanitizeGradesRow(currentGrades[st], false);
-                });
-
-                await setDoc(docRef, {
-                    academicYear,
-                    students: classStudentsMap[currentClass] || [],
-                    deletedStudents: deletedStudentsMap[currentClass] || [],
-                    grades: cleanedGrades,
-                    schoolInfo: {
-                        principal: globalPrincipalName,
-                        schoolName: globalSchoolName,
-                        directorate: globalDirectorate,
-                        teacher: teachersMap[currentSub] || 'قاسم ناظم موسى',
-                        classGuide: classGuidesMap[currentClass] || 'قاسم ناظم موسى'
+                const result = await flushPending();
+                if (result && !readPending().length) {
+                    const refreshed = await refreshViewFromCloud(currentView(), true);
+                    if (refreshed && !readPending().length) {
+                        alert("تم تأكيد المزامنة وجلب أحدث البيانات من السحابة بنجاح ☁️");
+                    } else if (readPending().length) {
+                        alert("أُضيفت تغييرات جديدة أثناء المزامنة، وستتم مزامنتها تلقائياً.");
+                    } else {
+                        alert("لا توجد تغييرات معلقة، لكن تعذر التحقق من أحدث بيانات السحابة. أعد التحديث.");
                     }
-                }, { merge: true });
-
-                statusEl.innerText = "محفوظ محلياً ومتصل بالسحابة ☁️";
-                statusEl.className = "text-xs bg-emerald-600 text-white px-3 py-1 rounded-full font-semibold";
-                alert(`تم حفظ البيانات محلياً وفي السحابة بنجاح لعام (${academicYear}) - مادة (${currentSub}) - ${currentClass} ☁️`);
-            } catch(e) {
-                console.error("خطأ الحفظ:", e);
-                setPermissionStatus(e);
-                if (e && e.code === 'permission-denied') {
-                    alert("تم حفظ بياناتك محلياً في المتصفح ولن تضيع، ولكن قاعدة بيانات Firebase رفضت الحفظ السحابي بسبب الصلاحيات (Missing or insufficient permissions). يجب تعديل قواعد الأمان في Firebase Console.");
                 } else {
-                    alert("تم حفظ بياناتك محلياً في المتصفح ولن تضيع، ولكن تعذر الوصول إلى السحابة حالياً.");
+                    alert("لم يؤكد الخادم الحفظ بعد. التغييرات محفوظة محلياً وستتم إعادة المحاولة عند الاتصال. لا تعتمد على الجهاز الآخر قبل ظهور تأكيد المزامنة.");
                 }
+            } finally {
+                if (button) button.disabled = false;
             }
-        }
+        };
 
         window.updateStudentName = function(className, index, newName) {
             const oldName = classStudentsMap[className][index];
@@ -3034,6 +3214,7 @@
             if(!cleanName || cleanName === oldName) return;
 
             classStudentsMap[className][index] = cleanName;
+            deletedStudentsMap[className] = [...new Set([...(deletedStudentsMap[className] || []), oldName])].filter(st => st !== cleanName);
 
             subjects.forEach(sub => {
                 if(schoolDb.grades[sub] && schoolDb.grades[sub][oldName]) {
@@ -3435,6 +3616,35 @@
             persistLocally();
         });
 
+        window.addEventListener('beforeunload', event => {
+            try {
+                if (storageFailure || readPending().length) {
+                    event.preventDefault();
+                    event.returnValue = '';
+                }
+            } catch (err) { event.preventDefault(); event.returnValue = ''; }
+        });
+        window.addEventListener('online', async () => {
+            await flushPending();
+            void refreshViewFromCloud(currentView());
+        });
+        window.addEventListener('offline', pendingStatus);
+        window.addEventListener('focus', async () => {
+            if (navigator.onLine && activeYear) {
+                await flushPending();
+                void refreshViewFromCloud(currentView());
+            }
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') { persistLocally(); void flushPending(); }
+            else if (activeYear) void refreshViewFromCloud(currentView());
+        });
+        setInterval(() => {
+            if (document.visibilityState === 'visible' && !editingInput() && navigator.onLine && activeYear && !syncPromise) {
+                void refreshViewFromCloud(currentView());
+            }
+        }, 30000);
+
         window.loadSubjectDate = function() {
             loadSubjectData();
         }
@@ -3442,7 +3652,11 @@
         window.onload = function() {
             loadYearsRegistry();
             loadSubjectData();
+            scheduleSync(0);
         }
     </script>
 </body>
 </html>
+
+
+
