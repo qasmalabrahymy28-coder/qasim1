@@ -555,6 +555,13 @@
                         اكتب اسم الطالب أو الصقه أو اضغط "نطق الاسم" للتحدث به مباشرة.
                     </p>
                 </div>
+                <div>
+                    <label for="newStudentPosition" class="block font-bold text-slate-700 mb-1">موقع الطالب في التسلسل:</label>
+                    <select id="newStudentPosition" class="w-full border rounded-xl px-3 py-2 bg-slate-50 font-bold text-right outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="end">في نهاية القائمة</option>
+                    </select>
+                    <p class="text-xs text-slate-500 mt-1.5">اختر أول القائمة أو بعد أي طالب. تُحدّث أرقام التسلسل تلقائياً.</p>
+                </div>
             </div>
             <div class="flex justify-end gap-2 pt-3 border-t">
                 <button onclick="closeAddStudentModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 rounded-xl font-medium text-sm transition">إلغاء</button>
@@ -2753,6 +2760,9 @@
         }
 
         function editingInput() {
+            // لا تغيّر قائمة الأسماء أثناء اختيار موضع الإدراج.
+            const addModal = document.getElementById('addStudentModal');
+            if (addModal && !addModal.classList.contains('hidden')) return true;
             const el = document.activeElement;
             return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && !el.readOnly &&
                 el.type !== 'checkbox' && el.type !== 'radio';
@@ -3226,11 +3236,44 @@
             renderTable();
         }
 
+        function populateStudentPositions(className) {
+            const positionEl = document.getElementById('newStudentPosition');
+            const students = classStudentsMap[className] || [];
+            positionEl.replaceChildren();
+            const addOption = (value, label) => {
+                const option = document.createElement('option');
+                option.value = value;
+                option.textContent = label;
+                positionEl.appendChild(option);
+            };
+            addOption('end', 'في نهاية القائمة');
+            if (students.length) {
+                addOption('start', 'في بداية القائمة (التسلسل ١)');
+                students.forEach((student, index) => {
+                    // الاسم هو المرجع بدلاً من رقم الصف المتغير.
+                    addOption('after:' + student, 'بعد الطالب ' + toArabicDigits(index + 1) + ' — ' + student);
+                });
+            }
+            positionEl.value = 'end';
+        }
+
+        function resolveStudentInsertionIndex(students, position) {
+            if (position === 'start') return 0;
+            if (position === 'end') return students.length;
+            if (typeof position === 'string' && position.startsWith('after:')) {
+                const anchorIndex = students.indexOf(position.slice(6));
+                return anchorIndex === -1 ? -1 : anchorIndex + 1;
+            }
+            return -1;
+        }
+
         window.addNewStudent = function() {
             const inputEl = document.getElementById('newStudentNameInput');
             const statusEl = document.getElementById('singleStudentVoiceStatus');
+            const currentClass = document.getElementById('classSectionSelect').value;
             if (inputEl) inputEl.value = '';
             if (statusEl) statusEl.innerText = 'اكتب اسم الطالب أو الصقه أو اضغط "نطق الاسم" للتحدث به مباشرة.';
+            populateStudentPositions(currentClass);
             document.getElementById('addStudentModal').classList.remove('hidden');
             if (inputEl) inputEl.focus();
         }
@@ -3241,26 +3284,44 @@
 
         window.confirmAddStudent = function() {
             const currentClass = document.getElementById('classSectionSelect').value;
-            const name = document.getElementById('newStudentNameInput')?.value || '';
-            if (name && name.trim() !== "") {
-                const cleanName = name.trim();
-                if (!classStudentsMap[currentClass]) classStudentsMap[currentClass] = [];
-                if (deletedStudentsMap[currentClass]) {
-                    deletedStudentsMap[currentClass] = deletedStudentsMap[currentClass].filter(n => n !== cleanName);
-                }
-                if (!classStudentsMap[currentClass].includes(cleanName)) {
-                    classStudentsMap[currentClass].push(cleanName);
-                }
-                subjects.forEach(sub => {
-                    if(!schoolDb.grades[sub]) schoolDb.grades[sub] = {};
-                    if(!schoolDb.grades[sub][cleanName]) {
-                        schoolDb.grades[sub][cleanName] = ['', '', '', '', '', '', '', ''];
-                    }
-                });
-                persistLocally();
-                closeAddStudentModal();
-                renderTable();
+            const cleanName = (document.getElementById('newStudentNameInput')?.value || '').trim();
+            if (!cleanName) {
+                alert('يرجى إدخال اسم الطالب.');
+                return;
             }
+            const students = classStudentsMap[currentClass] || [];
+            if (students.includes(cleanName)) {
+                alert('اسم الطالب موجود مسبقاً في هذا الصف.');
+                return;
+            }
+            const position = document.getElementById('newStudentPosition').value;
+            const insertionIndex = resolveStudentInsertionIndex(students, position);
+            if (insertionIndex < 0) {
+                populateStudentPositions(currentClass);
+                alert('تغيّر ترتيب القائمة. يرجى اختيار الموقع مرة أخرى.');
+                return;
+            }
+            if (!classStudentsMap[currentClass]) classStudentsMap[currentClass] = students;
+            if (deletedStudentsMap[currentClass]) {
+                deletedStudentsMap[currentClass] = deletedStudentsMap[currentClass].filter(n => n !== cleanName);
+            }
+            // إدراج الاسم في الموقع المطلوب؛ الدرجات مرتبطة بالأسماء لا بأرقام التسلسل.
+            students.splice(insertionIndex, 0, cleanName);
+            subjects.forEach(sub => {
+                if (!schoolDb.grades[sub]) schoolDb.grades[sub] = {};
+                if (!schoolDb.grades[sub][cleanName]) {
+                    schoolDb.grades[sub][cleanName] = ['', '', '', '', '', '', '', ''];
+                }
+            });
+
+            // منع انتقال التحديد السابق إلى طالب آخر بسبب تغيّر أرقام الصفوف.
+            selectedGradeCells.clear();
+            selectedStudentIndices.clear();
+            isDraggingNameSelection = false;
+            isDraggingGradeSelection = false;
+            persistLocally();
+            closeAddStudentModal();
+            renderTable();
         }
 
         window.deleteStudentByIndex = function(className, index) {
