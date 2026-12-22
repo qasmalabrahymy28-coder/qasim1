@@ -4,7 +4,108 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>برنامج إدارة رصد درجات الطلاب والنتائج المدرسية</title>
-    <link rel="icon" href="data:,">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <meta name="theme-color" content="#312e81">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="نظام الدرجات">
+    <link rel="icon" type="image/png" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <!-- PWA: install UI only; does not cache records or intercept Firebase requests. -->
+    <script>
+    (() => {
+        'use strict';
+        let pendingInstall = null, installedHere = false, promptInFlight = false;
+        const displayMode = window.matchMedia('(display-mode: standalone)');
+        const isStandalone = () => displayMode.matches || window.navigator.standalone === true;
+        const updateInstallControls = () => {
+            document.querySelectorAll('[data-pwa-install]').forEach(button => {
+                button.hidden = isStandalone() || installedHere;
+                button.disabled = promptInFlight;
+            });
+        };
+        window.addEventListener('beforeinstallprompt', event => {
+            event.preventDefault();
+            pendingInstall = event;
+            updateInstallControls();
+        });
+        window.addEventListener('appinstalled', () => {
+            pendingInstall = null;
+            installedHere = true;
+            updateInstallControls();
+            const help = document.getElementById('pwaInstallHelp');
+            if (help && help.open) help.close();
+        });
+        const openInstallHelp = () => {
+            const help = document.getElementById('pwaInstallHelp');
+            if (!help) return;
+            const instructions = document.getElementById('pwaInstallInstructions');
+            const apple = /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
+                (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            if (location.protocol === 'file:') {
+                instructions.textContent = 'افتح رابط البرنامج المنشور على GitHub عبر HTTPS؛ التثبيت لا يعمل من ملف HTML محلي.';
+            } else if (apple) {
+                instructions.textContent = 'افتح رابط البرنامج في Safari، ثم اضغط مشاركة واختر «إضافة إلى الشاشة الرئيسية»، وأكّد الإضافة.';
+            } else {
+                instructions.textContent = 'افتح رابط البرنامج في Chrome، ثم افتح قائمة المتصفح ⋮ واختر «تثبيت التطبيق» أو «التثبيت وإنشاء اختصار» أو «إضافة إلى الشاشة الرئيسية» حسب جهازك.';
+            }
+            if (typeof help.showModal === 'function') {
+                if (!help.open) help.showModal();
+            } else {
+                help.setAttribute('open','');
+            }
+        };
+        const requestInstall = async () => {
+            if (isStandalone() || installedHere || promptInFlight) return;
+            if (!pendingInstall) { openInstallHelp(); return; }
+            const event = pendingInstall;
+            pendingInstall = null;
+            promptInFlight = true;
+            updateInstallControls();
+            try {
+                const result = await event.prompt();
+                const choice = result && result.outcome ? result : await event.userChoice;
+                if (choice && choice.outcome === 'accepted') installedHere = true;
+            } catch (error) {
+                openInstallHelp();
+            } finally {
+                promptInFlight = false;
+                updateInstallControls();
+            }
+        };
+        const init = () => {
+            document.querySelectorAll('[data-pwa-install]').forEach(button =>
+                button.addEventListener('click', requestInstall));
+            document.getElementById('pwaInstallClose')?.addEventListener('click', () => {
+                const help = document.getElementById('pwaInstallHelp');
+                if (typeof help.close === 'function') help.close(); else help.removeAttribute('open');
+            });
+            updateInstallControls();
+            // The original select remains the sole source of login mode, not a new auth mechanism.
+            const select = document.getElementById('loginMode');
+            const tiles = document.getElementById('pwaRoleTiles');
+            const original = document.getElementById('pwaOriginalRole');
+            if (select && tiles && original && typeof window.updateLoginFields === 'function') {
+                const syncTiles = () => tiles.querySelectorAll('[data-pwa-role]').forEach(button =>
+                    button.setAttribute('aria-pressed', String(button.dataset.pwaRole === select.value)));
+                tiles.querySelectorAll('[data-pwa-role]').forEach(button => button.addEventListener('click', () => {
+                    select.value = button.dataset.pwaRole;
+                    select.dispatchEvent(new Event('change', {bubbles:true}));
+                    syncTiles();
+                }));
+                select.addEventListener('change', syncTiles);
+                syncTiles();
+                original.hidden = true;
+                tiles.hidden = false;
+            }
+        };
+        // Module scripts have executed by DOMContentLoaded; leave the native select if they fail to load.
+        document.addEventListener('DOMContentLoaded', init, {once:true});
+        if (typeof displayMode.addEventListener === 'function') displayMode.addEventListener('change', updateInstallControls);
+        else if (typeof displayMode.addListener === 'function') displayMode.addListener(updateInstallControls);
+    })();
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         #subjectTable {
@@ -188,16 +289,78 @@
         .teacher-mode [data-admin-only], .viewer-mode [data-admin-only], .viewer-mode #btn-entry { display: none !important; }
         body:not(.viewer-mode) [data-viewer-only] { display: none !important; }
         @media print { #accessGate, #subjectAccessPanel { display: none !important; } }
+
+
+        /* PWA branding: scoped to the entry screen and installation controls. */
+        .pwa-brand { display:flex; align-items:center; gap:14px; padding-bottom:10px; }
+        .pwa-brand img { width:64px; height:64px; border-radius:17px; flex:none; }
+        .pwa-brand h1 { margin:0; }
+        .pwa-role-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+        .pwa-role-tile { display:flex; flex-direction:column; align-items:flex-start; gap:5px;
+            text-align:right; padding:13px 11px; border:1.5px solid #cbd5e1; border-radius:14px;
+            background:#fff; color:#334155; min-height:74px; font:inherit; line-height:1.35; cursor:pointer; }
+        .pwa-role-tile strong {font-size:14px; color:#312e81;}
+        .pwa-role-tile small {font-size:11px; color:#64748b;}
+        .pwa-role-tile[aria-pressed="true"] { border-color:#4f46e5; background:#eef2ff; box-shadow:inset 0 0 0 1px #4f46e5; }
+        .pwa-role-tile:focus-visible, .pwa-install-btn:focus-visible {outline:3px solid #0d9488;outline-offset:3px;}
+        .pwa-install-btn {display:inline-flex;align-items:center;justify-content:center;gap:7px;
+            padding:10px 14px;border-radius:12px;cursor:pointer;font-size:13px;font-weight:700;
+            background:#e0e7ff;color:#312e81;border:1px solid #c7d2fe;}
+        .pwa-install-btn:hover {background:#c7d2fe;}
+        .pwa-install-btn:disabled {opacity:.55;cursor:wait;}
+        #pwaInstallHelp {border:1px solid #dbe1e9; border-radius:20px; background:#fff;
+            color:#1e293b; padding:22px; width:calc(100% - 32px);max-width:420px;
+            margin:auto;box-shadow:0 20px 60px #0f172a33; text-align:right;}
+        #pwaInstallHelp::backdrop {background:#0f172a99;}
+        #pwaInstallHelp h2 {font-size:19px;font-weight:800;color:#312e81;margin:0 0 12px;}
+        #pwaInstallHelp p {font-size:14px;line-height:1.75;margin:0 0 14px;}
+        #pwaInstallClose {background:#312e81;color:#fff;border:none;border-radius:10px;padding:10px 22px;font-weight:700;cursor:pointer;}
+        #pwaSplash {position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
+            flex-direction:column;gap:20px;background:#f1f5f9;pointer-events:none; 
+            animation:pwaSplashEnd .8s ease-in-out both; font-family:Arial,sans-serif;color:#312e81;}
+        #pwaSplash img {width:min(29vw,132px);height:auto;aspect-ratio:1;border-radius:27px;box-shadow:0 12px 24px #312e8124;}
+        #pwaSplash strong {font-size:24px;font-weight:800;}
+        @keyframes pwaSplashEnd {0%,72% {opacity:1;visibility:visible;} 100% {opacity:0;visibility:hidden;}}
+        @media (prefers-reduced-motion:reduce) {#pwaSplash{display:none;}}
+        @media print {#pwaSplash,#pwaInstallHelp,[data-pwa-install]{display:none!important;}}
+
     </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen p-4 md:p-6">
 
+    <div id="pwaSplash" aria-hidden="true">
+        <img src="./icon-192.png" width="132" height="132" alt="">
+        <strong>نظام الدرجات المدرسية</strong>
+    </div>
+    <dialog id="pwaInstallHelp" aria-labelledby="pwaInstallTitle" dir="rtl">
+        <h2 id="pwaInstallTitle">تثبيت نظام الدرجات</h2>
+        <p id="pwaInstallInstructions"></p>
+        <p>يُفتح التطبيق من أيقونته دون الحاجة إلى كتابة الرابط. ويحتاج تحميل السجلات وحفظها إلى الإنترنت.</p>
+        <button type="button" id="pwaInstallClose">إغلاق</button>
+    </dialog>
+
+
     <section id="accessGate" class="max-w-md mx-auto mt-10 bg-white p-6 rounded-2xl shadow-lg space-y-4" dir="rtl">
-        <h1 class="text-xl font-black text-indigo-900">نظام الدرجات — الدخول الآمن</h1>
+        <div class="pwa-brand">
+            <img src="./icon-192.png" width="64" height="64" alt="">
+            <div>
+                <h1 class="text-xl font-black text-indigo-900">نظام الدرجات المدرسية</h1>
+                <p class="text-sm text-slate-600 mt-1">الدخول الآمن إلى السجلات</p>
+            </div>
+        </div>
         <p class="text-sm text-slate-600">اختر صفتك للدخول إلى السجلات المصرح بها.</p>
         <p id="studentLoginHint" hidden class="text-xs text-indigo-800">اختر طريقة الدخول التي حددتها لك الإدارة. لا حاجة لبريد إلكتروني.</p>
         <form id="loginForm" class="space-y-4">
-            <label class="block text-sm font-bold">صفة الدخول
+            <div id="pwaRoleTiles" hidden role="group" aria-label="صفة الدخول">
+                <p class="block text-sm font-bold mb-2">اختر صفة الدخول</p>
+                <div class="pwa-role-grid">
+                    <button type="button" data-pwa-role="admin" class="pwa-role-tile" aria-pressed="true"><strong>مدير البرنامج</strong><small>إدارة السجلات والصلاحيات</small></button>
+                    <button type="button" data-pwa-role="teacher" class="pwa-role-tile" aria-pressed="false"><strong>معلم المادة</strong><small>إدخال درجات المادة</small></button>
+                    <button type="button" data-pwa-role="viewer" class="pwa-role-tile" aria-pressed="false"><strong>مدير المدرسة</strong><small>اطلاع فقط</small></button>
+                    <button type="button" data-pwa-role="student" class="pwa-role-tile" aria-pressed="false"><strong>الطالب أو ولي الأمر</strong><small>الاطلاع على النتيجة</small></button>
+                </div>
+            </div>
+            <label id="pwaOriginalRole" class="block text-sm font-bold">صفة الدخول
                 <select id="loginMode" class="block w-full mt-1 border rounded-xl p-3" onchange="updateLoginFields()">
                     <option value="admin">مدير البرنامج</option><option value="teacher">معلم مادة</option><option value="viewer">مدير المدرسة (اطلاع فقط)</option><option value="student">الطالب أو ولي الأمر</option>
                 </select>
@@ -225,6 +388,7 @@
             <button id="loginButton" type="submit" disabled class="w-full bg-indigo-700 text-white rounded-xl p-3 font-bold">تسجيل الدخول</button>
         </form>
         <p id="loginStatus" role="status" class="text-sm font-bold text-slate-700">جاري التحقق من جلسة الدخول…</p>
+        <div class="pt-2 border-t border-slate-200 no-print"><button type="button" data-pwa-install class="pwa-install-btn no-print">تثبيت التطبيق</button></div>
     </section>
 
     <div id="protectedApp" class="max-w-7xl mx-auto" hidden>
@@ -245,6 +409,7 @@
                 <span id="accessRoleLabel" class="text-xs font-bold bg-indigo-700 px-3 py-1 rounded-full"></span>
                 <button data-admin-only onclick="openSubjectAccessPanel()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-2 rounded-xl text-xs font-bold">🔐 رموز المواد والمدير</button>
                 <button data-admin-only onclick="openStudentAccessPanel()" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded-xl text-xs font-bold">🔐 رموز الطلاب</button>
+                <button type="button" data-pwa-install class="pwa-install-btn no-print">تثبيت التطبيق</button>
                 <button onclick="signOutOfGrades()" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-2 rounded-xl text-xs font-bold">خروج</button>
                 <span id="syncStatus" class="text-xs bg-emerald-600 text-white px-3 py-1 rounded-full font-semibold">جاري التحقق من المزامنة…</span>
                 <div class="flex gap-2">
@@ -589,6 +754,7 @@
             <div class="flex flex-wrap gap-2">
                 <button id="studentRefreshButton" onclick="refreshStudentPortal()" class="bg-teal-600 rounded-xl px-4 py-2 font-bold">تحديث الدرجات</button>
                 <button id="studentPrintButton" onclick="window.print()" disabled class="bg-indigo-600 rounded-xl px-4 py-2 font-bold disabled:opacity-40">طباعة النتيجة</button>
+                <button type="button" data-pwa-install class="pwa-install-btn no-print">تثبيت التطبيق</button>
                 <button onclick="signOutOfGrades()" class="bg-slate-700 rounded-xl px-4 py-2 font-bold">خروج</button>
             </div>
         </header>
@@ -5637,6 +5803,3 @@
     </script>
 </body>
 </html>
-
-
-
