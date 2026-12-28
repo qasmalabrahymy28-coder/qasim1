@@ -374,16 +374,25 @@
         .ctl-stamp-slot span{color:#333;border-color:#555}
         .ctl-footer{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:12px;margin-top:10px;text-align:center;color:#000}
         .ctl-signature-block{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-width:0;text-align:center;line-height:1.35}
-        .ctl-signature-role{font-size:12px;font-weight:700}
-        .ctl-signature-name{font-size:13px;font-weight:700;max-width:100%;overflow-wrap:break-word}
+        .ctl-signature-role{font-size:11px;font-weight:600}
+        .ctl-signature-name{font-size:12px;font-weight:600;max-width:100%;overflow-wrap:break-word}
         .ctl-signature-writing{display:flex;align-items:end;gap:6px;width:100%;max-width:220px}
         .ctl-signature-caption{font-size:11px;font-weight:500;white-space:nowrap}
         .ctl-signature-line{display:block;flex:1;width:100%;max-width:170px;border-bottom:1px solid #000;height:22px}
         .ctl-page-number{font-weight:600;font-size:11px;white-space:nowrap;padding-bottom:4px}
         .ctl-footer--committee{grid-template-columns:1fr;justify-items:end}
         .ctl-footer--committee .ctl-signature-block{min-width:185px}
+        /* ضع التواقيع في أسفل الورقة، مع ترك المساحة المطلوبة للجدول. */
+        .ctl-sheet:is([data-ctl-class-list],.ctl-individual,.ctl-signatures){display:flex;flex-direction:column}
+        .ctl-sheet:is([data-ctl-class-list],.ctl-individual,.ctl-signatures)>*{flex-shrink:0}
+        .ctl-sheet:is([data-ctl-class-list],.ctl-individual,.ctl-signatures) .ctl-footer{margin-top:auto;padding-top:12px}
+        .ctl-sheet .ctl-fail,.ctl-sheet .ctl-fail sup{text-decoration:none!important}
         @media screen{
           #reportsContainer:has(.ctl-sheet){background:#fff;border-radius:0}
+          .ctl-sheet[data-ctl-class-list].ctl-landscape,.ctl-sheet.ctl-signatures{min-height:750px}
+          .ctl-sheet[data-ctl-class-list].ctl-portrait,.ctl-sheet.ctl-individual{min-height:1050px}
+          .ctl-sheet[data-ctl-dense] .ctl-grid td{padding:2px 2px;font-size:11px;line-height:1.2}
+          .ctl-sheet[data-ctl-dense] .ctl-grid .ctl-reg{font-size:11px;padding:0}
         }
         @page {size:A4 portrait;margin:10mm !important;}
         @page ctl-landscape-page {size:A4 landscape;margin:10mm !important;}
@@ -448,11 +457,11 @@
           .ctl-stats b{font-weight:800!important}
           .ctl-footer{margin:2.5mm 0 0!important;padding:0!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:3mm!important;align-items:end!important;max-width:100%!important;box-sizing:border-box!important;break-inside:avoid;color:#000}
           .ctl-signature-block{gap:1mm!important}
-          .ctl-signature-role{font-size:9pt!important;font-weight:700!important}
-          .ctl-signature-name{font-size:10pt!important;font-weight:700!important;line-height:1.3!important;max-width:100%!important;overflow-wrap:break-word!important}
+          .ctl-signature-role{font-size:8pt!important;font-weight:600!important}
+          .ctl-signature-name{font-size:8.5pt!important;font-weight:600!important;line-height:1.3!important;max-width:100%!important;overflow-wrap:break-word!important}
           .ctl-signature-writing{max-width:56mm!important;gap:2mm!important}
-          .ctl-signature-caption{font-size:8.5pt!important;font-weight:500!important}
-          .ctl-signature-line{height:5.5mm!important;border-bottom:.75pt solid #000!important;max-width:43mm!important}
+          .ctl-signature-caption{font-size:8pt!important;font-weight:500!important}
+          .ctl-signature-line{height:5mm!important;border-bottom:.75pt solid #000!important;max-width:43mm!important}
           .ctl-page-number{font-size:8.5pt!important;padding-bottom:1mm!important}
           .ctl-footer--committee{grid-template-columns:1fr!important;justify-items:end!important}
           .ctl-summary,.ctl-student-meta{font-size:10pt!important;line-height:1.3!important;color:#000}
@@ -465,8 +474,24 @@
           .ctl-sign-line{height:10mm!important;border-bottom:1pt solid #000!important}
           /* Keep grade and decision distinctions visible without colored ink. */
           #reportsContainer .ctl-fail,#reportsContainer .ctl-fail sup{color:#000!important;font-weight:800!important}
-          #reportsContainer td.ctl-fail{text-decoration:underline;text-decoration-thickness:1pt;text-underline-offset:1.5px}
-          #reportsContainer .ctl-fail sup{text-decoration:none}
+          #reportsContainer td.ctl-fail{text-decoration:none!important}
+          #reportsContainer .ctl-fail sup{text-decoration:none!important}
+          /* 24 تلميذاً في الصفحة، مع الاحتفاظ بهوامش A4 البيضاء والتواقيع في الأسفل. */
+          .ctl-sheet:is([data-ctl-class-list],.ctl-individual,.ctl-signatures){display:flex!important;flex-direction:column!important}
+          .ctl-sheet[data-ctl-class-list].ctl-landscape,.ctl-sheet.ctl-signatures{min-height:186mm!important}
+          .ctl-sheet[data-ctl-class-list].ctl-portrait,.ctl-sheet.ctl-individual{min-height:273mm!important}
+          .ctl-sheet:is([data-ctl-class-list],.ctl-individual,.ctl-signatures) .ctl-footer{
+            margin-top:auto!important;padding-top:3mm!important;
+          }
+          .ctl-sheet[data-ctl-dense].ctl-landscape .ctl-grid td,
+          .ctl-sheet[data-ctl-dense].ctl-landscape .ctl-grid th{
+            font-size:8.3pt!important;line-height:1.12!important;padding:.3mm .5mm!important;
+          }
+          .ctl-sheet[data-ctl-dense].ctl-landscape .ctl-grid tbody td{height:4.4mm!important}
+          .ctl-sheet[data-ctl-dense].ctl-landscape .ctl-grid .ctl-vertical{height:25mm!important}
+          .ctl-sheet[data-ctl-dense].ctl-landscape .ctl-grid .ctl-vertical span{font-size:8.2pt!important}
+          .ctl-sheet[data-ctl-dense].ctl-landscape .ctl-grid td.ctl-result{font-size:8pt!important;padding-inline:.65mm!important}
+          .ctl-sheet[data-ctl-dense].ctl-portrait .ctl-grid tbody td{height:6.1mm!important}
         }
 
 </style>
@@ -916,7 +941,7 @@
                         <option value="annual">السعي السنوي</option><option value="midterm">نصف السنة</option>
                         <option value="term1">النصف الأول</option><option value="term2">النصف الثاني</option>
                     </select></label>
-                    <label>عدد التلاميذ في الصفحة<input id="controlRows" type="number" min="5" max="22" value="13" onchange="generateStudentReport()"></label>
+                    <label>عدد التلاميذ في الصفحة<input id="controlRows" type="number" min="5" max="24" step="1" value="24" onchange="generateStudentReport()"></label>
                     <label><span><input id="controlCover" type="checkbox" onchange="generateStudentReport()"> غلاف السجل</span></label>
                     <label><span><input id="controlSignatures" type="checkbox" checked onchange="generateStudentReport()"> صفحة التوقيعات خلف الكنترول</span></label>
                 </div>
@@ -5182,12 +5207,13 @@
             } else {
                 const portrait=kind==='register', actual=stage;
                 const evals=list.map(name=>evaluateControlStudent(cls,name,actual,policy));
-                const per=Math.max(5,Math.min(portrait?22:18,Number(ctlUI('controlRows').value)||13));
+                const requestedRows=Number(ctlUI('controlRows').value);
+                const per=Math.max(5,Math.min(24,Number.isFinite(requestedRows)&&requestedRows>0?Math.floor(requestedRows):24));
                 const pages=Math.ceil(list.length/per);
                 const allEvals=allNames.filter(name=>stage!=='second'||evaluateControlStudent(cls,name,'first',policy).status==='مكمل').map(n=>evaluateControlStudent(cls,n,actual,policy));
                 for(let i=0;i<pages;i++){
                     const pageNames=list.slice(i*per,(i+1)*per),pageEvals=evals.slice(i*per,(i+1)*per);
-                    out+='<article class="ctl-sheet '+(portrait?'ctl-portrait':'ctl-landscape')+'">'+ctlHeader(cls,year,portrait?'سجل درجات الصفوف الأولية':'درجات الامتحانات للمدارس الابتدائية','خلاصة الدرجات — '+ctlStageLabel(actual))+
+                    out+='<article class="ctl-sheet '+(portrait?'ctl-portrait':'ctl-landscape')+'" data-ctl-class-list'+(per>18?' data-ctl-dense':'')+'>'+ctlHeader(cls,year,portrait?'سجل درجات الصفوف الأولية':'درجات الامتحانات للمدارس الابتدائية','خلاصة الدرجات — '+ctlStageLabel(actual))+
                         ctlControlTable(cls,pageNames,pageEvals,actual,allNames,portrait)+ctlStats(allEvals,stage)+ctlFooter(cls,i+1,pages)+'</article>';
                     if(stage==='first'||stage==='annual')out+=pageNames.map((n,j)=>decisionUI(cls,n,stage,pageEvals[j])+resetDecisionUI(cls,n,stage)).join('');
                     if(kind==='control'&&ctlUI('controlSignatures').checked)out+=ctlSignatures(cls,year,stage);
@@ -6378,6 +6404,3 @@
     </script>
 </body>
 </html>
-
-
-
