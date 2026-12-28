@@ -177,7 +177,7 @@
             
             @page { 
                 size: A4 portrait; 
-                margin: 4mm !important; 
+                margin: 10mm !important; 
             }
 
             table { font-size: 11px !important; border-collapse: collapse !important; width: 100% !important; min-width: 0 !important; table-layout: fixed !important; }
@@ -366,25 +366,107 @@
         .ctl-sign-grid{display:grid;grid-template-columns:repeat(var(--sign-count),1fr);gap:12px;text-align:center;margin:15px 0 45px;font-size:13px}.ctl-sign-line{height:42px;border-bottom:1px dashed #aaa;margin-bottom:10px}
         .ctl-settings{width:min(650px,95vw);max-height:90vh;overflow:auto;background:#fff;border-radius:14px;padding:22px;color:#172554}
         .ctl-settings::backdrop{background:#0f172a80}.ctl-settings label{display:block;font-weight:bold;margin:10px 0}.ctl-settings textarea,.ctl-settings input[type=text]{display:block;width:100%;border:1px solid #cbd5e1;border-radius:7px;padding:9px;margin-top:4px}.ctl-settings textarea{min-height:95px}
-        @page ctl-landscape-page{size:A4 landscape;margin:7mm}
-        @page ctl-portrait-page{size:A4 portrait;margin:7mm}
+        /* نسخة طباعة أبيض وأسود — هوامش ورق A4 متساوية وواضحة. */
+        .ctl-sheet{border:1px solid #a3a3a3;border-radius:0;padding:10mm;background:#fff;color:#000}
+        .ctl-grid th{background:#fff}
+        .ctl-heading{font-size:14px;line-height:1.45}
+        .ctl-heading-main strong{font-size:20px}
+        .ctl-stamp-slot span{color:#333;border-color:#555}
+        .ctl-footer{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:16px;margin-top:16px;text-align:center;color:#000}
+        .ctl-signature-block{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-width:0;text-align:center;line-height:1.35}
+        .ctl-signature-role{font-size:14px;font-weight:700}
+        .ctl-signature-name{font-size:16px;font-weight:800;overflow-wrap:break-word}
+        .ctl-signature-writing{display:flex;align-items:end;gap:6px;width:100%;max-width:220px}
+        .ctl-signature-caption{font-size:12px;font-weight:700;white-space:nowrap}
+        .ctl-signature-line{display:block;flex:1;width:100%;max-width:185px;border-bottom:1px solid #000;height:27px}
+        .ctl-page-number{font-weight:700;font-size:12px;white-space:nowrap;padding-bottom:5px}
+        .ctl-footer--committee{grid-template-columns:1fr;justify-items:end}
+        .ctl-footer--committee .ctl-signature-block{min-width:185px}
+        @media screen{
+          #reportsContainer:has(.ctl-sheet){background:#fff;border-radius:0}
+        }
+        @page {size:A4 portrait;margin:10mm !important;}
+        @page ctl-landscape-page {size:A4 landscape;margin:10mm !important;}
+        @page ctl-portrait-page {size:A4 portrait;margin:10mm !important;}
         @media print {
-          #reportsContainer:has(.ctl-sheet){display:block!important}
+          /* Tailwind classes and its reset must not paint the background of the paper. */
+          html,body{background:#fff!important;background-color:#fff!important;background-image:none!important;color:#000!important;margin:0!important;padding:0!important;min-height:0!important;height:auto!important;max-width:none!important;box-shadow:none!important}
+          #protectedApp,#studentPortal,#tab-entry,#tab-report,#reportsContainer,#studentReportsContainer{
+            background:#fff!important;background-color:#fff!important;background-image:none!important;
+            margin:0!important;padding:0!important;width:100%!important;max-width:none!important;
+            min-height:0!important;height:auto!important;border-radius:0!important;box-shadow:none!important;
+          }
+          #protectedApp :is(section,div,article,header,footer,span,p,strong,b,table,thead,tbody,tfoot,tr,td,th,input,textarea),
+          #studentPortal :is(section,div,article,header,footer,span,p,strong,b,table,thead,tbody,tfoot,tr,td,th,input,textarea){
+            background-color:transparent!important;background-image:none!important;color:#000!important;
+            box-shadow:none!important;text-shadow:none!important;
+          }
+          #reportsContainer:has(.ctl-sheet){display:block!important;max-width:none!important}
+          #reportsContainer:has(.ctl-sheet)>*{margin-block:0!important}
           .ctl-print-only{display:inline!important}
-          .ctl-sheet{box-shadow:none!important;width:100%!important;max-width:none!important;border:0!important;border-radius:0!important;margin:0!important;padding:0!important;break-inside:avoid;break-after:page}
+          .ctl-sheet{
+            background:#fff!important;color:#000!important;
+            box-shadow:none!important;width:100%!important;max-width:none!important;
+            min-height:0!important;height:auto!important;max-height:none!important;
+            border:0!important;border-radius:0!important;margin:0!important;padding:0!important;
+            box-sizing:border-box!important;break-inside:avoid-page;page-break-inside:avoid;
+            break-after:page;page-break-after:always;
+          }
           .ctl-landscape{page:ctl-landscape-page}
           .ctl-portrait{page:ctl-portrait-page}
-          .ctl-sheet:last-child{break-after:auto}
-          .ctl-sheet .ctl-grid{font-size:10px!important}
-          .ctl-sheet .ctl-grid td,.ctl-sheet .ctl-grid th{border:1px solid #000!important;padding:3px 1px!important;line-height:1.12!important}
-          .ctl-sheet .ctl-grid th{background:white!important}
-          .ctl-sheet .ctl-grid .ctl-vertical{height:21mm!important}
+          .ctl-sheet:last-of-type{break-after:auto;page-break-after:auto}
+          .ctl-heading{grid-template-columns:minmax(0,1.05fr) minmax(0,1.5fr) minmax(0,.65fr);gap:2mm;margin:0 0 3mm!important;font-size:9.7pt!important;line-height:1.35!important;color:#000}
+          .ctl-heading-main strong{font-size:14pt!important;line-height:1.3!important}
+          .ctl-stamp-slot{min-height:15mm!important}
+          .ctl-stamp-slot span{font-size:9pt!important;color:#444!important;border:1px dashed #777!important;padding:2.5mm!important}
+          .ctl-stamp,.ctl-logo{filter:grayscale(1)!important}
+          .ctl-sheet .ctl-grid{
+            color:#000!important;background:#fff!important;border:1.25pt solid #000!important;
+            font-size:9.5pt!important;width:100%!important;table-layout:fixed!important;
+            border-collapse:collapse!important;max-width:100%!important;
+          }
+          .ctl-sheet .ctl-grid td,.ctl-sheet .ctl-grid th{
+            border:.75pt solid #000!important;background:#fff!important;color:#000!important;
+            font-size:9.5pt!important;padding:.65mm .8mm!important;
+            line-height:1.2!important;vertical-align:middle!important;overflow-wrap:anywhere!important;
+            word-break:normal!important;
+          }
+          .ctl-sheet .ctl-grid th{font-weight:700!important}
+          .ctl-sheet .ctl-grid td.ctl-name,.ctl-sheet .ctl-grid th.ctl-name{
+            text-align:right!important;padding-inline:1.5mm!important;font-weight:700!important;
+          }
+          .ctl-sheet .ctl-grid td.ctl-result{text-align:right!important;font-size:9pt!important;padding-inline:1mm!important}
+          .ctl-sheet .ctl-grid tbody td{height:5.2mm;box-sizing:border-box}
+          .ctl-sheet .ctl-grid .ctl-vertical{height:27mm!important;padding:1mm .4mm!important}
+          .ctl-sheet .ctl-grid .ctl-vertical span{font-size:9pt!important;max-height:none!important;line-height:1.15!important}
+          .ctl-portrait .ctl-grid:not(.ctl-individual-grid) td,.ctl-portrait .ctl-grid:not(.ctl-individual-grid) th{font-size:8.4pt!important;padding:.65mm .45mm!important}
           .ctl-individual .ctl-grid .ctl-vertical{height:35mm!important}
-          .ctl-individual .ctl-grid td,.ctl-individual .ctl-grid tbody th{height:12mm!important}
-          .ctl-heading{margin-bottom:3mm}.ctl-heading-main strong{font-size:15px}.ctl-footer{margin-top:3mm}
-          .ctl-cover{height:270mm!important;border:2px solid #111!important;padding:10mm!important}
-          .ctl-signatures{min-height:175mm!important}.ctl-signatures h3{margin-top:8mm}.ctl-sign-grid{margin-bottom:8mm}
-          .ctl-fail{color:#b00000!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+          .ctl-individual .ctl-grid .ctl-vertical span{font-size:8.6pt!important}
+          .ctl-individual .ctl-grid td,.ctl-individual .ctl-grid tbody th{height:10mm!important;font-size:9pt!important}
+          .ctl-stats{margin:2.5mm 0 0!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:1mm 3mm;font-size:9pt!important;line-height:1.2!important;padding:0!important;color:#000}
+          .ctl-stats span{white-space:normal;text-align:center}
+          .ctl-stats b{font-weight:800!important}
+          .ctl-footer{margin:3mm 0 0!important;padding:0!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:4mm!important;align-items:end!important;break-inside:avoid;color:#000}
+          .ctl-signature-block{gap:1mm!important}
+          .ctl-signature-role{font-size:10.5pt!important;font-weight:700!important}
+          .ctl-signature-name{font-size:12pt!important;font-weight:800!important;line-height:1.3!important}
+          .ctl-signature-writing{max-width:56mm!important;gap:2mm!important}
+          .ctl-signature-caption{font-size:9pt!important;font-weight:700!important}
+          .ctl-signature-line{height:7mm!important;border-bottom:1pt solid #000!important;max-width:46mm!important}
+          .ctl-page-number{font-size:9pt!important;padding-bottom:1mm!important}
+          .ctl-footer--committee{grid-template-columns:1fr!important;justify-items:end!important}
+          .ctl-summary,.ctl-student-meta{font-size:10pt!important;line-height:1.3!important;color:#000}
+          .ctl-student-meta{margin:2mm 0 3mm!important}
+          .ctl-cover{height:270mm!important;border:1.5pt solid #000!important;padding:10mm!important}
+          .ctl-signatures{min-height:175mm!important}
+          .ctl-signatures h3{font-size:13pt!important;margin-top:7mm!important}
+          .ctl-sign-grid{font-size:10.5pt!important;margin:3mm 0 9mm!important;gap:3mm!important}
+          .ctl-sign-grid strong{font-weight:800!important}
+          .ctl-sign-line{height:10mm!important;border-bottom:1pt solid #000!important}
+          /* Keep grade and decision distinctions visible without colored ink. */
+          #reportsContainer .ctl-fail,#reportsContainer .ctl-fail sup{color:#000!important;font-weight:800!important}
+          #reportsContainer td.ctl-fail{text-decoration:underline;text-decoration-thickness:1pt;text-underline-offset:1.5px}
+          #reportsContainer .ctl-fail sup{text-decoration:none}
         }
 
 </style>
@@ -5048,8 +5130,11 @@
             const labels=[['الكلي',evals.length],['المشتركون',participated],['الناجحون',passed],['ناجحون بقرار',decisions],['المكملون',count('مكمل')],['الراسبون',count('راسب')],['لم تحسم',count('غير مكتملة')+count('بانتظار قرار اللجنة')],['نسبة النجاح',participated?((100*passed/participated).toFixed(1)+'%'):'—']];
             return '<div class="ctl-stats">'+labels.map(([name,n])=>'<span>'+html(name)+': <b>'+toArabicDigits(n)+'</b></span>').join('')+'</div>';
         }
+        function ctlSignatureBlock(role,name) {
+            return '<div class="ctl-signature-block"><span class="ctl-signature-role">'+html(role)+'</span><strong class="ctl-signature-name">'+html(name||'')+'</strong><span class="ctl-signature-writing"><span class="ctl-signature-caption">التوقيع:</span><span class="ctl-signature-line" aria-label="موضع التوقيع"></span></span></div>';
+        }
         function ctlFooter(cls,page,count) {
-            return '<div class="ctl-footer"><span>مرشد الصف: '+html(classGuidesMap[cls]||'')+'</span><span>الصفحة '+toArabicDigits(page)+' / '+toArabicDigits(count)+'</span><span>مدير المدرسة<br>'+html(globalPrincipalName)+'<br>التوقيع: ................</span></div>';
+            return '<div class="ctl-footer">'+ctlSignatureBlock('مرشد الصف',classGuidesMap[cls]||'')+'<span class="ctl-page-number">الصفحة '+toArabicDigits(page)+' / '+toArabicDigits(count)+'</span>'+ctlSignatureBlock('مدير المدرسة',globalPrincipalName)+'</div>';
         }
         function ctlCover(cls,year) {
             return '<article class="ctl-sheet ctl-portrait ctl-cover"><div class="ctl-cover-top"><div>وزارة التربية<br>'+html(globalDirectorate)+'</div>'+ctlImage('logo')+'</div><div class="ctl-cover-school">إدارة '+html(globalSchoolName)+'</div><h1>سجل الدرجات</h1><h2>'+html(primaryClass(cls)?'للصفوف الأولية':'للصفين الخامس والسادس')+'</h2><p>'+html(cls)+'</p><p>للعام الدراسي '+html(year)+'</p></article>';
@@ -5057,7 +5142,7 @@
         function ctlSignatures(cls,year,stage) {
             const read=(type,n)=>String(controlGet('committee',type)||'').split('\n').map(x=>x.trim()).filter(Boolean);
             const group=(label,values,n)=>'<h3>'+label+'</h3><div class="ctl-sign-grid" style="--sign-count:'+Math.min(6,Math.max(values.length,n))+'">'+Array.from({length:Math.max(values.length,n)},(_,i)=>'<div><div class="ctl-sign-line"></div><strong>'+html(values[i]||'........................')+'</strong><p>'+(i===0?'رئيس اللجنة':'عضو')+'</p></div>').join('')+'</div>';
-            return '<article class="ctl-sheet ctl-landscape ctl-signatures">'+ctlHeader(cls,year,'توقيعات اللجان',ctlStageLabel(stage))+group('اللجنة الامتحانية',read('exam'),4)+group('اللجنة التدقيقية',read('audit'),6)+'<div class="ctl-footer"><span></span><span></span><span>مدير المدرسة<br>'+html(globalPrincipalName)+'<br>التوقيع: ...................</span></div></article>';
+            return '<article class="ctl-sheet ctl-landscape ctl-signatures">'+ctlHeader(cls,year,'توقيعات اللجان',ctlStageLabel(stage))+group('اللجنة الامتحانية',read('exam'),4)+group('اللجنة التدقيقية',read('audit'),6)+'<div class="ctl-footer ctl-footer--committee">'+ctlSignatureBlock('مدير المدرسة',globalPrincipalName)+'</div></article>';
         }
         function ctlControlTable(cls,names,evals,stage,allNames,portrait=false) {
             const orderedSubjects=primaryClass(cls)?[subjects[0],subjects[1],subjects[3],subjects[2],subjects[4],subjects[5],subjects[7],subjects[6]]:[...subjects.slice(0,6),subjects[7],subjects[6]];
