@@ -370,7 +370,11 @@
         .ctl-cover-top{width:100%;display:flex;justify-content:space-between;text-align:right;font-weight:bold;font-size:19px;align-items:center}
         .ctl-cover-school{font-size:24px;font-weight:bold;color:#8f1730;margin-top:100px}.ctl-cover h1{font-size:48px;margin-top:60px;font-weight:900}.ctl-cover h2{font-size:32px;font-weight:800}.ctl-cover p{font-size:22px;font-weight:bold}
         .ctl-signatures{min-height:620px}.ctl-signatures h3{font-size:19px;font-weight:bold;text-decoration:underline;margin-top:35px}
-        .ctl-sign-grid{display:grid;grid-template-columns:repeat(var(--sign-count),1fr);gap:12px;text-align:center;margin:15px 0 45px;font-size:13px}.ctl-sign-line{height:42px;border-bottom:1px dashed #aaa;margin-bottom:10px}
+        .ctl-sign-grid{display:grid;grid-template-columns:repeat(var(--sign-count),minmax(0,1fr));gap:12px;text-align:center;margin:15px 0 45px;font-size:13px}
+        .ctl-committee-member{min-width:0;overflow-wrap:anywhere;break-inside:avoid;page-break-inside:avoid}
+        .ctl-sign-line{height:42px;width:100%;max-width:190px;margin:0 auto 10px;border-bottom:1px dashed #aaa}
+        .ctl-sign-grid strong{display:block}
+        @media print{.ctl-sign-line{max-width:48mm!important}.ctl-committee-member{break-inside:avoid;page-break-inside:avoid}}
         .ctl-settings{width:min(650px,95vw);max-height:90vh;overflow:auto;background:#fff;border-radius:14px;padding:22px;color:#172554}
         .ctl-settings::backdrop{background:#0f172a80}.ctl-settings label{display:block;font-weight:bold;margin:10px 0}.ctl-settings textarea,.ctl-settings input[type=text]{display:block;width:100%;border:1px solid #cbd5e1;border-radius:7px;padding:9px;margin-top:4px}.ctl-settings textarea{min-height:95px}
         /* نسخة طباعة أبيض وأسود — هوامش ورق A4 متساوية وواضحة. */
@@ -537,6 +541,119 @@
           .ctl-sheet[data-ctl-dense].ctl-landscape .ctl-grid .ctl-vertical span{font-size:8.2pt!important}
           .ctl-sheet[data-ctl-dense].ctl-landscape .ctl-grid td.ctl-result{font-size:8pt!important;padding-inline:.65mm!important}
           .ctl-sheet[data-ctl-dense].ctl-portrait .ctl-grid tbody td{height:6.1mm!important}
+        }
+
+
+        /* ألوان طباعة هادئة: الورقة بيضاء والتمييز داخل رؤوس وأعمدة الجداول فقط. */
+        #reportsContainer .ctl-sheet{
+          --ctl-sky:#dceef9;
+          --ctl-sky-soft:#edf6fc;
+          --ctl-mint:#e6f2e8;
+          --ctl-mint-soft:#f1f8f1;
+          --ctl-cream:#fff1d7;
+          --ctl-cream-soft:#fffaed;
+          --ctl-lilac:#f1ecf9;
+          --ctl-rose:#fff0f0;
+          -webkit-print-color-adjust:exact;
+          print-color-adjust:exact;
+        }
+        #reportsContainer .ctl-sheet .ctl-heading-main{
+          background-color:var(--ctl-sky-soft)!important;color:#142b43!important;
+          border-radius:3px;
+        }
+        #reportsContainer .ctl-sheet .ctl-grid thead th,
+        #reportsContainer .ctl-sheet .ctl-stats-table thead th{
+          background-color:var(--ctl-sky)!important;color:#162c40!important;
+        }
+        /* الصفوف الأولية والكنترول: التسلسل والمجموع والنتيجة. */
+        #reportsContainer .ctl-sheet[data-ctl-class-list] .ctl-grid tbody td:first-child{
+          background-color:var(--ctl-sky-soft)!important;font-weight:700;
+        }
+        #reportsContainer .ctl-sheet[data-ctl-class-list] .ctl-grid thead tr:first-child th[colspan="2"],
+        #reportsContainer .ctl-sheet[data-ctl-class-list] .ctl-grid thead tr:nth-child(2) th{
+          background-color:var(--ctl-cream)!important;
+        }
+        #reportsContainer .ctl-sheet[data-ctl-class-list] .ctl-grid tbody td:nth-last-child(3),
+        #reportsContainer .ctl-sheet[data-ctl-class-list] .ctl-grid tbody td:nth-last-child(2){
+          background-color:var(--ctl-cream-soft)!important;
+        }
+        #reportsContainer .ctl-sheet[data-ctl-class-list] .ctl-grid thead tr:first-child th:last-child{
+          background-color:var(--ctl-mint)!important;
+        }
+        #reportsContainer .ctl-sheet[data-ctl-class-list] .ctl-grid tbody td.ctl-result{
+          background-color:var(--ctl-mint-soft)!important;
+        }
+        /* سجل كل تلميذ في الخامس والسادس: فصول ومعدلات مميزة بلطف. */
+        #reportsContainer .ctl-sheet .ctl-individual-grid tbody th.ctl-name{
+          background-color:var(--ctl-sky-soft)!important;
+        }
+        #reportsContainer .ctl-sheet .ctl-individual-grid thead tr:first-child th:nth-child(5),
+        #reportsContainer .ctl-sheet .ctl-individual-grid thead tr:nth-child(2) th:nth-child(n+4){
+          background-color:var(--ctl-mint)!important;
+        }
+        #reportsContainer .ctl-sheet .ctl-individual-grid thead tr:first-child th:nth-child(4),
+        #reportsContainer .ctl-sheet .ctl-individual-grid thead tr:first-child th:nth-child(8),
+        #reportsContainer .ctl-sheet .ctl-individual-grid thead tr:first-child th:nth-child(10){
+          background-color:var(--ctl-cream)!important;
+        }
+        #reportsContainer .ctl-sheet .ctl-individual-grid thead tr:first-child th:nth-child(7){
+          background-color:var(--ctl-lilac)!important;
+        }
+        #reportsContainer .ctl-sheet .ctl-individual-grid thead tr:first-child th:nth-child(9),
+        #reportsContainer .ctl-sheet .ctl-individual-grid thead tr:first-child th:nth-child(11){
+          background-color:var(--ctl-mint)!important;
+        }
+        #reportsContainer .ctl-sheet .ctl-individual-grid tbody tr:not(:last-child) td:nth-child(5){
+          background-color:var(--ctl-sky-soft)!important;
+        }
+        #reportsContainer .ctl-sheet .ctl-individual-grid tbody tr:not(:last-child) td:nth-child(6),
+        #reportsContainer .ctl-sheet .ctl-individual-grid tbody tr:not(:last-child) td:nth-child(12),
+        #reportsContainer .ctl-sheet .ctl-individual-grid tbody tr:not(:last-child) td:nth-child(14){
+          background-color:var(--ctl-cream-soft)!important;
+        }
+        #reportsContainer .ctl-sheet .ctl-individual-grid tbody tr:not(:last-child) td:nth-child(11){
+          background-color:var(--ctl-lilac)!important;
+        }
+        #reportsContainer .ctl-sheet .ctl-individual-grid tbody tr:not(:last-child) td:nth-child(10),
+        #reportsContainer .ctl-sheet .ctl-individual-grid tbody tr:not(:last-child) td:nth-child(13),
+        #reportsContainer .ctl-sheet .ctl-individual-grid tbody tr:not(:last-child) td:nth-child(15){
+          background-color:var(--ctl-mint-soft)!important;
+        }
+        #reportsContainer .ctl-sheet .ctl-individual-grid tbody tr:last-child > *{
+          background-color:var(--ctl-cream-soft)!important;
+        }
+        #reportsContainer .ctl-sheet .ctl-stats-table thead th:last-child{
+          background-color:var(--ctl-mint)!important;
+        }
+        #reportsContainer .ctl-sheet .ctl-stats-table tbody td:last-child{
+          background-color:var(--ctl-mint-soft)!important;
+        }
+        /* التمييز بين درجات الإكمال والقرار بلا تسطير. */
+        #reportsContainer .ctl-sheet .ctl-grid tbody td.ctl-fail,
+        #reportsContainer .ctl-sheet .ctl-grid.ctl-individual-grid tbody tr td.ctl-fail{
+          background-color:var(--ctl-rose)!important;
+          color:#9b2525!important;font-weight:800!important;text-decoration:none!important;
+        }
+        #reportsContainer .ctl-sheet .ctl-grid tbody td.ctl-fail sup{
+          color:#9b2525!important;text-decoration:none!important;
+        }
+        @media print{
+          #reportsContainer .ctl-sheet, #subjectTable{
+            -webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;
+          }
+          #reportsContainer .ctl-sheet .ctl-stamp,
+          #reportsContainer .ctl-sheet .ctl-logo{filter:none!important}
+          /* استرجاع ألوان سجل إدخال درجات المادة عند طباعته أيضاً. */
+          #subjectTable thead th{background-color:#dceef9!important;color:#162c40!important}
+          #subjectTable thead th.bg-blue-50,#subjectTable thead th.bg-blue-100{background-color:#dceef9!important}
+          #subjectTable thead th.bg-emerald-50,#subjectTable thead th.bg-emerald-100{background-color:#e6f2e8!important}
+          #subjectTable thead th.bg-amber-100,#subjectTable thead th.bg-rose-100{background-color:#fff1d7!important}
+          #subjectTable thead th.bg-purple-100{background-color:#f1ecf9!important}
+          #subjectTable thead th.bg-indigo-100{background-color:#e6f2e8!important}
+          #subjectTable tbody td:nth-child(2),#subjectTable tbody td.calc-m1{background-color:#edf6fc!important}
+          #subjectTable tbody td.calc-m2,#subjectTable tbody td.calc-final{background-color:#f1f8f1!important}
+          #subjectTable tbody td.calc-annual{background-color:#f1ecf9!important}
+          #subjectTable tbody td.bg-amber-50,#subjectTable tbody td.bg-rose-50{background-color:#fffaed!important}
         }
 
 </style>
@@ -988,14 +1105,24 @@
                     </select></label>
                     <label>عدد التلاميذ في الصفحة<input id="controlRows" type="number" min="5" max="24" step="1" value="24" onchange="generateStudentReport()"></label>
                     <label><span><input id="controlCover" type="checkbox" onchange="generateStudentReport()"> غلاف السجل</span></label>
-                    <label><span><input id="controlSignatures" type="checkbox" checked onchange="generateStudentReport()"> صفحة التوقيعات خلف الكنترول</span></label>
+                    <label id="controlSignaturesOption" hidden>توقيعات اللجان<select id="controlSignatures" onchange="saveControlPrintOptions()">
+                        <option value="each">بعد كل صفحة كنترول</option>
+                        <option value="last">صفحة واحدة في نهاية الكنترول</option>
+                        <option value="none">عدم طباعة توقيعات اللجان</option>
+                    </select></label>
                 </div>
+                <label>عرض درجة القرار<select id="controlDecisionDisplay" onchange="saveControlPrintOptions()" title="يؤثر على العرض والطباعة فقط، ولا يغير احتساب الدرجة أو النتيجة">
+                    <option value="both">الدرجتان معاً (٤٨، ٥٠ قرار)</option>
+                    <option value="after">الدرجة بعد القرار فقط (٥٠)</option>
+                    <option value="before">الدرجة قبل القرار فقط (٤٨)</option>
+                </select></label>
                 <button data-admin-only type="button" onclick="openControlSettings()">إعدادات اللجان والختم والشعار</button>
                 <button type="button" onclick="window.print()">طباعة / حفظ PDF</button>
             </div>
             <dialog id="controlSettingsModal" class="ctl-settings no-print">
                 <h2 class="text-xl font-black">إعدادات اللجان والتوقيعات</h2>
                 <label>مدير المدرسة<input type="text" id="controlPrincipal"></label>
+                <p class="text-xs text-slate-600">يطبع البرنامج التوقيعات بعدد الأسماء المدخلة فقط، ويتجاهل السطور الفارغة.</p>
                 <label>اللجنة الامتحانية (اسم في كل سطر، الرئيس أولاً)<textarea id="examCommittee" placeholder="اسم رئيس اللجنة&#10;اسم العضو&#10;اسم العضو"></textarea></label>
                 <label>اللجنة التدقيقية (اسم في كل سطر، الرئيس أولاً)<textarea id="auditCommittee" placeholder="اسم رئيس اللجنة&#10;اسم العضو"></textarea></label>
                 <label>شعار الوزارة (صورة رسمية لديك)<input type="file" accept="image/png,image/jpeg,image/webp" onchange="uploadControlImage(this,'logo')"></label>
@@ -5114,10 +5241,21 @@
             const fail=typeof value==='number'&&value<passMark(cls);
             return '<td class="'+(fail?'ctl-fail ':'')+extra+'">'+gradeText(value)+'</td>';
         };
+        // خيارات العرض منفصلة تماماً عن محرك القرار، والسعي والمجموع المعتمد.
+        function decisionGradeMarkup(row,mode) {
+            if(!row.byGrace)return gradeText(row.effective);
+            if(mode==='after')return gradeText(row.effective);
+            if(mode==='before')return gradeText(row.finalGrade);
+            return gradeText(row.finalGrade)+'<sup class="ctl-fail"> '+gradeText(row.effective)+' قرار</sup>';
+        }
         function resultCell(row,cls) {
             if(row.invalid)return '<td class="ctl-fail">راجع الدرجة</td>';
             if(row.specialStatus)return '<td>'+html(row.specialStatus)+'</td>';
-            if(row.byGrace && row.effective===passMark(cls))return '<td class="ctl-fail">'+gradeText(row.finalGrade)+'<sup> '+gradeText(row.effective)+' قرار</sup></td>';
+            if(row.byGrace && row.effective===passMark(cls)){
+                const mode=controlDecisionDisplay();
+                if(mode==='after')return gradeCell(row.effective,cls);
+                return '<td class="ctl-fail">'+decisionGradeMarkup(row,mode)+'</td>';
+            }
             return gradeCell(row.effective,cls);
         }
         function decisionUI(cls,student,stage,e) {
@@ -5185,6 +5323,35 @@
                 (one.status==='مكمل'?'<div class="ctl-retake-panel no-print"><strong>إدخال درجات الدور الثاني</strong> '+second.rows.filter(x=>x.eligible).map(row=>'<label>'+html(subjectLabel(row.sub,cls))+' '+secondInput(cls,student,row)+'</label>').join('')+'</div><div class="ctl-summary">نتيجة الدور الثاني: '+html(second.result)+(second.total!==null?' — المجموع: '+gradeText(second.total)+' '+html(arabicNumberWords(second.total)):'')+'</div>':'');
         }
         const ctlUI=id=>document.getElementById(id);
+        const controlPrintOptionsKey='qasim45_print_options_v1';
+        let controlPrintOptionsLoaded=false;
+        function controlDecisionDisplay(){
+            const v=ctlUI('controlDecisionDisplay')?.value;
+            return ['both','after','before'].includes(v)?v:'both';
+        }
+        function controlSignaturePlacement(){
+            const v=ctlUI('controlSignatures')?.value;
+            return ['each','last','none'].includes(v)?v:'each';
+        }
+        function syncControlPrintOptions(){
+            if(!controlPrintOptionsLoaded){
+                controlPrintOptionsLoaded=true;
+                try{
+                    const saved=JSON.parse(localStorage.getItem(controlPrintOptionsKey)||'{}');
+                    if(['both','after','before'].includes(saved?.decisionDisplay))ctlUI('controlDecisionDisplay').value=saved.decisionDisplay;
+                    if(['each','last','none'].includes(saved?.signatures))ctlUI('controlSignatures').value=saved.signatures;
+                }catch(_){}
+            }
+            ctlUI('controlSignaturesOption').hidden=ctlUI('controlDocKind').value!=='control';
+        }
+        window.saveControlPrintOptions=function(){
+            if(!canViewReports())return;
+            // تحفظ تفضيلات العرض في المتصفح فقط، وليست جزءاً من سجلات التلاميذ.
+            try{localStorage.setItem(controlPrintOptionsKey,JSON.stringify({
+                decisionDisplay:controlDecisionDisplay(),signatures:controlSignaturePlacement()
+            }));}catch(_){}
+            generateStudentReport();
+        };
         function ctlStageLabel(stage){return {first:'الدور الأول',second:'الدور الثاني',annual:'السعي السنوي',midterm:'نصف السنة',term1:'النصف الأول',term2:'النصف الثاني'}[stage]||'الدور الأول'}
         function ctlImage(kind) {
             const val=controlGet('image',kind);
@@ -5209,10 +5376,16 @@
         function ctlCover(cls,year) {
             return '<article class="ctl-sheet ctl-portrait ctl-cover"><div class="ctl-cover-top"><div>وزارة التربية<br>'+html(globalDirectorate)+'</div>'+ctlImage('logo')+'</div><div class="ctl-cover-school">إدارة '+html(globalSchoolName)+'</div><h1>سجل الدرجات</h1><h2>'+html(primaryClass(cls)?'للصفوف الأولية':'للصفين الخامس والسادس')+'</h2><p>'+html(cls)+'</p><p>للعام الدراسي '+html(year)+'</p></article>';
         }
-        function ctlSignatures(cls,year,stage) {
-            const read=(type,n)=>String(controlGet('committee',type)||'').split('\n').map(x=>x.trim()).filter(Boolean);
-            const group=(label,values,n)=>'<h3>'+label+'</h3><div class="ctl-sign-grid" style="--sign-count:'+Math.min(6,Math.max(values.length,n))+'">'+Array.from({length:Math.max(values.length,n)},(_,i)=>'<div><div class="ctl-sign-line"></div><strong>'+html(values[i]||'........................')+'</strong><p>'+(i===0?'رئيس اللجنة':'عضو')+'</p></div>').join('')+'</div>';
-            return '<article class="ctl-sheet ctl-landscape ctl-signatures">'+ctlHeader(cls,year,'توقيعات اللجان',ctlStageLabel(stage))+group('اللجنة الامتحانية',read('exam'),4)+group('اللجنة التدقيقية',read('audit'),6)+'<div class="ctl-footer ctl-footer--committee">'+ctlSignatureBlock('مدير المدرسة',globalPrincipalName)+'</div></article>';
+        function ctlSignatures(cls,year,stage,page=0,pages=0) {
+            const read=type=>String(controlGet('committee',type)||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+            const group=(label,values)=>values.length?
+                '<h3>'+html(label)+'</h3><div class="ctl-sign-grid" style="--sign-count:'+Math.min(6,values.length)+'">'+
+                values.map((name,i)=>'<div class="ctl-committee-member"><div class="ctl-sign-line" aria-label="موضع التوقيع"></div><strong>'+html(name)+'</strong><p>'+(i===0?'رئيس اللجنة':'عضو')+'</p></div>').join('')+'</div>':'';
+            const groups=group('اللجنة الامتحانية',read('exam'))+group('اللجنة التدقيقية',read('audit'));
+            if(!groups)return '';
+            const scope=page?(' — صفحة الكنترول '+toArabicDigits(page)+' / '+toArabicDigits(pages)):(pages>1?' — لجميع صفحات الكنترول':'');
+            return '<article class="ctl-sheet ctl-landscape ctl-signatures">'+ctlHeader(cls,year,'توقيعات اللجان',ctlStageLabel(stage)+scope)+groups+
+                '<div class="ctl-footer ctl-footer--committee">'+ctlSignatureBlock('مدير المدرسة',globalPrincipalName)+'</div></article>';
         }
         function ctlControlTable(cls,names,evals,stage,allNames,portrait=false) {
             const orderedSubjects=primaryClass(cls)?[subjects[0],subjects[1],subjects[3],subjects[2],subjects[4],subjects[5],subjects[7],subjects[6]]:[...subjects.slice(0,6),subjects[7],subjects[6]];
@@ -5255,14 +5428,16 @@
                 const requestedRows=Number(ctlUI('controlRows').value);
                 const per=Math.max(5,Math.min(24,Number.isFinite(requestedRows)&&requestedRows>0?Math.floor(requestedRows):24));
                 const pages=Math.ceil(list.length/per);
+                const signaturePlacement=kind==='control'?controlSignaturePlacement():'none';
                 const allEvals=allNames.filter(name=>stage!=='second'||evaluateControlStudent(cls,name,'first',policy).status==='مكمل').map(n=>evaluateControlStudent(cls,n,actual,policy));
                 for(let i=0;i<pages;i++){
                     const pageNames=list.slice(i*per,(i+1)*per),pageEvals=evals.slice(i*per,(i+1)*per);
                     out+='<article class="ctl-sheet '+(portrait?'ctl-portrait':'ctl-landscape')+'" data-ctl-class-list'+(per>18?' data-ctl-dense':'')+'><div class="ctl-page-content">'+ctlHeader(cls,year,portrait?'سجل درجات الصفوف الأولية':'درجات الامتحانات للمدارس الابتدائية','خلاصة الدرجات — '+ctlStageLabel(actual))+
                         ctlControlTable(cls,pageNames,pageEvals,actual,allNames,portrait)+ctlStats(allEvals,stage)+'</div>'+ctlFooter(cls,i+1,pages)+'</article>';
                     if(stage==='first'||stage==='annual')out+=pageNames.map((n,j)=>decisionUI(cls,n,stage,pageEvals[j])+resetDecisionUI(cls,n,stage)).join('');
-                    if(kind==='control'&&ctlUI('controlSignatures').checked)out+=ctlSignatures(cls,year,stage);
+                    if(signaturePlacement==='each')out+=ctlSignatures(cls,year,stage,i+1,pages);
                 }
+                if(signaturePlacement==='last')out+=ctlSignatures(cls,year,stage,0,pages);
                 if(stage==='second'&&isAdmin())out+='<div class="ctl-retake-panel no-print"><strong>درجات امتحان الدور الثاني للمواد المكمل بها:</strong>'+list.map((n,i)=>'<div>'+html(n)+' — '+evals[i].rows.filter(x=>x.eligible).map(x=>'<label>'+html(subjectLabel(x.sub,cls))+' '+secondInput(cls,n,x)+'</label>').join('')+'</div>').join('')+'</div>';
             }
             container.innerHTML=out;return true;
@@ -5319,6 +5494,8 @@
         window.generateStudentReport = function() {
             if (!canViewReports() && !(isStudent() && studentAccessMeta)) return;
             const studentOnly = isStudent();
+            if(!studentOnly)syncControlPrintOptions();
+            const displayMode=studentOnly?'both':controlDecisionDisplay();
             const mode = studentOnly ? 'single' : document.getElementById('reportPrintMode').value;
             const selectedClass = studentOnly ? studentAccessMeta.cls : document.getElementById('reportClassFilter').value;
             const academicYear = studentOnly ? studentAccessMeta.year : document.getElementById('globalAcademicYear').value;
@@ -5423,7 +5600,7 @@
                             <td class="p-1 border border-slate-600 font-normal text-emerald-950 bg-emerald-50/60 text-[11px] md:text-[12px] w-[6%]">${item.m2 !== null ? toArabicDigits(item.m2) : ''}</td>
                             <td class="p-1 border border-slate-600 font-normal text-purple-950 bg-purple-50/60 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(annualTxt)}</td>
                             <td class="p-1 border border-slate-600 bg-rose-50 font-normal text-slate-950 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(c7)}</td>
-                            <td class="p-1 border border-slate-600 bg-indigo-50 font-normal text-indigo-950 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(finalTxt)}${item.byGrace?'<sup class="ctl-fail"> ' + toArabicDigits(item.effective)+' قرار</sup>':''}</td>
+                            <td class="p-1 border border-slate-600 bg-indigo-50 font-normal text-indigo-950 text-[11px] md:text-[12px] w-[6%]">${item.byGrace?decisionGradeMarkup(item,displayMode):escapeHTML(finalTxt)}</td>
                             <td class="p-1 border border-slate-600 ${noteColor} text-[10px] md:text-[11px] w-[9%]">${note}</td>
                         </tr>
                     `;
