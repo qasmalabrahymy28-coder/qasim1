@@ -193,8 +193,8 @@
             .print-card { 
                 break-inside: avoid !important; 
                 page-break-inside: avoid !important; 
-                height: 134mm !important; 
-                max-height: 134mm !important;
+                height: auto !important; 
+                max-height: auto !important;
                 width: 100% !important;
                 margin: 0 auto 8mm auto !important; 
                 padding: 1.5mm 3mm 1mm 3mm !important;
@@ -325,6 +325,69 @@
         @media print {#pwaSplash,#pwaInstallHelp,[data-pwa-install]{display:none!important;}}
 
     </style>
+<style>
+        .ctl-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:12px;padding:14px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;color:#172554}
+        .ctl-toolbar label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700}
+        .ctl-toolbar select,.ctl-toolbar input[type=number],.ctl-decision select{padding:8px;border:1px solid #cbd5e1;border-radius:7px;background:#f8fafc}
+        .ctl-toolbar button,.ctl-decision button,.ctl-reset,.ctl-settings button{border:1px solid #c7d2fe;padding:8px 12px;border-radius:7px;font-weight:bold;background:#312e81;color:white}
+        .ctl-options{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+        .ctl-options[hidden],.ctl-print-only{display:none!important}
+        .ctl-sheet{background:white;color:#121212;border:1px solid #cbd5e1;border-radius:4px;padding:18px 22px;margin:12px auto;box-sizing:border-box;max-width:100%;font-family:Arial,Tahoma,sans-serif;direction:rtl}
+        .ctl-landscape{width:1120px}.ctl-portrait{width:790px}
+        .ctl-heading{display:grid;grid-template-columns:1fr 1.5fr .8fr;gap:8px;align-items:center;text-align:center;font-size:13px;line-height:1.5;margin-bottom:12px;font-weight:700}
+        .ctl-heading>div:first-child{text-align:right}.ctl-heading-main strong{font-size:18px}
+        .ctl-stamp-slot{display:flex;align-items:center;justify-content:center;min-height:62px}.ctl-stamp-slot span{color:#777;border:1px dashed #aaa;padding:12px;font-size:11px}
+        .ctl-stamp{max-width:110px;max-height:72px;object-fit:contain}
+        .ctl-logo{max-width:105px;max-height:105px;object-fit:contain}
+        .ctl-grid{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;text-align:center;line-height:1.25;border:2px solid #171717}
+        .ctl-grid td,.ctl-grid th{border:1px solid #171717;padding:5px 2px;vertical-align:middle;overflow-wrap:anywhere}
+        .ctl-grid th{background:#f6f6f6;font-weight:bold}
+        .ctl-grid .ctl-name{text-align:right;padding-inline:5px;font-weight:bold}
+        .ctl-grid .ctl-result{text-align:right;padding-inline:5px;font-weight:bold}
+        .ctl-grid .ctl-vertical{height:75px;vertical-align:middle;overflow:visible}
+        .ctl-vertical span{writing-mode:vertical-rl;transform:rotate(180deg);display:inline-block;white-space:nowrap;max-height:130px}
+        .ctl-fail{color:#b91c1c!important;font-weight:bold}
+        .ctl-fail sup{display:inline-block;color:#b91c1c;font-size:9px;line-height:1}
+        .ctl-reg,.ctl-retake{border:1px solid #cbd5e1;width:100%;min-width:0;padding:2px;text-align:center;background:#f8fafc;color:#111;border-radius:3px;font-size:12px}
+        .ctl-retake{min-width:40px;max-width:85px}
+        .ctl-stats{margin-top:10px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:12px}
+        .ctl-footer{display:flex;justify-content:space-between;gap:8px;align-items:end;margin-top:14px;font-size:12px;font-weight:bold;text-align:center;line-height:1.5}
+        .ctl-decision,.ctl-retake-panel{margin:6px 0;padding:10px;border:1px solid #f59e0b;border-radius:8px;background:#fffbeb;color:#78350f;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px}
+        .ctl-retake-panel label{display:inline-flex;align-items:center;gap:4px;margin:2px}.ctl-pending{color:#92400e;font-weight:bold}
+        .ctl-summary{font-weight:bold;padding:4px 0;font-size:12px;line-height:1.25}
+        .ctl-reset{background:#fff!important;color:#312e81!important;font-size:11px!important;padding:3px 6px!important}
+        .ctl-empty{padding:30px;text-align:center;background:#fff;border-radius:8px}
+        .ctl-student-meta{display:flex;justify-content:space-between;align-items:end;margin:10px 0;font-size:13px;font-weight:bold}.ctl-student-meta>div:last-child{border:1px solid #111;padding:8px}
+        .ctl-individual-grid th,.ctl-individual-grid td{height:35px}.ctl-individual-grid .ctl-vertical{height:125px}.ctl-individual-grid .ctl-vertical span{font-size:11px}
+        .ctl-cover{height:1050px;border:2px solid #111;text-align:center;padding:36px;display:flex;flex-direction:column;gap:35px;align-items:center}
+        .ctl-cover-top{width:100%;display:flex;justify-content:space-between;text-align:right;font-weight:bold;font-size:19px;align-items:center}
+        .ctl-cover-school{font-size:24px;font-weight:bold;color:#8f1730;margin-top:100px}.ctl-cover h1{font-size:48px;margin-top:60px;font-weight:900}.ctl-cover h2{font-size:32px;font-weight:800}.ctl-cover p{font-size:22px;font-weight:bold}
+        .ctl-signatures{min-height:620px}.ctl-signatures h3{font-size:19px;font-weight:bold;text-decoration:underline;margin-top:35px}
+        .ctl-sign-grid{display:grid;grid-template-columns:repeat(var(--sign-count),1fr);gap:12px;text-align:center;margin:15px 0 45px;font-size:13px}.ctl-sign-line{height:42px;border-bottom:1px dashed #aaa;margin-bottom:10px}
+        .ctl-settings{width:min(650px,95vw);max-height:90vh;overflow:auto;background:#fff;border-radius:14px;padding:22px;color:#172554}
+        .ctl-settings::backdrop{background:#0f172a80}.ctl-settings label{display:block;font-weight:bold;margin:10px 0}.ctl-settings textarea,.ctl-settings input[type=text]{display:block;width:100%;border:1px solid #cbd5e1;border-radius:7px;padding:9px;margin-top:4px}.ctl-settings textarea{min-height:95px}
+        @page ctl-landscape-page{size:A4 landscape;margin:7mm}
+        @page ctl-portrait-page{size:A4 portrait;margin:7mm}
+        @media print {
+          #reportsContainer:has(.ctl-sheet){display:block!important}
+          .ctl-print-only{display:inline!important}
+          .ctl-sheet{box-shadow:none!important;width:100%!important;max-width:none!important;border:0!important;border-radius:0!important;margin:0!important;padding:0!important;break-inside:avoid;break-after:page}
+          .ctl-landscape{page:ctl-landscape-page}
+          .ctl-portrait{page:ctl-portrait-page}
+          .ctl-sheet:last-child{break-after:auto}
+          .ctl-sheet .ctl-grid{font-size:10px!important}
+          .ctl-sheet .ctl-grid td,.ctl-sheet .ctl-grid th{border:1px solid #000!important;padding:3px 1px!important;line-height:1.12!important}
+          .ctl-sheet .ctl-grid th{background:white!important}
+          .ctl-sheet .ctl-grid .ctl-vertical{height:21mm!important}
+          .ctl-individual .ctl-grid .ctl-vertical{height:35mm!important}
+          .ctl-individual .ctl-grid td,.ctl-individual .ctl-grid tbody th{height:12mm!important}
+          .ctl-heading{margin-bottom:3mm}.ctl-heading-main strong{font-size:15px}.ctl-footer{margin-top:3mm}
+          .ctl-cover{height:270mm!important;border:2px solid #111!important;padding:10mm!important}
+          .ctl-signatures{min-height:175mm!important}.ctl-signatures h3{margin-top:8mm}.ctl-sign-grid{margin-bottom:8mm}
+          .ctl-fail{color:#b00000!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+        }
+
+</style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen p-4 md:p-6">
 
@@ -414,7 +477,8 @@
                 <span id="syncStatus" class="text-xs bg-emerald-600 text-white px-3 py-1 rounded-full font-semibold">جاري التحقق من المزامنة…</span>
                 <div class="flex gap-2">
                     <button onclick="switchTab('entry')" id="btn-entry" class="bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs md:text-sm font-medium transition">إدخال الدرجات</button>
-                    <button onclick="switchTab('report')" data-admin-only id="btn-report" class="bg-indigo-800 text-white px-4 py-2 rounded-xl text-xs md:text-sm font-medium transition opacity-70">نتيجة الطالب الشاملة</button>
+                    <button data-admin-only onclick="openControlTab()" class="bg-teal-700 text-white px-4 py-2 rounded-xl text-xs md:text-sm font-medium">الكنترول والسجلات</button>
+                    <button onclick="document.getElementById('controlDocKind').value='report';document.getElementById('controlOptions').hidden=true;switchTab('report')" data-admin-only id="btn-report" class="bg-indigo-800 text-white px-4 py-2 rounded-xl text-xs md:text-sm font-medium transition opacity-70">نتيجة الطالب الشاملة</button>
                 </div>
             </div>
         </header>
@@ -443,6 +507,14 @@
                             <option value="الخامس الابتدائي - ب">الخامس الابتدائي - ب</option>
                             <option value="السادس الابتدائي - أ">السادس الابتدائي - أ</option>
                             <option value="السادس الابتدائي - ب">السادس الابتدائي - ب</option>
+                            <option value="الأول الابتدائي - أ">الأول الابتدائي - أ</option>
+                            <option value="الأول الابتدائي - ب">الأول الابتدائي - ب</option>
+                            <option value="الثاني الابتدائي - أ">الثاني الابتدائي - أ</option>
+                            <option value="الثاني الابتدائي - ب">الثاني الابتدائي - ب</option>
+                            <option value="الثالث الابتدائي - أ">الثالث الابتدائي - أ</option>
+                            <option value="الثالث الابتدائي - ب">الثالث الابتدائي - ب</option>
+                            <option value="الرابع الابتدائي - أ">الرابع الابتدائي - أ</option>
+                            <option value="الرابع الابتدائي - ب">الرابع الابتدائي - ب</option>
                         </select>
                     </div>
                 </div>
@@ -681,6 +753,14 @@
                             <option value="الخامس الابتدائي - ب">الخامس الابتدائي - ب</option>
                             <option value="السادس الابتدائي - أ">السادس الابتدائي - أ</option>
                             <option value="السادس الابتدائي - ب">السادس الابتدائي - ب</option>
+                            <option value="الأول الابتدائي - أ">الأول الابتدائي - أ</option>
+                            <option value="الأول الابتدائي - ب">الأول الابتدائي - ب</option>
+                            <option value="الثاني الابتدائي - أ">الثاني الابتدائي - أ</option>
+                            <option value="الثاني الابتدائي - ب">الثاني الابتدائي - ب</option>
+                            <option value="الثالث الابتدائي - أ">الثالث الابتدائي - أ</option>
+                            <option value="الثالث الابتدائي - ب">الثالث الابتدائي - ب</option>
+                            <option value="الرابع الابتدائي - أ">الرابع الابتدائي - أ</option>
+                            <option value="الرابع الابتدائي - ب">الرابع الابتدائي - ب</option>
                         </select>
                     </div>
 
@@ -701,7 +781,7 @@
 
                     <div class="w-full md:w-1/6">
                         <label class="block text-xs font-bold text-slate-700 mb-1">حد مواد الإكمال:</label>
-                        <select id="maxFailureAllowed" onchange="generateStudentReport()" class="w-full border rounded-xl px-2 py-2 bg-amber-50 font-bold text-amber-900 outline-none focus:ring-2 focus:ring-amber-500 text-xs">
+                        <select id="maxFailureAllowed" onchange="updateControlPolicy()" class="w-full border rounded-xl px-2 py-2 bg-amber-50 font-bold text-amber-900 outline-none focus:ring-2 focus:ring-amber-500 text-xs">
                             <option value="2" selected>مادتين</option>
                             <option value="3">3 مواد</option>
                             <option value="4">4 مواد</option>
@@ -711,8 +791,9 @@
 
                     <div class="w-full md:w-1/6">
                         <label class="block text-xs font-bold text-slate-700 mb-1">درجات القرار:</label>
-                        <select id="decisionGraceMode" onchange="generateStudentReport()" class="w-full border rounded-xl px-2 py-2 bg-emerald-50 font-bold text-emerald-900 outline-none focus:ring-2 focus:ring-emerald-500 text-xs">
-                            <option value="enabled" selected>مفعل (5 درجات)</option>
+                        <select id="decisionGraceMode" onchange="updateControlPolicy()" class="w-full border rounded-xl px-2 py-2 bg-emerald-50 font-bold text-emerald-900 outline-none focus:ring-2 focus:ring-emerald-500 text-xs">
+                            <option value="enabled" selected>مفعل (٥ درجات)</option>
+                            <option value="ten">مفعل (١٠ درجات)</option>
                             <option value="disabled">معطل</option>
                         </select>
                     </div>
@@ -736,10 +817,41 @@
                 <div class="flex gap-3 w-full md:w-auto">
                     <button data-viewer-only onclick="refreshCloudNow()" class="bg-teal-700 text-white rounded-xl px-4 py-2 text-sm font-bold">تحديث النتائج</button>
                     <button onclick="window.print()" class="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-xl font-medium shadow transition flex items-center justify-center gap-2 text-sm">
-                        🖨️ طباعة النتائج الشاملة
+                        🖨️ طباعة المستند
                     </button>
                 </div>
             </div>
+
+            <div class="ctl-toolbar no-print" dir="rtl">
+                <label>نوع المستند<select id="controlDocKind" onchange="changeControlDocument()">
+                    <option value="report">نتيجة الطالب الشاملة</option>
+                    <option value="control">الكنترول / خلاصة الدرجات</option>
+                    <option value="register">سجل درجات التلاميذ</option>
+                </select></label>
+                <div class="ctl-options" id="controlOptions" hidden>
+                    <label>الامتحان أو الدور<select id="controlStage" onchange="generateStudentReport()">
+                        <option value="first">الدور الأول</option><option value="second">الدور الثاني</option>
+                        <option value="annual">السعي السنوي</option><option value="midterm">نصف السنة</option>
+                        <option value="term1">النصف الأول</option><option value="term2">النصف الثاني</option>
+                    </select></label>
+                    <label>عدد التلاميذ في الصفحة<input id="controlRows" type="number" min="5" max="22" value="13" onchange="generateStudentReport()"></label>
+                    <label><span><input id="controlCover" type="checkbox" onchange="generateStudentReport()"> غلاف السجل</span></label>
+                    <label><span><input id="controlSignatures" type="checkbox" checked onchange="generateStudentReport()"> صفحة التوقيعات خلف الكنترول</span></label>
+                </div>
+                <button data-admin-only type="button" onclick="openControlSettings()">إعدادات اللجان والختم والشعار</button>
+                <button type="button" onclick="window.print()">طباعة / حفظ PDF</button>
+            </div>
+            <dialog id="controlSettingsModal" class="ctl-settings no-print">
+                <h2 class="text-xl font-black">إعدادات اللجان والتوقيعات</h2>
+                <label>مدير المدرسة<input type="text" id="controlPrincipal"></label>
+                <label>اللجنة الامتحانية (اسم في كل سطر، الرئيس أولاً)<textarea id="examCommittee" placeholder="اسم رئيس اللجنة&#10;اسم العضو&#10;اسم العضو"></textarea></label>
+                <label>اللجنة التدقيقية (اسم في كل سطر، الرئيس أولاً)<textarea id="auditCommittee" placeholder="اسم رئيس اللجنة&#10;اسم العضو"></textarea></label>
+                <label>شعار الوزارة (صورة رسمية لديك)<input type="file" accept="image/png,image/jpeg,image/webp" onchange="uploadControlImage(this,'logo')"></label>
+                <button type="button" onclick="removeControlImage('logo')">إزالة الشعار</button>
+                <label>ختم المدرسة (الصورة المعتمدة لديك)<input type="file" accept="image/png,image/jpeg,image/webp" onchange="uploadControlImage(this,'stamp')"></label>
+                <button type="button" onclick="removeControlImage('stamp')">إزالة الختم</button>
+                <div class="mt-5 flex gap-2"><button type="button" onclick="saveControlSettings()">حفظ الإعدادات</button><button type="button" onclick="document.getElementById('controlSettingsModal').close()">إغلاق</button></div>
+            </dialog>
 
             <div id="reportsContainer" class="space-y-4"></div>
         </section>
@@ -1159,7 +1271,7 @@
         const managedAccessRef = (key, classKey) => key === PRINCIPAL_KEY
             ? doc(db, VIEWER_COLLECTION, PRINCIPAL_KEY)
             : doc(db, ACCESS_COLLECTION, teacherRouteId(key, classKey));
-        const managedAccessLabel = (key, classKey) => key === PRINCIPAL_KEY ? "مدير المدرسة (اطلاع فقط)" : subjectForKey(key) + ' — ' + classForKey(classKey);
+        const managedAccessLabel = (key, classKey) => key === PRINCIPAL_KEY ? "مدير المدرسة (اطلاع فقط)" : subjectLabel(subjectForKey(key),classForKey(classKey)) + ' — ' + classForKey(classKey);
         let sessionUser = null, sessionRole = null, sessionSubject = null, sessionSubjectKey = null, sessionClassKey = null, sessionClass = null;
         let authGeneration = 0, accessBusy = false;
         const isAdmin = () => sessionRole === 'admin' && sessionUser?.uid === ADMIN_UID;
@@ -1182,10 +1294,18 @@
             "الخامس الابتدائي - أ",
             "الخامس الابتدائي - ب",
             "السادس الابتدائي - أ",
-            "السادس الابتدائي - ب"
+            "السادس الابتدائي - ب",
+            "الأول الابتدائي - أ",
+            "الأول الابتدائي - ب",
+            "الثاني الابتدائي - أ",
+            "الثاني الابتدائي - ب",
+            "الثالث الابتدائي - أ",
+            "الثالث الابتدائي - ب",
+            "الرابع الابتدائي - أ",
+            "الرابع الابتدائي - ب"
         ];
 
-        const classKeys = ['fifth_a', 'fifth_b', 'sixth_a', 'sixth_b'];
+        const classKeys = ['fifth_a', 'fifth_b', 'sixth_a', 'sixth_b', 'first_a', 'first_b', 'second_a', 'second_b', 'third_a', 'third_b', 'fourth_a', 'fourth_b'];
         const classForKey = key => classesList[classKeys.indexOf(key)];
         const keyForClass = cls => classKeys[classesList.indexOf(cls)];
 
@@ -1213,6 +1333,7 @@
             "السادس الابتدائي - ب": "قاسم ناظم موسى"
         };
 
+        classesList.forEach(c => { if (!(c in classGuidesMap)) classGuidesMap[c] = ""; });
         let deletedStudentsMap = {};
         classesList.forEach(c => { deletedStudentsMap[c] = []; });
 
@@ -2268,7 +2389,7 @@
             const currentSub = document.getElementById('subjectSelect').value;
             const currentClass = document.getElementById('classSectionSelect').value;
             const studentsInClass = classStudentsMap[currentClass] || [];
-            if (!schoolDb.grades[currentSub]) schoolDb.grades[currentSub] = {};
+            if (!classGrades(currentClass)[currentSub]) classGrades(currentClass)[currentSub] = {};
 
             const parsedVal = parseGradeToken(statusToken);
             let count = 0;
@@ -2280,10 +2401,10 @@
                 const student = studentsInClass[sIdx];
                 if (!student || !editableGradeIndices.includes(gIdx)) return;
 
-                if (!schoolDb.grades[currentSub][student]) {
-                    schoolDb.grades[currentSub][student] = ['', '', '', '', '', '', '', ''];
+                if (!classGrades(currentClass)[currentSub][student]) {
+                    classGrades(currentClass)[currentSub][student] = ['', '', '', '', '', '', '', ''];
                 }
-                schoolDb.grades[currentSub][student][gIdx] = parsedVal;
+                classGrades(currentClass)[currentSub][student][gIdx] = parsedVal;
                 count++;
             });
 
@@ -2373,12 +2494,14 @@
                     const oldName = studentsInClass[sIdx];
                     const newName = rows[i];
                     if (oldName && newName && oldName !== newName) {
+                        if(studentsInClass.includes(newName)){continue;}
+                        moveStudentControl(currentClass,oldName,newName);
                         studentsInClass[sIdx] = newName;
                         deletedStudentsMap[currentClass] = [...new Set([...(deletedStudentsMap[currentClass] || []), oldName])].filter(st => st !== newName);
                         subjects.forEach(sub => {
-                            if (schoolDb.grades[sub] && schoolDb.grades[sub][oldName]) {
-                                schoolDb.grades[sub][newName] = schoolDb.grades[sub][oldName];
-                                delete schoolDb.grades[sub][oldName];
+                            if (classGrades(currentClass)[sub] && classGrades(currentClass)[sub][oldName]) {
+                                classGrades(currentClass)[sub][newName] = classGrades(currentClass)[sub][oldName];
+                                delete classGrades(currentClass)[sub][oldName];
                             }
                         });
                     }
@@ -2397,9 +2520,9 @@
                 if (!studentsInClass.includes(namePart)) {
                     studentsInClass.push(namePart);
                     subjects.forEach(sub => {
-                        if (!schoolDb.grades[sub]) schoolDb.grades[sub] = {};
-                        if (!schoolDb.grades[sub][namePart]) {
-                            schoolDb.grades[sub][namePart] = ['', '', '', '', '', '', '', ''];
+                        if (!classGrades(currentClass)[sub]) classGrades(currentClass)[sub] = {};
+                        if (!classGrades(currentClass)[sub][namePart]) {
+                            classGrades(currentClass)[sub][namePart] = ['', '', '', '', '', '', '', ''];
                         }
                     });
                     addedCount++;
@@ -2444,8 +2567,8 @@
 
             const tsvLines = rowsSet.map(rIdx => {
                 const student = studentsInClass[rIdx];
-                const g = (student && schoolDb.grades[currentSub] && schoolDb.grades[currentSub][student])
-                    ? schoolDb.grades[currentSub][student]
+                const g = (student && classGrades(currentClass)[currentSub] && classGrades(currentClass)[currentSub][student])
+                    ? classGrades(currentClass)[currentSub][student]
                     : ['', '', '', '', '', '', '', ''];
                 return colsSet.map(cIdx => {
                     if (!selectedGradeCells.has(cellKey(rIdx, cIdx))) return '';
@@ -2490,15 +2613,15 @@
                 startCol = Math.min(...coords.map(x => x.c));
             }
 
-            if (!schoolDb.grades[currentSub]) schoolDb.grades[currentSub] = {};
+            if (!classGrades(currentClass)[currentSub]) classGrades(currentClass)[currentSub] = {};
             let updatedCount = 0;
 
             matrix.forEach((rowCells, rOffset) => {
                 const targetR = startRow + rOffset;
                 if (targetR >= studentsInClass.length) return;
                 const student = studentsInClass[targetR];
-                if (!schoolDb.grades[currentSub][student]) {
-                    schoolDb.grades[currentSub][student] = ['', '', '', '', '', '', '', ''];
+                if (!classGrades(currentClass)[currentSub][student]) {
+                    classGrades(currentClass)[currentSub][student] = ['', '', '', '', '', '', '', ''];
                 }
 
                 rowCells.forEach((cellVal, cOffset) => {
@@ -2506,7 +2629,7 @@
                     const targetC = startCol + cOffset;
                     if (!editableGradeIndices.includes(targetC)) return;
                     const parsedVal = parseGradeToken(cellVal, { stripLegacyZero: false });
-                    schoolDb.grades[currentSub][student][targetC] = parsedVal;
+                    classGrades(currentClass)[currentSub][student][targetC] = parsedVal;
                     updatedCount++;
                 });
             });
@@ -2542,7 +2665,7 @@
                 return;
             }
 
-            if (!schoolDb.grades[currentSub]) schoolDb.grades[currentSub] = {};
+            if (!classGrades(currentClass)[currentSub]) classGrades(currentClass)[currentSub] = {};
             let clearedCount = 0;
 
             selectedGradeCells.forEach(key => {
@@ -2552,10 +2675,10 @@
                 const student = studentsInClass[sIdx];
                 if (!student || !editableGradeIndices.includes(gIdx)) return;
 
-                if (!schoolDb.grades[currentSub][student]) {
-                    schoolDb.grades[currentSub][student] = ['', '', '', '', '', '', '', ''];
+                if (!classGrades(currentClass)[currentSub][student]) {
+                    classGrades(currentClass)[currentSub][student] = ['', '', '', '', '', '', '', ''];
                 }
-                schoolDb.grades[currentSub][student][gIdx] = '';
+                classGrades(currentClass)[currentSub][student][gIdx] = '';
                 clearedCount++;
             });
 
@@ -2709,7 +2832,7 @@
             const lines = rawText.split(/\r?\n/);
             let updatedCount = 0;
 
-            if (!schoolDb.grades[currentSub]) schoolDb.grades[currentSub] = {};
+            if (!classGrades(currentClass)[currentSub]) classGrades(currentClass)[currentSub] = {};
 
             for (let i = 0; i < Math.min(lines.length, studentsInClass.length); i++) {
                 const student = studentsInClass[i];
@@ -2717,10 +2840,10 @@
                 if (cleanLine === '') continue;
 
                 const parsed = parseGradeToken(cleanLine, { stripLegacyZero: false });
-                if (!schoolDb.grades[currentSub][student]) {
-                    schoolDb.grades[currentSub][student] = ['', '', '', '', '', '', '', ''];
+                if (!classGrades(currentClass)[currentSub][student]) {
+                    classGrades(currentClass)[currentSub][student] = ['', '', '', '', '', '', '', ''];
                 }
-                schoolDb.grades[currentSub][student][colIndex] = parsed;
+                classGrades(currentClass)[currentSub][student][colIndex] = parsed;
                 updatedCount++;
             }
 
@@ -3214,7 +3337,7 @@
             if (Object.prototype.hasOwnProperty.call(statuses,raw)) return {kind:'value',value:statuses[raw]};
             if (!/^\d+(?:\.\d+)?$/.test(raw)) return {kind:'invalid'};
             const n = Number(raw);
-            return Number.isFinite(n) && n>=0 && n<=100 ? {kind:'value',value:n} : {kind:'invalid'};
+            return Number.isFinite(n) && n>=0 && n<=gradeMax(matrixContext?.view?.cls || document.getElementById('classSectionSelect').value) ? {kind:'value',value:n} : {kind:'invalid'};
         }
         const matrixIndexHeaders = ['ت','تسلسل','التسلسل','رقم','الرقم','رقم التسلسل','رقم الطالب','no','number','index','#'].map(matrixHeaderKey);
         const matrixNameHeaders = ['اسم','الاسم','اسم الطالب','اسم التلميذ','اسم التلميذة','اسم الطالبة','name','student'].map(matrixHeaderKey);
@@ -3281,7 +3404,7 @@
             return rows.sort((a,b)=>a.index-b.index);
         }
         function matrixOldGrade(sub, name, col) {
-            const grades=schoolDb.grades[sub] || {};
+            const grades=classGrades(matrixContext.view.cls)[sub] || {};
             const row=own(grades,name) ? grades[name] : null;
             return parseGradeToken(row?.[col],{stripLegacyZero:false});
         }
@@ -3354,7 +3477,7 @@
             matrixApplying=true; validateMatrixReview();
             try {
                 if (!matrixContextCurrent()) throw new Error('تغير السجل قبل الحفظ.');
-                const grades=schoolDb.grades[view.sub] || (schoolDb.grades[view.sub]={});
+                const grades=classGrades(view.cls)[view.sub] || (classGrades(view.cls)[view.sub]={});
                 for (const x of r.changes) {
                     if (!own(grades,x.name)) Object.defineProperty(grades,x.name,{value:['','','','','','','',''],writable:true,enumerable:true,configurable:true});
                     grades[x.name][x.col]=x.value;
@@ -3429,8 +3552,43 @@
             "السادس الابتدائي - ب": []
         };
 
-        let schoolDb = { grades: {} };
-        subjects.forEach(sub => { schoolDb.grades[sub] = {}; });
+        classesList.forEach(c => { if (!classStudentsMap[c]) classStudentsMap[c] = []; });
+        let gradesByClass = Object.fromEntries(classesList.map(c => [c, Object.fromEntries(subjects.map(sub => [sub, {}]))]));
+        function classGrades(cls) {
+            if (!gradesByClass[cls]) gradesByClass[cls] = Object.fromEntries(subjects.map(sub => [sub, {}]));
+            return gradesByClass[cls];
+        }
+        let controlFields = {};
+        const primaryClass = cls => /^(الأول|الثاني|الثالث|الرابع) الابتدائي/.test(cls || '');
+        const gradeMax = cls => primaryClass(cls) ? 10 : 100;
+        const passMark = cls => gradeMax(cls) / 2;
+        const subjectLabel = (sub, cls) => primaryClass(cls) && sub === 'الاجتماعيات' ? 'التربية الأخلاقية' : sub;
+        const controlKey = (...parts) => 'ctl_' + JSON.stringify(parts);
+        const controlGet = (...parts) => controlFields[controlKey(...parts)];
+        function controlSet(parts, v) {
+            if (!isAdmin()) return;
+            controlFields[controlKey(...parts)] = v;
+            persistLocally();
+        }
+        const defaultPolicy = {maxFailureAllowed:2, decisionGraceMode:'enabled'};
+        function controlPolicy(cls) { return { ...defaultPolicy, ...(controlGet('policy',cls)||{}) }; }
+        function syncControlPolicy() {
+            const cls = document.getElementById('reportClassFilter').value;
+            const policy = controlPolicy(cls);
+            document.getElementById('maxFailureAllowed').value = String(policy.maxFailureAllowed);
+            document.getElementById('decisionGraceMode').value = primaryClass(cls) ? 'disabled' : policy.decisionGraceMode;
+            document.getElementById('decisionGraceMode').disabled = !isAdmin() || primaryClass(cls);
+        }
+        window.updateControlPolicy = function() {
+            if (!isAdmin()) return;
+            const cls = document.getElementById('reportClassFilter').value;
+            controlSet(['policy',cls], {maxFailureAllowed:Number(document.getElementById('maxFailureAllowed').value)||2,
+                decisionGraceMode:primaryClass(cls)?'disabled':document.getElementById('decisionGraceMode').value});
+            generateStudentReport();
+        };
+        function extractControlSettings(settings) {
+            return Object.fromEntries(Object.entries(settings||{}).filter(([k])=>k.startsWith('ctl_')));
+        }
 
         function getStorageKey(academicYear) {
             return localNamespace() + "local_db_" + normalizeWesternDigits(academicYear).replace(/\s+/g, '');
@@ -3454,17 +3612,18 @@
         const initialState = stateSnapshot();
 
         function stateSnapshot() {
-            const grades = {};
-            for (const sub of subjects) {
-                grades[sub] = {};
-                for (const [st, row] of Object.entries(schoolDb.grades[sub] || {})) {
-                    grades[sub][st] = sanitizeGradesRow(row, false);
+            const byClass = {};
+            for (const cls of classesList) {
+                byClass[cls] = {};
+                for (const sub of subjects) {
+                    byClass[cls][sub] = {};
+                    for (const [st,row] of Object.entries(classGrades(cls)[sub]||{}))
+                        byClass[cls][sub][st] = sanitizeGradesRow(row,false);
                 }
             }
             return clone({ customHeaders, globalPrincipalName, globalSchoolName, globalDirectorate,
-                teachersMap, classGuidesMap, deletedStudentsMap, classStudentsMap, grades, savedYearsList });
+                teachersMap, classGuidesMap, deletedStudentsMap, classStudentsMap, gradesByClass:byClass, controlFields, savedYearsList });
         }
-
         function restoreState(data) {
             customHeaders = { ...initialState.customHeaders, ...data.customHeaders };
             globalPrincipalName = data.globalPrincipalName ?? initialState.globalPrincipalName;
@@ -3474,10 +3633,17 @@
             classGuidesMap = { ...initialState.classGuidesMap, ...data.classGuidesMap };
             deletedStudentsMap = { ...clone(initialState.deletedStudentsMap), ...data.deletedStudentsMap };
             classStudentsMap = { ...clone(initialState.classStudentsMap), ...data.classStudentsMap };
-            schoolDb = { grades: { ...clone(initialState.grades), ...data.grades } };
+            controlFields = { ...(data.controlFields || {}) };
+            gradesByClass = clone(initialState.gradesByClass);
             for (const cls of classesList) {
                 const deleted = new Set(deletedStudentsMap[cls] || []);
                 classStudentsMap[cls] = (classStudentsMap[cls] || []).filter(st => !deleted.has(st));
+                for (const sub of subjects) {
+                    const rows = data.gradesByClass?.[cls]?.[sub] || data.grades?.[sub] || {};
+                    for (const st of classStudentsMap[cls]) {
+                        if (own(rows, st)) classGrades(cls)[sub][st] = sanitizeGradesRow(rows[st],false);
+                    }
+                }
             }
         }
 
@@ -3544,10 +3710,12 @@
             const settings = changedFields(
                 { principal: before.globalPrincipalName, schoolName: before.globalSchoolName, directorate: before.globalDirectorate },
                 { principal: after.globalPrincipalName, schoolName: after.globalSchoolName, directorate: after.globalDirectorate });
+            const allControlPatch = changedFields(before.controlFields, after.controlFields);
+            const controlPatch = Object.fromEntries(Object.entries(allControlPatch).filter(([key])=>['policy','committee','image'].includes(controlParts(key)[0])));
             const teacherPatch = changedFields(before.teachersMap, after.teachersMap);
             const guidePatch = changedFields(before.classGuidesMap, after.classGuidesMap);
-            if (Object.keys(headers).length || Object.keys(settings).length || Object.keys(teacherPatch).length || Object.keys(guidePatch).length) {
-                changes.push({ docId: "global_headers_" + buildYearSafeKey(year), year, headers, settings, teacherPatch, guidePatch });
+            if (Object.keys(headers).length || Object.keys(settings).length || Object.keys(controlPatch).length || Object.keys(teacherPatch).length || Object.keys(guidePatch).length) {
+                changes.push({ docId: "global_headers_" + buildYearSafeKey(year), year, headers, settings:{...settings,...controlPatch}, teacherPatch, guidePatch });
             }
             for (const cls of classesList) {
                 const oldStudents = before.classStudentsMap[cls] || [];
@@ -3562,8 +3730,8 @@
                 for (const sub of subjects) {
                     const cells = [];
                     for (const st of students) {
-                        const old = sanitizeGradesRow(before.grades[sub]?.[st], false);
-                        const next = sanitizeGradesRow(after.grades[sub]?.[st], false);
+                        const old = sanitizeGradesRow(before.gradesByClass?.[cls]?.[sub]?.[st], false);
+                        const next = sanitizeGradesRow(after.gradesByClass?.[cls]?.[sub]?.[st], false);
                         // المصفوفة تُدمج خانة بخانة، بما في ذلك الصفر والمسح المقصود.
                         for (const i of editableGradeIndices) {
                             if (!same(old[i], next[i])) cells.push([st, i, next[i]]);
@@ -3572,9 +3740,10 @@
                     const info = { ...settings };
                     if (own(teacherPatch, sub)) info.teacher = teacherPatch[sub];
                     if (own(guidePatch, cls)) info.classGuide = guidePatch[cls];
-                    if (rosterChanged || cells.length || Object.keys(info).length) {
+                    const studentControlPatch = Object.fromEntries(Object.entries(allControlPatch).filter(([key])=>subjectControlField(key,cls,sub)));
+                    if (rosterChanged || cells.length || Object.keys(info).length || Object.keys(studentControlPatch).length) {
                         changes.push({ docId: cloudDocId(year, cls, sub), year, cls, sub,
-                            cells, add, remove, deleteAdd, deleteRemove, seedStudents: students, info,
+                            cells, add, remove, deleteAdd, deleteRemove, seedStudents: students, info, studentControlPatch,
                             seedInfo: { principal: after.globalPrincipalName, schoolName: after.globalSchoolName,
                                 directorate: after.globalDirectorate, teacher: after.teachersMap[sub], classGuide: after.classGuidesMap[cls] } });
                     }
@@ -3589,7 +3758,7 @@
                 const now = stateSnapshot();
                 const allChanges = makeChanges(baseline, now, activeYear);
                 const changes = isAdmin() ? allChanges : allChanges.filter(p => p.sub === sessionSubject && p.cls === sessionClass && p.cells.length).map(p => ({
-                    ...p, add: [], remove: [], deleteAdd: [], deleteRemove: [], info: {}, teacherOnly: true
+                    ...p, add: [], remove: [], deleteAdd: [], deleteRemove: [], info: {}, studentControlPatch:{}, teacherOnly: true
                 }));
                 if (changes.length) {
                     const queue = readPending();
@@ -3623,6 +3792,7 @@
                 result.classGuidesMap = { ...result.classGuidesMap, ...patch.guidePatch };
                 return result;
             }
+            if(Object.keys(patch.studentControlPatch||{}).length)result.controlData={...(result.controlData||{}),...patch.studentControlPatch};
             const roster = new Set(Array.isArray(result.students) ? result.students : patch.seedStudents);
             const deleted = new Set(result.deletedStudents || []);
             for (const st of [...patch.remove, ...patch.deleteAdd]) { roster.delete(st); deleted.add(st); }
@@ -3759,7 +3929,7 @@
                     const data = JSON.parse(raw);
                     restoreState(data);
                     // احتفظ بالنسخة القديمة قبل أول تحديث، لاسترجاع أي درجات لم تُرفع سابقاً.
-                    if (data.syncSchema !== 2 && !localStorage.getItem(getStorageKey(academicYear) + "_legacy_backup")) {
+                    if ((!data.gradesByClass || data.syncSchema !== 2) && !localStorage.getItem(getStorageKey(academicYear) + "_legacy_backup")) {
                         localStorage.setItem(getStorageKey(academicYear) + "_legacy_backup", raw);
                     }
                     if (Array.isArray(data.savedYearsList)) savedYearsList = Array.from(new Set([...data.savedYearsList, ...savedYearsList]));
@@ -3767,6 +3937,7 @@
                 for (const patch of readPending().filter(p => getStorageKey(p.year) === getStorageKey(academicYear))) {
                     if (!patch.sub) {
                         Object.assign(customHeaders, patch.headers || {});
+                        Object.assign(controlFields,extractControlSettings(patch.settings));
                         Object.assign(teachersMap, patch.teacherPatch || {});
                         Object.assign(classGuidesMap, patch.guidePatch || {});
                         if (own(patch.settings, 'principal')) globalPrincipalName = patch.settings.principal;
@@ -3775,11 +3946,12 @@
                         continue;
                     }
                     const cachedDoc = { students: classStudentsMap[patch.cls], deletedStudents: deletedStudentsMap[patch.cls],
-                        grades: schoolDb.grades[patch.sub] };
+                        grades: classGrades(patch.cls)[patch.sub], controlData: Object.fromEntries(Object.entries(controlFields).filter(([k])=>subjectControlField(k,patch.cls,patch.sub))) };
                     const data = patch.teacherOnly ? applyTeacherPatch(cachedDoc, patch) : applyCloudPatch(cachedDoc, patch);
                     classStudentsMap[patch.cls] = data.students;
                     deletedStudentsMap[patch.cls] = data.deletedStudents;
-                    schoolDb.grades[patch.sub] = data.grades;
+                    classGrades(patch.cls)[patch.sub] = data.grades;
+                    Object.assign(controlFields,extractControlSettings(data.controlData));
                 }
                 baseline = stateSnapshot();
                 storageFailure = false;
@@ -3913,6 +4085,7 @@
             if (isTeacher()) { document.getElementById('subjectSelect').value = sessionSubject; document.getElementById('classSectionSelect').value = sessionClass; }
             const currentSub = document.getElementById('subjectSelect').value;
             const currentClass = document.getElementById('classSectionSelect').value;
+            document.querySelectorAll('#subjectSelect option').forEach(o=>o.textContent=subjectLabel(o.value,currentClass));
             const academicYear = document.getElementById('globalAcademicYear').value;
 
             try { loadFromLocalStorage(academicYear); }
@@ -3923,7 +4096,7 @@
             }
             if (storageFailure) { pendingStatus(); return; }
 
-            document.getElementById('currentSubjectTitle').innerText = `سجل درجات مادة: ${currentSub} (${currentClass}) - العام الدراسي: ${academicYear}`;
+            document.getElementById('currentSubjectTitle').innerText = `سجل درجات مادة: ${subjectLabel(currentSub,currentClass)} (${currentClass}) - الدرجة من ${gradeMax(currentClass)} - العام الدراسي: ${academicYear}`;
             
             document.getElementById('teacherNameEntry').value = teachersMap[currentSub] || 'قاسم ناظم موسى';
             document.getElementById('principalNameEntry').value = globalPrincipalName;
@@ -3946,7 +4119,8 @@
             const addModal = document.getElementById('addStudentModal');
             if (addModal && !addModal.classList.contains('hidden')) return true;
             const el = document.activeElement;
-            return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && !el.readOnly &&
+            if (document.getElementById('controlSettingsModal')?.open || el?.closest('.ctl-decision')) return true;
+            return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') && !el.readOnly &&
                 el.type !== 'checkbox' && el.type !== 'radio';
         }
 
@@ -3990,10 +4164,11 @@
                 }
                 for (let i = 0; i < subs.length; i++) {
                     const sub = subs[i], data = docs[i + 1];
+                    Object.assign(controlFields,extractControlSettings(data?.controlData));
                     // الخادم هو المصدر المعتمد؛ التغييرات المحلية الجديدة مدمجة أعلاه فقط.
                     // درجات النسخة القديمة محفوظة في النسخة الاحتياطية ويمكن استعادتها يدوياً.
                     for (const st of classStudentsMap[view.cls] || []) {
-                        schoolDb.grades[sub][st] = sanitizeGradesRow(data?.grades?.[st], false);
+                        classGrades(view.cls)[sub][st] = sanitizeGradesRow(data?.grades?.[st], false);
                     }
                     const info = data?.schoolInfo || {};
                     if (own(info, 'principal')) globalPrincipalName = info.principal;
@@ -4002,6 +4177,7 @@
                     if (own(info, 'teacher')) teachersMap[sub] = info.teacher;
                     if (own(info, 'classGuide')) classGuidesMap[view.cls] = info.classGuide;
                 }
+                Object.assign(controlFields,extractControlSettings(head.settings));
                 if (own(head.settings, 'principal')) globalPrincipalName = head.settings.principal;
                 if (own(head.settings, 'schoolName')) globalSchoolName = head.settings.schoolName;
                 if (own(head.settings, 'directorate')) globalDirectorate = head.settings.directorate;
@@ -4076,15 +4252,15 @@
             }
             const cells = [];
             for (const st of classStudentsMap[view.cls] || []) {
-                const local = sanitizeGradesRow(backup.grades?.[view.sub]?.[st], false);
-                const remote = sanitizeGradesRow(schoolDb.grades[view.sub]?.[st], false);
+                const local = sanitizeGradesRow(backup.gradesByClass?.[view.cls]?.[view.sub]?.[st] ?? backup.grades?.[view.sub]?.[st], false);
+                const remote = sanitizeGradesRow(classGrades(view.cls)[view.sub]?.[st], false);
                 for (const i of editableGradeIndices) {
                     if (isEmptyGrade(remote[i]) && !isEmptyGrade(local[i])) cells.push([st, i, local[i]]);
                 }
             }
             if (!cells.length) return alert("لا توجد درجات محلية قديمة في خانات سحابية فارغة لهذا الصف والمادة.");
             if (!confirm("تم العثور على " + cells.length + " درجة محلية في خانات سحابية فارغة. استعدها فقط إن كانت صحيحة وليست درجات مسحتها عمداً. هل تريد استعادتها؟")) return;
-            for (const [st, i, val] of cells) schoolDb.grades[view.sub][st][i] = val;
+            for (const [st, i, val] of cells) classGrades(view.cls)[view.sub][st][i] = val;
             persistLocally(true);
             renderTable();
             await saveDataToCloud();
@@ -4108,8 +4284,8 @@
             }));
 
             studentsInClass.forEach(student => {
-                const rawRow = (schoolDb.grades[currentSub] && schoolDb.grades[currentSub][student])
-                    ? schoolDb.grades[currentSub][student]
+                const rawRow = (classGrades(currentClass)[currentSub] && classGrades(currentClass)[currentSub][student])
+                    ? classGrades(currentClass)[currentSub][student]
                     : ['', '', '', '', '', '', '', ''];
                 const metrics = computeStudentSubjectMetrics(rawRow, { stripLegacyZero: false });
                 const g = metrics.sanitized;
@@ -4134,7 +4310,7 @@
                     }
 
                     const numVal = typeof val === 'number' ? val : parseFloat(val);
-                    if (!isNaN(numVal) && numVal >= 50) {
+                    if (!isNaN(numVal) && numVal >= passMark(currentClass)) {
                         columnStats[colIndex].passed++;
                     } else {
                         columnStats[colIndex].failed++;
@@ -4208,9 +4384,9 @@
             }
 
             studentsInClass.forEach((student, index) => {
-                if (!schoolDb.grades[currentSub]) schoolDb.grades[currentSub] = {};
-                const cleanedRow = sanitizeGradesRow(schoolDb.grades[currentSub][student], false);
-                schoolDb.grades[currentSub][student] = cleanedRow;
+                if (!classGrades(currentClass)[currentSub]) classGrades(currentClass)[currentSub] = {};
+                const cleanedRow = sanitizeGradesRow(classGrades(currentClass)[currentSub][student], false);
+                classGrades(currentClass)[currentSub][student] = cleanedRow;
                 const g = cleanedRow;
                 const isNameSelected = selectedStudentIndices.has(index);
                 
@@ -4335,12 +4511,13 @@
                 if (!deletedStudentsMap[currentClass]) deletedStudentsMap[currentClass] = [];
                 deletedStudentsMap[currentClass] = Array.from(new Set([...deletedStudentsMap[currentClass], ...namesToDelete]));
 
+                namesToDelete.forEach(name=>moveStudentControl(currentClass,name));
                 classStudentsMap[currentClass] = currentList.filter(student => !namesToDelete.includes(student));
 
                 subjects.forEach(sub => {
-                    if (schoolDb.grades[sub]) {
+                    if (classGrades(currentClass)[sub]) {
                         namesToDelete.forEach(student => {
-                            delete schoolDb.grades[sub][student];
+                            delete classGrades(currentClass)[sub][student];
                         });
                     }
                 });
@@ -4359,18 +4536,19 @@
             if (!student) return;
 
             const parsedVal = parseGradeToken(input.value, { stripLegacyZero: false });
-            if (!schoolDb.grades[subject]) schoolDb.grades[subject] = {};
-            if (!schoolDb.grades[subject][student]) {
-                schoolDb.grades[subject][student] = ['', '', '', '', '', '', '', ''];
+            if(typeof parsedVal==='number' && (parsedVal<0||parsedVal>gradeMax(currentClass))) { input.setCustomValidity('الدرجة خارج الحد المسموح'); input.reportValidity(); input.value=formatGradeForDisplay(classGrades(currentClass)[subject]?.[student]?.[index]); input.setCustomValidity(''); return; }
+            if (!classGrades(currentClass)[subject]) classGrades(currentClass)[subject] = {};
+            if (!classGrades(currentClass)[subject][student]) {
+                classGrades(currentClass)[subject][student] = ['', '', '', '', '', '', '', ''];
             }
-            schoolDb.grades[subject][student][index] = parsedVal;
+            classGrades(currentClass)[subject][student][index] = parsedVal;
 
             if (isEmptyGrade(parsedVal) && isEmptyKeyword(normalizeArabicText(input.value))) {
                 input.value = '';
             }
 
             const row = input.closest('tr');
-            calcRowValues(row, schoolDb.grades[subject][student]);
+            calcRowValues(row, classGrades(currentClass)[subject][student]);
             
             updateFooterStats(subject, currentClass);
             persistLocally();
@@ -4382,11 +4560,11 @@
             if (!student) return;
 
             const val = parseGradeToken(input.value, { stripLegacyZero: false });
-            if (!schoolDb.grades[subject]) schoolDb.grades[subject] = {};
-            if (!schoolDb.grades[subject][student]) {
-                schoolDb.grades[subject][student] = ['', '', '', '', '', '', '', ''];
+            if (!classGrades(currentClass)[subject]) classGrades(currentClass)[subject] = {};
+            if (!classGrades(currentClass)[subject][student]) {
+                classGrades(currentClass)[subject][student] = ['', '', '', '', '', '', '', ''];
             }
-            schoolDb.grades[subject][student][index] = val;
+            classGrades(currentClass)[subject][student][index] = val;
             input.value = formatGradeForDisplay(val);
             persistLocally();
         }
@@ -4431,13 +4609,15 @@
             const cleanName = newName.trim();
             if(!cleanName || cleanName === oldName) return;
 
+            if(classStudentsMap[className].includes(cleanName)){alert('الاسم موجود في الصف.');renderTable();return;}
+            moveStudentControl(className,oldName,cleanName);
             classStudentsMap[className][index] = cleanName;
             deletedStudentsMap[className] = [...new Set([...(deletedStudentsMap[className] || []), oldName])].filter(st => st !== cleanName);
 
             subjects.forEach(sub => {
-                if(schoolDb.grades[sub] && schoolDb.grades[sub][oldName]) {
-                    schoolDb.grades[sub][cleanName] = schoolDb.grades[sub][oldName];
-                    delete schoolDb.grades[sub][oldName];
+                if(classGrades(className)[sub] && classGrades(className)[sub][oldName]) {
+                    classGrades(className)[sub][cleanName] = classGrades(className)[sub][oldName];
+                    delete classGrades(className)[sub][oldName];
                 }
             });
             persistLocally();
@@ -4518,9 +4698,9 @@
             // إدراج الاسم في الموقع المطلوب؛ الدرجات مرتبطة بالأسماء لا بأرقام التسلسل.
             students.splice(insertionIndex, 0, cleanName);
             subjects.forEach(sub => {
-                if (!schoolDb.grades[sub]) schoolDb.grades[sub] = {};
-                if (!schoolDb.grades[sub][cleanName]) {
-                    schoolDb.grades[sub][cleanName] = ['', '', '', '', '', '', '', ''];
+                if (!classGrades(currentClass)[sub]) classGrades(currentClass)[sub] = {};
+                if (!classGrades(currentClass)[sub][cleanName]) {
+                    classGrades(currentClass)[sub][cleanName] = ['', '', '', '', '', '', '', ''];
                 }
             });
 
@@ -4547,10 +4727,11 @@
                 if (!deletedStudentsMap[className].includes(studentName)) {
                     deletedStudentsMap[className].push(studentName);
                 }
+                moveStudentControl(className,studentName);
                 classStudentsMap[className] = classStudentsMap[className].filter(s => s !== studentName);
                 subjects.forEach(sub => {
-                    if(schoolDb.grades[sub]) {
-                        delete schoolDb.grades[sub][studentName];
+                    if(classGrades(className)[sub]) {
+                        delete classGrades(className)[sub][studentName];
                     }
                 });
                 selectedGradeCells.clear();
@@ -4608,9 +4789,9 @@
                         if(!classStudentsMap[currentClass].includes(namePart)) {
                             classStudentsMap[currentClass].push(namePart);
                             subjects.forEach(sub => {
-                                if(!schoolDb.grades[sub]) schoolDb.grades[sub] = {};
-                                if(!schoolDb.grades[sub][namePart]) {
-                                    schoolDb.grades[sub][namePart] = ['', '', '', '', '', '', '', ''];
+                                if(!classGrades(currentClass)[sub]) classGrades(currentClass)[sub] = {};
+                                if(!classGrades(currentClass)[sub][namePart]) {
+                                    classGrades(currentClass)[sub][namePart] = ['', '', '', '', '', '', '', ''];
                                 }
                             });
                             addedCount++;
@@ -4627,6 +4808,7 @@
 
         window.updateReportStudentsList = function() {
             const selectedClass = document.getElementById('reportClassFilter').value;
+            syncControlPolicy();
             const studentSelect = document.getElementById('studentSelectReport');
             const prevValue = studentSelect.value;
             studentSelect.innerHTML = '';
@@ -4658,6 +4840,326 @@
             generateStudentReport();
         }
 
+        /* الكنترول والسجلات: محرك واحد للنتيجة دون تغيير الدرجات الأصلية. */
+        function arabicNumberWords(value) {
+            if (value === null || value === undefined || value === '') return '';
+            const n=Number(value);
+            if (!Number.isFinite(n) || n<0 || n>9999) return '';
+            if (!Number.isInteger(n)) {
+                const [whole,frac]=String(n).split('.');
+                return arabicNumberWords(Number(whole))+' فاصلة '+[...frac].map(x=>arabicNumberWords(Number(x))).join(' ');
+            }
+            const ones=['صفر','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة','عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
+            const tens=['','','عشرون','ثلاثون','أربعون','خمسون','ستون','سبعون','ثمانون','تسعون'];
+            const hundreds=['','مائة','مائتان','ثلاثمائة','أربعمائة','خمسمائة','ستمائة','سبعمائة','ثمانمائة','تسعمائة'];
+            const thousands=['','ألف','ألفان','ثلاثة آلاف','أربعة آلاف','خمسة آلاف','ستة آلاف','سبعة آلاف','ثمانية آلاف','تسعة آلاف'];
+            if(n<20)return ones[n];
+            if(n<100)return (n%10?ones[n%10]+' و':'')+tens[Math.floor(n/10)];
+            if(n<1000)return hundreds[Math.floor(n/100)]+(n%100?' و'+arabicNumberWords(n%100):'');
+            return thousands[Math.floor(n/1000)]+(n%1000?' و'+arabicNumberWords(n%1000):'');
+        }
+        const graceBudget = mode => mode==='ten'?10:mode==='enabled'?5:0;
+        const controlParts = key => {try{return JSON.parse(key.slice(4))}catch(_){return []}};
+        function moveStudentControl(cls,oldName,newName=null) {
+            for(const [key,value] of Object.entries(controlFields)){
+                const parts=controlParts(key);
+                if(parts[1]!==cls||parts[2]!==oldName||!['registration','second','decision'].includes(parts[0]))continue;
+                if(newName){const next=[...parts];next[2]=newName;controlFields[controlKey(...next)]=value;}
+                controlFields[key]=null;
+            }
+        }
+        const subjectControlField = (key,cls,sub) => {
+            const p=controlParts(key);
+            return p[1]===cls && ((p[0]==='registration' && sub===subjects[0]) ||
+                (p[0]==='second' && p[3]===sub) || (p[0]==='decision' && p[5]===sub));
+        };
+        function personalControlPolicy(data,name) {
+            const fields=Object.fromEntries(Object.entries(data.control||{}).filter(([k])=> {
+                const p=controlParts(k);return p[1]===data.cls && p[2]===name && ['decision','second'].includes(p[0]);
+            }));
+            return {...data.policy, controlFields:fields};
+        }
+        function studentControlValue(cls,name,type,sub,stage='',group='') {
+            const parts=type==='decision'?[type,cls,name,stage,group,sub]:type==='second'?[type,cls,name,sub]:[type,cls,name];
+            if(isStudent()) return studentAccessMeta?.policy?.controlFields?.[controlKey(...parts)];
+            return controlGet(...parts);
+        }
+        function stageGrade(m,stage) {
+            if(m.specialStatus)return null;
+            if(stage==='annual')return m.annual;
+            if(stage==='midterm')return isNumericGrade(m.sanitized[3])?toNumericGradeValue(m.sanitized[3]):null;
+            if(stage==='term1')return m.m1;
+            if(stage==='term2')return m.m2;
+            return m.finalGrade;
+        }
+        function evaluateControlStudent(cls,name,stage='first',policy=controlPolicy(cls)) {
+            const max=gradeMax(cls), pass=max/2;
+            if(stage==='second') {
+                const first=evaluateControlStudent(cls,name,'first',policy);
+                const rows=first.rows.map(row=>{
+                    const eligible=first.status==='مكمل' && row.hasGrade && !row.isPassed;
+                    const input=eligible?studentControlValue(cls,name,'second',row.sub):null;
+                    const retake=input==='غائب'?0:(typeof input==='number' && input>=0 && input<=max?input:null);
+                    const effective=eligible?(retake===null||row.annual===null?null:schoolRound((row.annual+retake)/2)):row.effective;
+                    return {...row,eligible,retake:input,secondGrade:retake,effective,hasGrade:eligible?retake!==null:row.hasGrade,isPassed:effective!==null && effective>=pass};
+                });
+                return finishControl(rows,cls,stage,policy,first.pending,first.status==='مكمل'?null:first.status);
+            }
+            const rows=subjects.map(sub=>{
+                const m=computeStudentSubjectMetrics(classGrades(cls)[sub]?.[name],{stripLegacyZero:false});
+                const invalid=m.sanitized.some(x=>typeof x==='number' && (!Number.isFinite(x)||x<0||x>max));
+                const value=invalid?null:stageGrade(m,stage);
+                return {sub,g:m.sanitized,m1:m.m1,m2:m.m2,annual:m.annual,finalGrade:value,
+                    effective:value,hasGrade:value!==null,isPassed:value!==null&&value>=pass,
+                    byGrace:false,invalid,specialStatus:m.specialStatus,canShowFinal:m.canShowFinal};
+            });
+            let remaining=max===100 && ['first','annual'].includes(stage)?graceBudget(policy.decisionGraceMode):0;
+            const pending=[];
+            // نفس أولوية النسخة الأصلية: الأعلى في النهائية ثم الأقل في السعي.
+            // عند تساوي النهائية والسعي بين المواد وعدم كفاية الرصيد يختار المسؤول.
+            if(remaining && rows.every(x=>x.hasGrade&&!x.specialStatus)) {
+                const candidates=rows.filter(x=>!x.isPassed && x.finalGrade>=pass-remaining && x.finalGrade<pass)
+                    .sort((a,b)=>b.finalGrade-a.finalGrade||(a.annual??0)-(b.annual??0));
+                for(let i=0;i<candidates.length && remaining>0;) {
+                    const start=candidates[i]; let j=i+1;
+                    while(j<candidates.length && candidates[j].finalGrade===start.finalGrade && candidates[j].annual===start.annual)j++;
+                    const group=candidates.slice(i,j), cost=pass-start.finalGrade, slots=Math.min(group.length,Math.floor(remaining/cost));
+                    if(slots===0){i=j;continue}
+                    const id=JSON.stringify([stage,policy.decisionGraceMode,start.finalGrade,start.annual,slots,group.map(x=>x.sub).sort()]);
+                    let chosen=group;
+                    if(slots<group.length) {
+                        chosen=group.filter(x=>studentControlValue(cls,name,'decision',x.sub,stage,id)===true);
+                        if(chosen.length!==slots) {pending.push({id,group:group.map(x=>x.sub),slots,cost,remaining});break;}
+                    }
+                    chosen.forEach(x=>{x.byGrace=true;x.isPassed=true;x.effective=pass;remaining-=cost;});
+                    i=j;
+                }
+            }
+            return finishControl(rows,cls,stage,policy,pending);
+        }
+        function finishControl(rows,cls,stage,policy,pending=[],forced=null) {
+            const fail=rows.filter(x=>x.hasGrade&&!x.isPassed);
+            const grace=rows.filter(x=>x.byGrace);
+            const statusValue=rows.find(x=>x.specialStatus)?.specialStatus;
+            const missing=rows.some(x=>!x.hasGrade);
+            let status=forced||statusValue||(pending.length?'بانتظار قرار اللجنة':missing?'غير مكتملة':fail.length===0?'ناجح':
+                stage==='second'||fail.length>Number(policy.maxFailureAllowed||2)?'راسب':'مكمل');
+            if(stage==='second' && forced==='مكمل')status='غير مكتملة';
+            const label=x=>subjectLabel(x.sub,cls);
+            const failedNames=fail.map(label).join(' و');
+            const graceNames=grace.map(label).join(' و');
+            let result=status;
+            if(status==='ناجح'&&graceNames)result='ناجح بقرار من '+graceNames;
+            if(status==='مكمل')result='مكمل من '+failedNames+(graceNames?' — قرار من '+graceNames:'');
+            if(status==='راسب'&&graceNames)result+=' — قرار من '+graceNames;
+            if(status==='غير مكتملة'&&graceNames)result+=' — قرار من '+graceNames;
+            const total=status==='ناجح'&&rows.every(x=>typeof x.effective==='number')?rows.reduce((a,x)=>a+x.effective,0):null;
+            return {rows,failed:fail,grace,status,result,total,pending,average:total===null?null:schoolRound(total/rows.length)};
+        }
+        const html=escapeHTML;
+        const gradeText=v=>v===null||v===undefined?'':html(formatGradeForDisplay(v));
+        const gradeCell=(value,cls,extra='')=>{
+            const fail=typeof value==='number'&&value<passMark(cls);
+            return '<td class="'+(fail?'ctl-fail ':'')+extra+'">'+gradeText(value)+'</td>';
+        };
+        function resultCell(row,cls) {
+            if(row.invalid)return '<td class="ctl-fail">راجع الدرجة</td>';
+            if(row.specialStatus)return '<td>'+html(row.specialStatus)+'</td>';
+            if(row.byGrace && row.effective===passMark(cls))return '<td class="ctl-fail">'+gradeText(row.finalGrade)+'<sup> '+gradeText(row.effective)+' قرار</sup></td>';
+            return gradeCell(row.effective,cls);
+        }
+        function decisionUI(cls,student,stage,e) {
+            if(!e.pending.length)return '';
+            if(!isAdmin())return '<p class="ctl-pending">بانتظار قرار اللجنة الامتحانية</p>';
+            return e.pending.map(p=>'<div class="ctl-decision no-print" data-cls="'+html(cls)+'" data-student="'+html(student)+'" data-stage="'+html(stage)+'" data-group="'+html(p.id)+'"><strong>قرار اللجنة الامتحانية — اختر '+toArabicDigits(p.slots)+' من المواد المتساوية</strong> <span>(رصيد '+toArabicDigits(p.remaining)+'، لكل مادة '+toArabicDigits(p.cost)+')</span>'+
+                Array.from({length:p.slots},(_,i)=>'<select aria-label="المادة '+(i+1)+'"><option value="">اختر المادة</option>'+p.group.map(sub=>'<option value="'+html(sub)+'">'+html(subjectLabel(sub,cls))+'</option>').join('')+'</select>').join('')+
+                '<button type="button" onclick="approveControlDecision(this)">اعتماد القرار</button></div>').join('');
+        }
+        window.approveControlDecision=function(button) {
+            if(!isAdmin())return;
+            const box=button.closest('.ctl-decision'), {cls,student,stage,group}=box.dataset;
+            const e=evaluateControlStudent(cls,student,stage), p=e.pending.find(x=>x.id===group);
+            const picked=[...box.querySelectorAll('select')].map(x=>x.value);
+            if(!p||picked.length!==p.slots||new Set(picked).size!==p.slots||picked.some(x=>!p.group.includes(x)))return alert('اختر المواد المختلفة المستحقة للقرار أولاً.');
+            if(!confirm('اعتماد القرار في: '+picked.map(x=>subjectLabel(x,cls)).join(' و')+'؟'))return;
+            p.group.forEach(sub=>{controlFields[controlKey('decision',cls,student,stage,group,sub)]=picked.includes(sub);});
+            persistLocally();generateStudentReport();
+        };
+        window.resetControlDecision=function(el) {
+            if(!isAdmin())return;
+            const {cls,student,stage}=el.dataset;
+            if(!confirm('إلغاء اختيار اللجنة وإعادة احتسابه لهذا الطالب؟'))return;
+            for(const k of Object.keys(controlFields)){
+                const p=controlParts(k);if(p[0]==='decision'&&p[1]===cls&&p[2]===student&&p[3]===stage)controlFields[k]=false;
+            }
+            persistLocally();generateStudentReport();
+        };
+        function resetDecisionUI(cls,student,stage) {
+            if(!isAdmin()||!Object.entries(controlFields).some(([k,v])=>{const p=controlParts(k);return v===true&&p[0]==='decision'&&p[1]===cls&&p[2]===student&&p[3]===stage}))return '';
+            return '<button class="no-print ctl-reset" type="button" data-cls="'+html(cls)+'" data-student="'+html(student)+'" data-stage="'+html(stage)+'" onclick="resetControlDecision(this)">إعادة اختيار قرار اللجنة</button>';
+        }
+        function registrationUI(cls,student) {
+            const val=studentControlValue(cls,student,'registration')||'';
+            if(!isAdmin())return html(val);
+            return '<span class="ctl-print-only">'+html(val)+'</span><input class="ctl-reg no-print" aria-label="رقم القيد" data-cls="'+html(cls)+'" data-student="'+html(student)+'" value="'+html(val)+'" placeholder="رقم القيد" maxlength="30" onchange="saveControlRegistration(this)">';
+        }
+        window.saveControlRegistration=function(el){
+            if(!isAdmin())return;
+            const {cls,student}=el.dataset;
+            controlSet(['registration',cls,student],el.value.trim());
+            generateStudentReport();
+        };
+        window.saveSecondGrade=function(el){
+            if(!isAdmin())return;
+            const {cls,student,sub}=el.dataset;
+            const first=evaluateControlStudent(cls,student);
+            if(first.status!=='مكمل'||!first.failed.some(x=>x.sub===sub))return alert('المادة غير مؤهلة للدور الثاني.');
+            const raw=normalizeWesternDigits(el.value).trim(), parsed=parseGradeToken(raw);
+            if(raw!==''&&parsed!=='غائب'&&(!/^\d+(\.\d+)?$/.test(raw)||typeof parsed!=='number'||parsed<0||parsed>gradeMax(cls))) {
+                alert('أدخل درجة من صفر إلى '+gradeMax(cls)+' أو غائب، أو اتركها فارغة.');generateStudentReport();return;
+            }
+            controlSet(['second',cls,student,sub],raw===''?null:parsed);
+            generateStudentReport();
+        };
+        function secondInput(cls,student,row) {
+            const value=row.retake;
+            if(!row.eligible)return '';
+            if(!isAdmin())return gradeText(value);
+            return '<span class="ctl-print-only">'+gradeText(value)+'</span><input aria-label="درجة الدور الثاني - '+html(subjectLabel(row.sub,cls))+'" class="ctl-retake no-print" data-cls="'+html(cls)+'" data-student="'+html(student)+'" data-sub="'+html(row.sub)+'" value="'+gradeText(value)+'" placeholder="—" onchange="saveSecondGrade(this)">';
+        }
+        function controlSummaryUI(cls,student,one,second) {
+            return '<div class="ctl-summary"><strong>النتيجة: '+html(one.result)+'</strong> • المجموع رقماً: '+gradeText(one.total)+' • كتابةً: '+html(arabicNumberWords(one.total))+'</div>'+
+                decisionUI(cls,student,'first',one)+resetDecisionUI(cls,student,'first')+
+                (one.status==='مكمل'?'<div class="ctl-retake-panel no-print"><strong>إدخال درجات الدور الثاني</strong> '+second.rows.filter(x=>x.eligible).map(row=>'<label>'+html(subjectLabel(row.sub,cls))+' '+secondInput(cls,student,row)+'</label>').join('')+'</div><div class="ctl-summary">نتيجة الدور الثاني: '+html(second.result)+(second.total!==null?' — المجموع: '+gradeText(second.total)+' '+html(arabicNumberWords(second.total)):'')+'</div>':'');
+        }
+        const ctlUI=id=>document.getElementById(id);
+        function ctlStageLabel(stage){return {first:'الدور الأول',second:'الدور الثاني',annual:'السعي السنوي',midterm:'نصف السنة',term1:'النصف الأول',term2:'النصف الثاني'}[stage]||'الدور الأول'}
+        function ctlImage(kind) {
+            const val=controlGet('image',kind);
+            return typeof val==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(val)?'<img class="ctl-'+kind+'" src="'+val+'" alt="'+(kind==='logo'?'شعار الوزارة':'ختم المدرسة')+'">':'';
+        }
+        function ctlHeader(cls,year,title,subheading='') {
+            return '<div class="ctl-heading"><div>وزارة التربية<br>'+html(globalDirectorate)+'<br>'+html(globalSchoolName)+'<br>الصف والشعبة: '+html(cls)+'</div><div class="ctl-heading-main"><strong>'+html(title)+'</strong><br>'+html(subheading)+'<br>للعام الدراسي '+html(year)+'</div><div class="ctl-stamp-slot">'+(ctlImage('stamp')||'<span>موضع ختم المدرسة</span>')+'</div></div>';
+        }
+        function ctlStats(evals,stage) {
+            const count=status=>evals.filter(x=>x.status===status).length;
+            const participated=count('ناجح')+count('مكمل')+count('راسب');
+            const passed=count('ناجح'), decisions=evals.filter(e=>e.status==='ناجح'&&e.grace.length).length;
+            const labels=[['الكلي',evals.length],['المشتركون',participated],['الناجحون',passed],['ناجحون بقرار',decisions],['المكملون',count('مكمل')],['الراسبون',count('راسب')],['لم تحسم',count('غير مكتملة')+count('بانتظار قرار اللجنة')],['نسبة النجاح',participated?((100*passed/participated).toFixed(1)+'%'):'—']];
+            return '<div class="ctl-stats">'+labels.map(([name,n])=>'<span>'+html(name)+': <b>'+toArabicDigits(n)+'</b></span>').join('')+'</div>';
+        }
+        function ctlFooter(cls,page,count) {
+            return '<div class="ctl-footer"><span>مرشد الصف: '+html(classGuidesMap[cls]||'')+'</span><span>الصفحة '+toArabicDigits(page)+' / '+toArabicDigits(count)+'</span><span>مدير المدرسة<br>'+html(globalPrincipalName)+'<br>التوقيع: ................</span></div>';
+        }
+        function ctlCover(cls,year) {
+            return '<article class="ctl-sheet ctl-portrait ctl-cover"><div class="ctl-cover-top"><div>وزارة التربية<br>'+html(globalDirectorate)+'</div>'+ctlImage('logo')+'</div><div class="ctl-cover-school">إدارة '+html(globalSchoolName)+'</div><h1>سجل الدرجات</h1><h2>'+html(primaryClass(cls)?'للصفوف الأولية':'للصفين الخامس والسادس')+'</h2><p>'+html(cls)+'</p><p>للعام الدراسي '+html(year)+'</p></article>';
+        }
+        function ctlSignatures(cls,year,stage) {
+            const read=(type,n)=>String(controlGet('committee',type)||'').split('\n').map(x=>x.trim()).filter(Boolean);
+            const group=(label,values,n)=>'<h3>'+label+'</h3><div class="ctl-sign-grid" style="--sign-count:'+Math.min(6,Math.max(values.length,n))+'">'+Array.from({length:Math.max(values.length,n)},(_,i)=>'<div><div class="ctl-sign-line"></div><strong>'+html(values[i]||'........................')+'</strong><p>'+(i===0?'رئيس اللجنة':'عضو')+'</p></div>').join('')+'</div>';
+            return '<article class="ctl-sheet ctl-landscape ctl-signatures">'+ctlHeader(cls,year,'توقيعات اللجان',ctlStageLabel(stage))+group('اللجنة الامتحانية',read('exam'),4)+group('اللجنة التدقيقية',read('audit'),6)+'<div class="ctl-footer"><span></span><span></span><span>مدير المدرسة<br>'+html(globalPrincipalName)+'<br>التوقيع: ...................</span></div></article>';
+        }
+        function ctlControlTable(cls,names,evals,stage,allNames,portrait=false) {
+            const orderedSubjects=primaryClass(cls)?[subjects[0],subjects[1],subjects[3],subjects[2],subjects[4],subjects[5],subjects[7],subjects[6]]:[...subjects.slice(0,6),subjects[7],subjects[6]];
+            const rowHeads=orderedSubjects.map(sub=>'<th class="ctl-vertical"><span>'+html(subjectLabel(sub,cls))+'</span></th>').join('');
+            return '<table class="ctl-grid"><colgroup><col style="width:4%"><col style="width:7%"><col style="width:20%">'+orderedSubjects.map(()=>'<col style="width:'+(portrait?4:4.6)+'%">').join('')+'<col style="width:6%"><col style="width:12%"><col></colgroup><thead><tr><th rowspan="2">ت</th><th rowspan="2">رقم القيد</th><th rowspan="2">اسم التلميذ</th>'+rowHeads.replaceAll('<th class="ctl-vertical">','<th rowspan="2" class="ctl-vertical">')+'<th colspan="2">المجموع</th><th rowspan="2">النتيجة</th></tr><tr><th>رقماً</th><th>كتابةً</th></tr></thead><tbody>'+
+                evals.map((e,i)=>'<tr><td>'+toArabicDigits(allNames.indexOf(names[i])+1)+'</td><td>'+registrationUI(cls,names[i])+'</td><td class="ctl-name">'+html(names[i])+'</td>'+orderedSubjects.map(sub=>resultCell(e.rows.find(row=>row.sub===sub),cls)).join('')+'<td>'+gradeText(e.total)+'</td><td>'+html(arabicNumberWords(e.total))+'</td><td class="ctl-result">'+html(e.result)+'</td></tr>').join('')+'</tbody></table>';
+        }
+        function ctlIndividualRecord(cls,student,year,index,policy) {
+            const first=evaluateControlStudent(cls,student,'first',policy), second=evaluateControlStudent(cls,student,'second',policy);
+            const annual=evaluateControlStudent(cls,student,'annual',policy);
+            const order=[...subjects.slice(0,6),subjects[7],subjects[6]];
+            const rows=order.map(sub=>{
+                const row=first.rows.find(x=>x.sub===sub), last=second.rows.find(x=>x.sub===sub);
+                const cols=[row.g[0],row.g[1],row.g[2],row.m1,row.g[3],row.g[4],row.g[5],row.g[6],row.m2,row.annual,row.g[7]];
+                return '<tr><th class="ctl-name">'+html(subjectLabel(sub,cls))+'</th>'+cols.map(x=>gradeCell(x,cls)).join('')+resultCell(row,cls)+'<td>'+secondInput(cls,student,last)+'</td>'+resultCell(last,cls)+'</tr>';
+            }).join('');
+            const heads=['تشرين الأول','تشرين الثاني','كانون الأول','معدل الفصل الأول','امتحان نصف السنة','آذار','نيسان','أيار','معدل الفصل الثاني','معدل السعي السنوي','الامتحان النهائي','الدرجة النهائية','الدور الثاني','الدرجة الأخيرة'];
+            const result=first.status==='مكمل'&&second.status!=='غير مكتملة'?second:first;
+            return '<article class="ctl-sheet ctl-portrait ctl-individual">'+ctlHeader(cls,year,'سجل درجات الصفين الخامس والسادس')+
+                '<div class="ctl-student-meta"><div>درجة النجاح الكبرى: '+gradeMax(cls)+'<br>درجة النجاح الصغرى: '+passMark(cls)+'</div><div>التسلسل: '+toArabicDigits(index)+'<br>اسم التلميذ: '+html(student)+'<br>الصف والشعبة: '+html(cls)+'<br>رقم القيد: '+registrationUI(cls,student)+'</div></div>'+
+                '<table class="ctl-grid ctl-individual-grid"><colgroup><col style="width:22%">'+heads.map(()=>'<col>').join('')+'</colgroup><thead><tr><th rowspan="2">المواد الدراسية</th><th colspan="3">النصف الأول</th><th rowspan="2" class="ctl-vertical"><span>'+heads[3]+'</span></th><th rowspan="2" class="ctl-vertical"><span>'+heads[4]+'</span></th><th colspan="3">النصف الثاني</th>'+heads.slice(8).map(x=>'<th rowspan="2" class="ctl-vertical"><span>'+x+'</span></th>').join('')+'</tr><tr>'+[...heads.slice(0,3),...heads.slice(5,8)].map(x=>'<th class="ctl-vertical"><span>'+x+'</span></th>').join('')+'</tr></thead><tbody>'+rows+
+                '<tr><th>المجموع</th><td colspan="9"></td><td>'+gradeText(annual.total)+'</td><td></td><td>'+gradeText(first.total)+'</td><td></td><td>'+gradeText(result.total)+'</td></tr></tbody></table>'+
+                '<p class="ctl-summary">النتيجة: <strong>'+html(result.result)+'</strong> — المجموع: '+gradeText(result.total)+' '+html(arabicNumberWords(result.total))+'</p>'+
+                decisionUI(cls,student,'first',first)+resetDecisionUI(cls,student,'first')+ctlFooter(cls,index,(classStudentsMap[cls]||[]).length)+'</article>';
+        }
+        function renderControlDocuments(container,cls,year,names,policy) {
+            const kind=ctlUI('controlDocKind').value;
+            if(kind==='report')return false;
+            const stage=ctlUI('controlStage').value, allNames=classStudentsMap[cls]||[];
+            let list=[...names];
+            if(stage==='second' && (kind==='control'||primaryClass(cls)))list=list.filter(name=>evaluateControlStudent(cls,name,'first',policy).status==='مكمل');
+            if(!list.length){container.innerHTML='<div class="ctl-empty">لا يوجد تلاميذ مطابقون لهذا النموذج والدور.</div>';return true;}
+            let out='';
+            if(kind==='register'&&ctlUI('controlCover').checked)out+=ctlCover(cls,year);
+            if(kind==='register'&&!primaryClass(cls)) {
+                out+=list.map(name=>ctlIndividualRecord(cls,name,year,allNames.indexOf(name)+1,policy)).join('');
+            } else {
+                const portrait=kind==='register', actual=stage;
+                const evals=list.map(name=>evaluateControlStudent(cls,name,actual,policy));
+                const per=Math.max(5,Math.min(portrait?22:18,Number(ctlUI('controlRows').value)||13));
+                const pages=Math.ceil(list.length/per);
+                const allEvals=allNames.filter(name=>stage!=='second'||evaluateControlStudent(cls,name,'first',policy).status==='مكمل').map(n=>evaluateControlStudent(cls,n,actual,policy));
+                for(let i=0;i<pages;i++){
+                    const pageNames=list.slice(i*per,(i+1)*per),pageEvals=evals.slice(i*per,(i+1)*per);
+                    out+='<article class="ctl-sheet '+(portrait?'ctl-portrait':'ctl-landscape')+'">'+ctlHeader(cls,year,portrait?'سجل درجات الصفوف الأولية':'درجات الامتحانات للمدارس الابتدائية','خلاصة الدرجات — '+ctlStageLabel(actual))+
+                        ctlControlTable(cls,pageNames,pageEvals,actual,allNames,portrait)+ctlStats(allEvals,stage)+ctlFooter(cls,i+1,pages)+'</article>';
+                    if(stage==='first'||stage==='annual')out+=pageNames.map((n,j)=>decisionUI(cls,n,stage,pageEvals[j])+resetDecisionUI(cls,n,stage)).join('');
+                    if(kind==='control'&&ctlUI('controlSignatures').checked)out+=ctlSignatures(cls,year,stage);
+                }
+                if(stage==='second'&&isAdmin())out+='<div class="ctl-retake-panel no-print"><strong>درجات امتحان الدور الثاني للمواد المكمل بها:</strong>'+list.map((n,i)=>'<div>'+html(n)+' — '+evals[i].rows.filter(x=>x.eligible).map(x=>'<label>'+html(subjectLabel(x.sub,cls))+' '+secondInput(cls,n,x)+'</label>').join('')+'</div>').join('')+'</div>';
+            }
+            container.innerHTML=out;return true;
+        }
+        window.changeControlDocument=function(){
+            if(!canViewReports())return;
+            const kind=ctlUI('controlDocKind').value;
+            ctlUI('controlOptions').hidden=kind==='report';
+            ctlUI('controlStage').disabled=kind==='register'&&!primaryClass(ctlUI('reportClassFilter').value);
+            if(kind!=='report'&&ctlUI('reportPrintMode').value==='single'){
+                ctlUI('reportPrintMode').value='class';
+                ctlUI('singleStudentDiv').classList.add('hidden');ctlUI('rangeSelectDiv').classList.add('hidden');
+            }
+            generateStudentReport();
+        };
+        window.openControlSettings=function(){
+            if(!isAdmin())return;
+            ctlUI('examCommittee').value=controlGet('committee','exam')||'';
+            ctlUI('auditCommittee').value=controlGet('committee','audit')||'';
+            ctlUI('controlPrincipal').value=globalPrincipalName;
+            ctlUI('controlSettingsModal').showModal();
+        };
+        window.saveControlSettings=function(){
+            if(!isAdmin())return;
+            controlFields[controlKey('committee','exam')]=ctlUI('examCommittee').value.trim();
+            controlFields[controlKey('committee','audit')]=ctlUI('auditCommittee').value.trim();
+            globalPrincipalName=ctlUI('controlPrincipal').value.trim();
+            persistLocally();syncHeaderInputsFromState();
+            ctlUI('controlSettingsModal').close();generateStudentReport();
+        };
+        window.uploadControlImage=async function(input,kind){
+            if(!isAdmin()||!['logo','stamp'].includes(kind)||!input.files?.[0])return;
+            const file=input.files[0];if(!['image/png','image/jpeg','image/webp'].includes(file.type))return alert('اختر صورة PNG أو JPEG أو WebP.');
+            try{
+                const bitmap=await createImageBitmap(file);const scale=Math.min(1,450/Math.max(bitmap.width,bitmap.height));
+                const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+                canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+                const data=canvas.toDataURL('image/webp',0.77);
+                if(data.length>95000)throw Error('حجم الصورة كبير.');
+                controlSet(['image',kind],data);alert('تم حفظ الصورة؛ ستظهر في السجل أو الكنترول عند المعاينة.');
+            }catch(e){alert('تعذر تحميل الصورة. استخدم صورة واضحة أصغر حجماً.');}
+        };
+        window.removeControlImage=function(kind){
+            if(!isAdmin()||!['logo','stamp'].includes(kind))return;controlSet(['image',kind],null);
+        };
+
+        window.openControlTab=async function(){
+            if(!canViewReports())return;
+            ctlUI('controlDocKind').value='control';
+            ctlUI('reportPrintMode').value='class';ctlUI('singleStudentDiv').classList.add('hidden');ctlUI('rangeSelectDiv').classList.add('hidden');
+            ctlUI('controlOptions').hidden=false;
+            await switchTab('report');
+        };
         window.generateStudentReport = function() {
             if (!canViewReports() && !(isStudent() && studentAccessMeta)) return;
             const studentOnly = isStudent();
@@ -4666,7 +5168,8 @@
             const academicYear = studentOnly ? studentAccessMeta.year : document.getElementById('globalAcademicYear').value;
             const maxFailureLimit = studentOnly ? (Number(studentAccessMeta.policy?.maxFailureAllowed) || 2) : (parseInt(document.getElementById('maxFailureAllowed').value) || 2);
             const decisionMode = studentOnly ? (studentAccessMeta.policy?.decisionGraceMode || 'enabled') : document.getElementById('decisionGraceMode').value;
-            const currentClassGuide = classGuidesMap[selectedClass] || 'قاسم ناظم موسى';
+            const currentClassGuide = classGuidesMap[selectedClass] || '';
+            const selectedPolicy=studentOnly?{...defaultPolicy,...studentAccessMeta.policy}:controlPolicy(selectedClass);
             const container = document.getElementById(studentOnly ? 'studentReportsContainer' : 'reportsContainer');
             container.innerHTML = '';
 
@@ -4689,6 +5192,10 @@
                 return;
             }
 
+            if(!studentOnly){
+                ctlUI('controlStage').disabled=ctlUI('controlDocKind').value==='register'&&!primaryClass(selectedClass);
+                if(renderControlDocuments(container,selectedClass,academicYear,targetStudents,selectedPolicy))return;
+            }
             targetStudents.forEach(student => {
                 const studentIndex = classStudents.indexOf(student) + 1;
                 const cardDiv = document.createElement('div');
@@ -4696,65 +5203,20 @@
                 
                 let totalSum = 0;
                 let gradedSubjectsCount = 0;
-                let hasIncompleteData = false;
-
-                let studentSubjectsEvaluation = subjects.map(sub => {
-                    const rawRow = (schoolDb.grades[sub] && schoolDb.grades[sub][student]) ? schoolDb.grades[sub][student] : ['', '', '', '', '', '', '', ''];
-                    const metrics = computeStudentSubjectMetrics(rawRow, { stripLegacyZero: false });
-                    const g = metrics.sanitized;
-                    const m1 = metrics.m1;
-                    const m2 = metrics.m2;
-                    const annual = metrics.annual;
-                    let finalGrade = metrics.finalGrade;
-                    let isPassed = false;
-                    let hasGrade = false;
-
-                    if (metrics.specialStatus) {
-                        hasIncompleteData = true;
-                    } else if (metrics.canShowFinal && finalGrade !== null) {
-                        hasGrade = true;
-                        if (finalGrade >= 50) {
-                            isPassed = true;
-                        }
-                    } else {
-                        hasIncompleteData = true;
-                    }
-
-                    return { sub, g, m1, m2, annual, finalGrade, isPassed, hasGrade, byGrace: false, specialStatus: metrics.specialStatus, canShowFinal: metrics.canShowFinal };
-                });
-
-                if (decisionMode === 'enabled') {
-                    let remainingGracePoints = 5;
-                    let failingItems = studentSubjectsEvaluation.filter(item => item.hasGrade && !item.isPassed && item.finalGrade >= 45 && item.finalGrade <= 49);
-
-                    failingItems.sort((a, b) => {
-                        if (b.finalGrade !== a.finalGrade) {
-                            return b.finalGrade - a.finalGrade;
-                        }
-                        return (a.annual || 0) - (b.annual || 0);
-                    });
-
-                    failingItems.forEach(item => {
-                        let neededPoints = 50 - item.finalGrade;
-                        if (remainingGracePoints >= neededPoints) {
-                            item.isPassed = true;
-                            item.byGrace = true;
-                            remainingGracePoints -= neededPoints;
-                        }
-                    });
-                }
-
-                let finalFailedCount = studentSubjectsEvaluation.filter(item => item.hasGrade && !item.isPassed).length;
-                let isAllPassed = (finalFailedCount === 0 && !hasIncompleteData);
+                const evaluated=evaluateControlStudent(selectedClass,student,'first',selectedPolicy);
+                const evaluatedSecond=evaluateControlStudent(selectedClass,student,'second',selectedPolicy);
+                const studentSubjectsEvaluation=evaluated.rows;
+                const finalFailedCount=evaluated.failed.length;
+                const isAllPassed=evaluated.status==='ناجح';
 
                 let tableRowsHtml = '';
                 studentSubjectsEvaluation.forEach(item => {
                     let annualTxt = item.specialStatus || (item.annual !== null ? toArabicDigits(item.annual) : '');
-                    let finalTxt = item.specialStatus || (item.canShowFinal && item.finalGrade !== null ? toArabicDigits(item.finalGrade) : '');
+                    let finalTxt = item.specialStatus || (item.finalGrade !== null ? toArabicDigits(item.finalGrade) : '');
                     let note = '--';
                     let noteColor = "text-slate-500 font-medium";
 
-                    if (item.specialStatus) {
+                    if (item.invalid) { note='راجع الدرجة';noteColor='text-red-700 font-bold'; } else if (item.specialStatus) {
                         note = item.specialStatus;
                         noteColor = item.specialStatus === 'نقل' ? "text-purple-700 font-bold" : "text-red-700 font-bold";
                     } else if (item.hasGrade) {
@@ -4778,7 +5240,7 @@
                     }
 
                     if (item.hasGrade) {
-                        totalSum += item.finalGrade;
+                        totalSum += item.effective;
                         gradedSubjectsCount++;
                     }
 
@@ -4793,7 +5255,7 @@
 
                     tableRowsHtml += `
                         <tr>
-                            <td class="p-1 border border-slate-600 font-bold text-right text-slate-900 text-[11px] md:text-[12px] w-[19%]">${item.sub}</td>
+                            <td class="p-1 border border-slate-600 font-bold text-right text-slate-900 text-[11px] md:text-[12px] w-[19%]">${escapeHTML(subjectLabel(item.sub,selectedClass))}</td>
                             <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(c0)}</td>
                             <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(c1)}</td>
                             <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(c2)}</td>
@@ -4805,15 +5267,13 @@
                             <td class="p-1 border border-slate-600 font-normal text-emerald-950 bg-emerald-50/60 text-[11px] md:text-[12px] w-[6%]">${item.m2 !== null ? toArabicDigits(item.m2) : ''}</td>
                             <td class="p-1 border border-slate-600 font-normal text-purple-950 bg-purple-50/60 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(annualTxt)}</td>
                             <td class="p-1 border border-slate-600 bg-rose-50 font-normal text-slate-950 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(c7)}</td>
-                            <td class="p-1 border border-slate-600 bg-indigo-50 font-normal text-indigo-950 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(finalTxt)}</td>
+                            <td class="p-1 border border-slate-600 bg-indigo-50 font-normal text-indigo-950 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(finalTxt)}${item.byGrace?'<sup class="ctl-fail"> ' + toArabicDigits(item.effective)+' قرار</sup>':''}</td>
                             <td class="p-1 border border-slate-600 ${noteColor} text-[10px] md:text-[11px] w-[9%]">${note}</td>
                         </tr>
                     `;
                 });
 
-                const avgVal = isAllPassed && gradedSubjectsCount > 0
-                    ? calcEnteredAverage(studentSubjectsEvaluation.filter(i => i.hasGrade).map(i => i.finalGrade))
-                    : null;
+                const avgVal = evaluated.average;
                 const finalAverageDisplay = avgVal !== null ? toArabicDigits(avgVal) : '';
 
                 cardDiv.innerHTML = `
@@ -4868,6 +5328,7 @@
                         </div>
                     </div>
 
+                    ${controlSummaryUI(selectedClass,student,evaluated,evaluatedSecond)}
                     <div class="flex justify-between items-end pt-1 border-t border-slate-800 text-[10.5px] md:text-[11px] font-bold text-slate-800 mt-auto">
                         <div class="text-center">
                             <p class="text-slate-700">توقيع مدير المدرسة:</p>
@@ -4942,7 +5403,7 @@
             document.querySelectorAll('.header-input, .student-name-input, #teacherNameEntry, #principalNameEntry, #schoolNameInput, #directorateInput, #classGuideInput')
                 .forEach(el => { el.readOnly = teacher || viewer; });
             ['maxFailureAllowed', 'decisionGraceMode'].forEach(id => { document.getElementById(id).disabled = viewer; });
-            document.getElementById('accessRoleLabel').textContent = teacher ? 'معلم: ' + sessionSubject + ' — ' + sessionClass : viewer ? 'مدير المدرسة — اطلاع فقط' : 'مدير البرنامج';
+            document.getElementById('accessRoleLabel').textContent = teacher ? 'معلم: ' + subjectLabel(sessionSubject,sessionClass) + ' — ' + sessionClass : viewer ? 'مدير المدرسة — اطلاع فقط' : 'مدير البرنامج';
         }
         async function activateSession(user) {
             const generation = ++authGeneration;
@@ -5031,6 +5492,15 @@
             principal.value = PRINCIPAL_KEY;
             principal.textContent = 'مدير المدرسة (اطلاع فقط)';
             manage.appendChild(principal);
+            const updateSubjectLabels=(classId,subjectId)=>{
+                const cls=classForKey(document.getElementById(classId).value);
+                document.getElementById(subjectId).querySelectorAll('option').forEach(opt=>{
+                    if(subjectForKey(opt.value))opt.textContent=subjectLabel(subjectForKey(opt.value),cls);
+                });
+            };
+            for(const [c,sub] of [['loginClass','loginSubject'],['manageClassKey','manageSubjectKey']]){
+                document.getElementById(c).addEventListener('change',()=>updateSubjectLabels(c,sub));updateSubjectLabels(c,sub);
+            }
             updateLoginFields();
             document.getElementById('loginForm').addEventListener('submit', async event => {
                 event.preventDefault();
@@ -5423,20 +5893,30 @@
             return list;
         }
         function queueStudentMirrors(group) {
-            const first = group[0];
-            if (!first?.sub) return;
-            const names = [...new Set(group.flatMap(p => p.cells.map(c => c[0])))];
-            if (!names.length) return;
-            const jobs = readStudentMirrorJobs();
-            const known = new Set(jobs.map(j => JSON.stringify([j.docId, j.name])));
-            for (const name of names) {
-                const key = JSON.stringify([first.docId, name]);
-                if (!known.has(key)) {
-                    jobs.push({ docId: first.docId, year: first.year, cls: first.cls, sub: first.sub, name });
-                    known.add(key);
+            const first=group[0]; if(!first)return;
+            const jobs=readStudentMirrorJobs();
+            function add(year,cls,sub,name,policyOnly=false){
+                if(!cls||!sub||!name)return;
+                const id=cloudDocId(year,cls,sub);
+                const found=jobs.find(j=>j.docId===id&&j.name===name);
+                if(found){if(policyOnly)found.refreshPolicy=true;}
+                else jobs.push({docId:id,year,cls,sub,name,refreshPolicy:policyOnly});
+            }
+            if(first.sub){
+                for(const patch of group){
+                    for(const [name] of patch.cells||[])add(patch.year,patch.cls,patch.sub,name);
+                    if(isAdmin())for(const key of Object.keys(patch.studentControlPatch||{})){
+                        const parts=controlParts(key);
+                        if(['decision','second'].includes(parts[0]))add(patch.year,patch.cls,patch.sub,parts[2],true);
+                    }
+                }
+            }else if(isAdmin()){
+                for(const patch of group)for(const key of Object.keys(patch.settings||{})){
+                    const parts=controlParts(key);
+                    if(parts[0]==='policy')for(const name of classStudentsMap[parts[1]]||[])add(patch.year,parts[1],subjects[0],name,true);
                 }
             }
-            localStorage.setItem(studentMirrorKey(), JSON.stringify(jobs));
+            localStorage.setItem(studentMirrorKey(),JSON.stringify(jobs));
         }
         async function flushStudentMirrors(owner) {
             if (isReadOnly() || !loggedIn()) return true;
@@ -5464,6 +5944,16 @@
                                 if (a.name !== job.name || a.cls !== job.cls || buildYearSafeKey(a.year) !== buildYearSafeKey(job.year) || a.sources?.[key] !== docId)
                                     throw new Error('Student identity mismatch');
                                 await setDoc(studentResultRef(id, key), { row: sourceRow(data, job.name), updatedAt: serverTimestamp() });
+                                if(job.refreshPolicy && isAdmin()){
+                                    const updated=await fetchStudentClass(job.year,job.cls);
+                                    if(updated.names.includes(job.name)){
+                                        await runTransaction(db,async tx=>{
+                                            const ref=studentAccessRef(id),latest=await tx.get(ref);
+                                            if(latest.exists()&&latest.data().enabled===true&&latest.data().uid===a.uid)
+                                                tx.update(ref,{policy:personalControlPolicy(updated,job.name),updatedAt:serverTimestamp()});
+                                        });
+                                    }
+                                }
                             }
                             done.add(JSON.stringify([job.docId, job.name]));
                         } catch (err) { failed = true; console.warn('Student portal update pending:', err?.code || err?.message); }
@@ -5509,8 +5999,8 @@
                     directorate: header.settings?.directorate ?? info.directorate ?? initialState.globalDirectorate,
                     classGuide: header.classGuidesMap?.[cls] ?? info.classGuide ?? initialState.classGuidesMap[cls]
                 },
-                policy: { maxFailureAllowed: Number(studentUI('maxFailureAllowed').value) || 2,
-                    decisionGraceMode: studentUI('decisionGraceMode').value === 'disabled' ? 'disabled' : 'enabled' }
+                policy: { ...defaultPolicy, ...(extractControlSettings(header.settings)[controlKey('policy',cls)]||{}) },
+                control:Object.assign({},...docs.map(d=>extractControlSettings(d?.controlData)))
             };
         }
         function setStudentManageBusy(busy) {
@@ -5601,7 +6091,7 @@
         function studentMetadata(data, name, uid) {
             return { uid, enabled: true, name, cls: data.cls, year: data.year,
                 sources: data.sources, headers: data.headers, schoolInfo: data.schoolInfo,
-                policy: data.policy, updatedAt: serverTimestamp() };
+                policy: personalControlPolicy(data,name), updatedAt: serverTimestamp() };
         }
         function writeStudentRows(batch, id, data, name) {
             subjectKeys.forEach((key, i) => batch.set(studentResultRef(id, key),
@@ -5738,7 +6228,7 @@
                                 tx.update(ref, { enabled: false, updatedAt: serverTimestamp() });
                                 return;
                             }
-                            tx.update(ref, { headers: fresh.headers, schoolInfo: fresh.schoolInfo, policy: fresh.policy, updatedAt: serverTimestamp() });
+                            tx.update(ref, { headers: fresh.headers, schoolInfo: fresh.schoolInfo, policy: personalControlPolicy(fresh,name), updatedAt: serverTimestamp() });
                             writeStudentRows(tx, id, fresh, name);
                         });
                         count++;
@@ -5782,7 +6272,7 @@
                 globalSchoolName = a.schoolInfo?.schoolName ?? globalSchoolName;
                 globalDirectorate = a.schoolInfo?.directorate ?? globalDirectorate;
                 classGuidesMap[a.cls] = a.schoolInfo?.classGuide ?? classGuidesMap[a.cls];
-                results.forEach((r, i) => { schoolDb.grades[subjects[i]][a.name] = sanitizeGradesRow(r.value.data().row, false); });
+                results.forEach((r, i) => { classGrades(a.cls)[subjects[i]][a.name] = sanitizeGradesRow(r.value.data().row, false); });
                 generateStudentReport();
                 studentUI('studentPrintButton').disabled = false;
                 studentUI('studentPortalStatus').textContent = 'تم التحقق من درجاتك المحفوظة في السحابة: ' + new Date().toLocaleString('ar-IQ');
