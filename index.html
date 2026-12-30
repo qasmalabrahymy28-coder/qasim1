@@ -554,8 +554,8 @@
           --ctl-cream-soft:#fffaed;
           --ctl-lilac:#f1ecf9;
           --ctl-rose:#fff0f0;
-          -webkit-print-color-adjust:exact;
-          print-color-adjust:exact;
+          -webkit-print-color-adjust:economy;
+          print-color-adjust:economy;
         }
         #reportsContainer .ctl-sheet .ctl-heading-main{
           background-color:var(--ctl-sky-soft)!important;color:#142b43!important;
@@ -639,7 +639,7 @@
         }
         @media print{
           #reportsContainer .ctl-sheet, #subjectTable{
-            -webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;
+            -webkit-print-color-adjust:economy!important;print-color-adjust:economy!important;
           }
           #reportsContainer .ctl-sheet .ctl-stamp,
           #reportsContainer .ctl-sheet .ctl-logo{filter:none!important}
@@ -831,6 +831,122 @@
     #subjectTable {min-width:1206px}
     .workspace-table-scroll {max-height:65vh}
   }
+}
+</style>
+
+
+<style id="privateReportPrintLayout">
+#reportPageLayoutOption[hidden]{display:none!important}
+@media screen{
+ .report-print-page{display:contents}
+}
+@page comprehensive-single {size:A4 portrait;margin:10mm 12mm!important}
+@page comprehensive-pair {size:A4 landscape;margin:10mm 12mm!important}
+@media print{
+ /* Do not force backgrounds: let the print dialog's Background graphics setting decide. */
+ html,body,body *{-webkit-print-color-adjust:economy!important;print-color-adjust:economy!important}
+ :is(#reportsContainer,#studentReportsContainer):has(.report-print-page){
+  display:block!important;margin:0!important;padding:0!important;overflow:visible!important;
+ }
+ :is(#reportsContainer,#studentReportsContainer) .report-print-page{
+  display:grid!important;width:100%!important;box-sizing:border-box!important;min-width:0!important;
+  margin:0!important;padding:0!important;gap:4mm;align-items:stretch;
+  break-inside:avoid-page!important;page-break-inside:avoid!important;
+  break-after:page!important;page-break-after:always!important;
+ }
+ :is(#reportsContainer,#studentReportsContainer) .report-print-page:last-child{break-after:auto!important;page-break-after:auto!important}
+ .report-print-single{page:comprehensive-single;grid-template-columns:minmax(0,1fr);min-height:273mm}
+ .report-print-pair{page:comprehensive-pair;grid-template-columns:repeat(2,minmax(0,1fr));min-height:186mm}
+ :is(#reportsContainer,#studentReportsContainer) .report-print-page>.ctl-comprehensive{
+  page:auto!important;break-after:auto!important;page-break-after:auto!important;
+  break-before:auto!important;page-break-before:auto!important;
+  display:flex!important;flex-direction:column!important;gap:2.5mm;
+  box-sizing:border-box!important;width:100%!important;min-width:0!important;
+  margin:0!important;padding:3mm!important;
+  border:1pt solid #111!important;max-height:none!important;
+  overflow:visible!important;background:transparent!important;
+ }
+ :is(#reportsContainer,#studentReportsContainer) .report-print-single>.ctl-comprehensive{
+  min-height:273mm!important;height:273mm!important;
+ }
+ :is(#reportsContainer,#studentReportsContainer) .report-print-pair>.ctl-comprehensive{
+  min-height:186mm!important;height:186mm!important;
+  padding:2mm!important;gap:1.7mm;
+ }
+ .report-print-page .ctl-comprehensive>.ctl-heading,
+ .report-print-page .ctl-comprehensive>.report-meta,
+ .report-print-page .ctl-comprehensive>.report-summary,
+ .report-print-page .ctl-comprehensive>.ctl-footer{flex:none;min-width:0}
+ .report-print-page .ctl-comprehensive .ctl-heading{
+  grid-template-columns:minmax(0,1.15fr) minmax(0,1.25fr) minmax(0,.65fr);
+  margin:0!important;gap:2mm;overflow-wrap:anywhere;
+ }
+ .report-print-page .ctl-comprehensive .ctl-heading-main{padding:2mm 1mm;border:0.6pt solid #777;border-radius:0}
+ .report-print-page .ctl-comprehensive .report-meta{margin:0!important;gap:2mm}
+ .report-print-page .ctl-comprehensive .report-identity{border:.75pt solid #111;padding:1.5mm}
+ .report-print-page .ctl-comprehensive .report-scroll{
+  flex:1 1 0;min-height:0;min-width:0;width:100%;overflow:visible!important;
+  display:flex!important;align-items:stretch;margin:0!important
+ }
+ :is(#reportsContainer,#studentReportsContainer) .report-print-page .report-grid{
+  width:100%!important;height:100%!important;min-width:0!important;max-width:100%!important;
+  table-layout:fixed!important;border-collapse:collapse!important;
+  border:1pt solid #111!important;margin:0!important;
+ }
+ :is(#reportsContainer,#studentReportsContainer) .report-print-page .report-grid :is(td,th){
+  border:.75pt solid #111!important;text-align:center!important;vertical-align:middle!important;
+  overflow-wrap:anywhere!important;line-height:1.2!important;
+ }
+ :is(#reportsContainer,#studentReportsContainer) .report-print-page .report-grid :is(th.rep-subject,th.ctl-name){
+  text-align:right!important;padding-inline:1mm!important
+ }
+ :is(#reportsContainer,#studentReportsContainer) .report-print-page .report-grid th.report-v{
+  overflow:visible!important;height:35mm!important;padding:1mm .3mm!important
+ }
+ :is(#reportsContainer,#studentReportsContainer) .report-print-page .report-grid th.report-v span{
+  display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);
+  max-height:none!important;white-space:nowrap!important;font-size:8pt!important
+ }
+ :is(#reportsContainer,#studentReportsContainer) .report-print-page .report-grid .report-group{
+  height:7mm!important
+ }
+ :is(#reportsContainer,#studentReportsContainer) .report-print-page .report-grid tbody :is(td,th){
+  height:8mm!important
+ }
+ .report-print-page .report-summary{
+  border:.75pt solid #111!important;margin:0!important;padding:1.7mm!important;
+ }
+ .report-print-page .ctl-footer{
+  margin:0!important;padding:1.5mm 0 0!important;gap:2mm!important;
+ }
+ .report-print-page .ctl-signature-line{border-bottom:1pt solid #111!important}
+ .report-print-page .ctl-signature-writing{min-width:0}
+ /* Compact typography for two results in a landscape sheet; no browser N-up shrink. */
+ :is(#reportsContainer,#studentReportsContainer) .report-print-pair .ctl-heading{
+  font-size:7.2pt!important;line-height:1.25!important;gap:1mm;
+  grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,.65fr);
+ }
+ .report-print-pair .ctl-heading-main strong{font-size:9pt!important}
+ .report-print-pair .ctl-heading-main{padding:1mm!important}
+ .report-print-pair .ctl-stamp-slot{min-height:10mm!important}
+ .report-print-pair .ctl-stamp-slot span{font-size:7pt!important;padding:1mm!important}
+ .report-print-pair .ctl-stamp{max-width:20mm;max-height:13mm}
+ .report-print-pair .report-meta{font-size:7.3pt!important;line-height:1.25!important}
+ .report-print-pair .report-identity{padding:1mm!important}
+ :is(#reportsContainer,#studentReportsContainer) .report-print-pair .report-grid :is(td,th){
+  font-size:7.4pt!important;padding:.35mm .25mm!important;line-height:1.15!important
+ }
+ :is(#reportsContainer,#studentReportsContainer) .report-print-pair .report-grid th.report-v{height:30mm!important}
+ :is(#reportsContainer,#studentReportsContainer) .report-print-pair .report-grid th.report-v span{font-size:7.2pt!important}
+ :is(#reportsContainer,#studentReportsContainer) .report-print-pair .report-grid .report-group{height:5.5mm!important}
+ :is(#reportsContainer,#studentReportsContainer) .report-print-pair .report-grid tbody :is(td,th){height:6mm!important}
+ :is(#reportsContainer,#studentReportsContainer) .report-print-pair .report-grid td.report-notes{font-size:6.8pt!important}
+ .report-print-pair .report-summary{font-size:7.4pt!important;line-height:1.2!important;padding:1mm!important}
+ .report-print-pair .ctl-footer{gap:1mm!important}
+ .report-print-pair .ctl-signature-role,.report-print-pair .ctl-signature-name,
+ .report-print-pair .ctl-signature-caption,.report-print-pair .ctl-page-number{font-size:7pt!important}
+ .report-print-pair .ctl-signature-writing{gap:1mm!important}
+ .report-print-pair .ctl-signature-line{height:4mm!important}
 }
 </style>
 
@@ -1310,6 +1426,10 @@
                         <option value="none">عدم طباعة توقيعات اللجان</option>
                     </select></label>
                 </div>
+                <label id="reportPageLayoutOption">توزيع النتائج على ورق A4<select id="reportPageLayout" onchange="saveControlPrintOptions()">
+                    <option value="one" selected>نتيجة واحدة — عمودي</option>
+                    <option value="two">نتيجتان — أفقي</option>
+                </select></label>
                 <label>عرض درجة القرار<select id="controlDecisionDisplay" onchange="saveControlPrintOptions()" title="يؤثر على العرض والطباعة فقط، ولا يغير احتساب الدرجة أو النتيجة">
                     <option value="both">الدرجتان معاً (٤٨، ٥٠ قرار)</option>
                     <option value="after">الدرجة بعد القرار فقط (٥٠)</option>
@@ -5557,15 +5677,17 @@
                     const saved=JSON.parse(localStorage.getItem(controlPrintOptionsKey)||'{}');
                     if(['both','after','before'].includes(saved?.decisionDisplay))ctlUI('controlDecisionDisplay').value=saved.decisionDisplay;
                     if(['each','last','none'].includes(saved?.signatures))ctlUI('controlSignatures').value=saved.signatures;
+                    if(['one','two'].includes(saved?.reportLayout))ctlUI('reportPageLayout').value=saved.reportLayout;
                 }catch(_){}
             }
             ctlUI('controlSignaturesOption').hidden=ctlUI('controlDocKind').value!=='control';
+            ctlUI('reportPageLayoutOption').hidden=ctlUI('controlDocKind').value!=='report';
         }
         window.saveControlPrintOptions=function(){
             if(!canViewReports())return;
             // تحفظ تفضيلات العرض في المتصفح فقط، وليست جزءاً من سجلات التلاميذ.
             try{localStorage.setItem(controlPrintOptionsKey,JSON.stringify({
-                decisionDisplay:controlDecisionDisplay(),signatures:controlSignaturePlacement()
+                decisionDisplay:controlDecisionDisplay(),signatures:controlSignaturePlacement(),reportLayout:ctlUI('reportPageLayout').value==='two'?'two':'one'
             }));}catch(_){}
             generateStudentReport();
         };
@@ -5743,12 +5865,19 @@
                 ctlUI('controlStage').disabled=ctlUI('controlDocKind').value==='register'&&!primaryClass(selectedClass);
                 if(renderControlDocuments(container,selectedClass,academicYear,targetStudents,selectedPolicy))return;
             }
-            targetStudents.forEach((student,pageIndex) => {
-                const card = document.createElement('article');
-                card.className = 'ctl-sheet ctl-portrait ctl-comprehensive';
-                card.innerHTML = comprehensiveReport(selectedClass,student,academicYear,classStudents.indexOf(student)+1,selectedPolicy,displayMode,pageIndex+1,targetStudents.length,studentOnly);
-                container.appendChild(card);
-            });
+            const perSheet = !studentOnly && ctlUI('reportPageLayout').value==='two' ? 2 : 1;
+            for(let pageIndex=0;pageIndex<targetStudents.length;pageIndex+=perSheet){
+                const group=targetStudents.slice(pageIndex,pageIndex+perSheet);
+                const paper=document.createElement('div');
+                paper.className='report-print-page '+(group.length===2?'report-print-pair':'report-print-single');
+                group.forEach((student,offset)=>{
+                    const card=document.createElement('article');
+                    card.className='ctl-sheet ctl-portrait ctl-comprehensive';
+                    card.innerHTML=comprehensiveReport(selectedClass,student,academicYear,classStudents.indexOf(student)+1,selectedPolicy,displayMode,pageIndex+offset+1,targetStudents.length,studentOnly);
+                    paper.appendChild(card);
+                });
+                container.appendChild(paper);
+            }
         }
 
         function comprehensiveReport(cls,student,year,index,policy,displayMode,page,pages,studentOnly=false){
@@ -5803,9 +5932,9 @@
                 '<strong>اسم الطالب: '+html(student)+'</strong><br>الصف والشعبة: '+html(cls)+
                 (studentOnly?'':'<br>'+('رقم القيد: '+registrationUI(cls,student)))+'</div><div class="report-scale">الدرجة العظمى: '+toArabicDigits(gradeMax(cls))+'<br>درجة النجاح: '+toArabicDigits(passMark(cls))+'</div></div>';
             return ctlHeader(cls,year,'نتيجة الطالب الشاملة')+identity+
-                '<div class="report-scroll" tabindex="0" aria-label="جدول الدرجات، مرر أفقياً عند الحاجة"><table class="ctl-grid report-grid"><colgroup><col style="width:23%">'+Array.from({length:14},()=>'<col style="width:4.642857%">').join('')+'<col style="width:12%"></colgroup><thead>'+headers+'</thead><tbody>'+rows+totals+'</tbody></table></div>'+
+                '<div class="report-scroll" tabindex="0" aria-label="جدول الدرجات، مرر أفقياً عند الحاجة"><table class="ctl-grid report-grid"><colgroup><col style="width:22%">'+Array.from({length:14},()=>'<col style="width:4.714286%">').join('')+'<col style="width:12%"></colgroup><thead>'+headers+'</thead><tbody>'+rows+totals+'</tbody></table></div>'+
                 '<div class="report-summary">'+summary('نتيجة الدور الأول',first)+(retakeApplicable?summary('نتيجة الدور الثاني',second):'')+'</div>'+
-                decisionUI(cls,student,'first',first)+resetDecisionUI(cls,student,'first')+ctlFooter(cls,page,pages);
+                decisionUI(cls,student,'first',first)+resetDecisionUI(cls,student,'first')+ctlFooter(cls,page,pages).replace('الصفحة ','النتيجة ');
         }
 
         // التعريف الفعلي للمدير يأتي من Firebase Auth، وليس من رمز في واجهة المتصفح.
