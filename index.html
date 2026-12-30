@@ -177,7 +177,7 @@
             
             @page { 
                 size: A4 portrait; 
-                margin: 10mm !important; 
+                margin: 10mm 12mm !important; 
             }
 
             table { font-size: 11px !important; border-collapse: collapse !important; width: 100% !important; min-width: 0 !important; table-layout: fixed !important; }
@@ -407,9 +407,9 @@
           .ctl-sheet[data-ctl-dense] .ctl-grid td{padding:2px 2px;font-size:11px;line-height:1.2}
           .ctl-sheet[data-ctl-dense] .ctl-grid .ctl-reg{font-size:11px;padding:0}
         }
-        @page {size:A4 portrait;margin:10mm !important;}
-        @page ctl-landscape-page {size:A4 landscape;margin:10mm !important;}
-        @page ctl-portrait-page {size:A4 portrait;margin:10mm !important;}
+        @page {size:A4 portrait;margin:10mm 12mm !important;}
+        @page ctl-landscape-page {size:A4 landscape;margin:10mm 12mm !important;}
+        @page ctl-portrait-page {size:A4 portrait;margin:10mm 12mm !important;}
         @media print {
           /* Tailwind classes and its reset must not paint the background of the paper. */
           html,body{background:#fff!important;background-color:#fff!important;background-image:none!important;color:#000!important;margin:0!important;padding:0!important;min-height:0!important;height:auto!important;max-width:none!important;box-shadow:none!important}
@@ -655,6 +655,83 @@
           #subjectTable tbody td.calc-annual{background-color:#f1ecf9!important}
           #subjectTable tbody td.bg-amber-50,#subjectTable tbody td.bg-rose-50{background-color:#fffaed!important}
         }
+
+</style>
+<style>
+/* Comprehensive result: independent, fixed column widths and register-style headers. */
+.ctl-comprehensive{width:870px;max-width:100%;margin:12px auto;padding:18px 20px;min-height:0}
+.ctl-comprehensive .ctl-heading-main{background:#edf6fc;border-radius:3px;padding:8px 4px}
+.ctl-comprehensive .ctl-heading-main strong{font-size:16px}
+.ctl-comprehensive .report-meta{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px;align-items:end;margin:10px 0;font-size:12px;line-height:1.55}
+.ctl-comprehensive .report-identity{border:1px solid #444;padding:6px 9px;min-width:0;overflow-wrap:anywhere}
+.ctl-comprehensive .report-meta input{max-width:100%;min-width:0}
+.ctl-comprehensive .report-scale{text-align:left;font-weight:bold}
+.ctl-comprehensive .report-scroll{overflow-x:auto;max-width:100%;direction:rtl}
+.ctl-comprehensive .report-grid{min-width:680px;table-layout:fixed;width:100%;font-size:11px}
+.ctl-comprehensive .report-grid th,.ctl-comprehensive .report-grid td{padding:4px 2px;box-sizing:border-box;overflow-wrap:anywhere;vertical-align:middle}
+.ctl-comprehensive .report-grid th.report-v{height:94px;padding:4px 1px;text-align:center;overflow:hidden}
+.ctl-comprehensive .report-grid th.report-v span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;line-height:1.2;font-size:11px}
+.ctl-comprehensive .report-grid .report-group{height:24px;padding:3px 1px}
+.ctl-comprehensive .report-grid tbody td,.ctl-comprehensive .report-grid tbody th{height:30px}
+.ctl-comprehensive .report-grid .report-notes{font-size:10px;line-height:1.3}
+.ctl-comprehensive .report-grid .ctl-retake{width:100%;min-width:0;max-width:100%;border:1px solid #9db8a7;padding:2px 0;font-size:inherit;box-sizing:border-box}
+.ctl-comprehensive .report-grid .ctl-fail sup{display:block;white-space:normal;line-height:1.25;font-size:9px}
+:is(#reportsContainer,#studentReportsContainer) .ctl-comprehensive .report-grid .rep-subject,:is(#reportsContainer,#studentReportsContainer) .ctl-comprehensive .report-grid .rep-first{background:#dceef9!important}
+:is(#reportsContainer,#studentReportsContainer) .ctl-comprehensive .report-grid .rep-second{background:#e6f2e8!important}
+:is(#reportsContainer,#studentReportsContainer) .ctl-comprehensive .report-grid .rep-exam{background:#fff1d7!important}
+:is(#reportsContainer,#studentReportsContainer) .ctl-comprehensive .report-grid .rep-annual{background:#f1ecf9!important}
+:is(#reportsContainer,#studentReportsContainer) .ctl-comprehensive .report-grid .rep-final{background:#e6f2e8!important}
+:is(#reportsContainer,#studentReportsContainer) .ctl-comprehensive .report-grid .rep-note{background:#f2f4f7!important}
+:is(#reportsContainer,#studentReportsContainer) .ctl-comprehensive .report-grid tbody .rep-first{background:#f1f8fd!important}
+:is(#reportsContainer,#studentReportsContainer) .ctl-comprehensive .report-grid tbody .rep-second,:is(#reportsContainer,#studentReportsContainer) .ctl-comprehensive .report-grid tbody .rep-final{background:#f1f8f1!important}
+:is(#reportsContainer,#studentReportsContainer) .ctl-comprehensive .report-grid tbody .rep-exam{background:#fffaed!important}
+.ctl-comprehensive .report-grid .report-total>*{background:#fffbea!important;font-weight:700}
+.ctl-comprehensive .report-summary{border:1px solid #c5d2df;margin-top:8px;padding:8px;display:grid;gap:4px;font-size:12px;line-height:1.4}
+.ctl-comprehensive .report-summary p{margin:0;overflow-wrap:anywhere}
+.ctl-comprehensive .ctl-footer{margin-top:16px}
+@media screen and (max-width:700px){.ctl-comprehensive{padding:12px}.ctl-comprehensive .ctl-heading{font-size:10px;gap:4px}.ctl-comprehensive .ctl-heading-main strong{font-size:13px}.ctl-comprehensive .report-meta{font-size:11px}.ctl-comprehensive .report-scroll{padding-bottom:4px}}
+@media print{
+ .ctl-comprehensive{width:100%!important;max-width:100%!important;padding:0!important;margin:0!important;min-height:0!important}
+ .ctl-comprehensive .report-scroll{overflow:visible!important;max-width:100%!important}
+ .ctl-comprehensive .report-grid{min-width:0!important;width:100%!important;table-layout:fixed!important}
+ .ctl-sheet.ctl-comprehensive .report-grid td,.ctl-sheet.ctl-comprehensive .report-grid th{font-size:8pt!important;padding:.65mm .35mm!important;line-height:1.15!important}
+ .ctl-sheet.ctl-comprehensive .report-grid th.report-v{height:28mm!important;overflow:hidden!important}
+ .ctl-sheet.ctl-comprehensive .report-grid th.report-v span{font-size:8pt!important;white-space:nowrap!important;line-height:1.1!important}
+ .ctl-sheet.ctl-comprehensive .report-grid .report-group{height:6mm!important}
+ .ctl-sheet.ctl-comprehensive .report-grid tbody td,.ctl-sheet.ctl-comprehensive .report-grid tbody th{height:5.5mm!important}
+ .ctl-sheet.ctl-comprehensive .report-grid td.report-notes{font-size:7.5pt!important}
+ .ctl-sheet.ctl-comprehensive .report-grid .ctl-fail sup{font-size:7pt!important;color:#000!important}
+ .ctl-comprehensive .report-summary{font-size:9pt!important;border-color:#444;padding:2mm!important}
+ .ctl-comprehensive .report-meta{font-size:9pt!important;margin:2mm 0!important}
+ .ctl-comprehensive .ctl-footer{margin-top:4mm!important}
+ #studentReportsContainer:has(.ctl-comprehensive){display:block!important}
+}
+
+@media print {
+  html,body{box-sizing:border-box!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:0!important}
+  #protectedApp,#studentPortal,#tab-entry,#tab-report,#reportsContainer,#studentReportsContainer{
+    box-sizing:border-box!important;min-width:0!important;width:100%!important;max-width:100%!important;
+    margin:0!important;padding:0!important;overflow:visible!important;
+  }
+  #reportsContainer:has(.ctl-sheet),#studentReportsContainer:has(.ctl-sheet){display:block!important}
+  #reportsContainer .ctl-sheet,#studentReportsContainer .ctl-sheet{
+    box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;
+    margin-inline:0!important;padding-inline:0!important;overflow:visible!important;
+  }
+  #reportsContainer .ctl-sheet .ctl-grid,#studentReportsContainer .ctl-sheet .ctl-grid{
+    box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;margin-inline:0!important;
+  }
+  #tab-entry > div:has(#subjectTable),#tab-entry div:has(> #subjectTable){
+    box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;
+    overflow:visible!important;margin-inline:0!important;padding-inline:0!important;border-inline:0!important;
+  }
+  #subjectTable{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;margin-inline:0!important}
+  #subjectTable .col-check,#subjectTable .col-del{display:none!important;width:0!important}
+  #subjectTable .col-seq{width:4.5%!important}
+  #subjectTable .col-name{width:23.5%!important}
+  #subjectTable .col-grade{width:6%!important}
+  #subjectTable .student-name-cell,#subjectTable .print-student-name{white-space:normal!important;overflow-wrap:anywhere!important}
+}
 
 </style>
 </head>
@@ -1060,7 +1137,7 @@
 
                     <div class="w-full md:w-1/6">
                         <label class="block text-xs font-bold text-slate-700 mb-1">درجات القرار:</label>
-                        <select id="decisionGraceMode" onchange="updateControlPolicy()" class="w-full border rounded-xl px-2 py-2 bg-emerald-50 font-bold text-emerald-900 outline-none focus:ring-2 focus:ring-emerald-500 text-xs">
+                        <select id="decisionGraceMode" title="يمنح القرار فقط إذا تحسنت الحالة العامة للطالب: راسب إلى مكمل أو ناجح، أو مكمل إلى ناجح." onchange="updateControlPolicy()" class="w-full border rounded-xl px-2 py-2 bg-emerald-50 font-bold text-emerald-900 outline-none focus:ring-2 focus:ring-emerald-500 text-xs">
                             <option value="enabled" selected>مفعل (٥ درجات)</option>
                             <option value="ten">مفعل (١٠ درجات)</option>
                             <option value="disabled">معطل</option>
@@ -5199,6 +5276,19 @@
             if(remaining && rows.every(x=>x.hasGrade&&!x.specialStatus)) {
                 const candidates=rows.filter(x=>!x.isPassed && x.finalGrade>=pass-remaining && x.finalGrade<pass)
                     .sort((a,b)=>b.finalGrade-a.finalGrade||(a.annual??0)-(b.annual??0));
+                // القرار يُعتمد فقط عندما يحسن الحالة العامة للطالب، لا لمجرد تقليل المواد.
+                const limit=Number(policy.maxFailureAllowed||2);
+                const failedBefore=rows.filter(x=>!x.isPassed).length;
+                const statusForFailures=n=>n===0?'ناجح':n<=limit?'مكمل':'راسب';
+                let probeBudget=remaining, possiblePasses=0;
+                for(const candidate of candidates){
+                    const cost=pass-candidate.finalGrade;
+                    if(cost>probeBudget)break;
+                    probeBudget-=cost;possiblePasses++;
+                }
+                if(statusForFailures(failedBefore)===statusForFailures(failedBefore-possiblePasses)){
+                    return finishControl(rows,cls,stage,policy);
+                }
                 for(let i=0;i<candidates.length && remaining>0;) {
                     const start=candidates[i]; let j=i+1;
                     while(j<candidates.length && candidates[j].finalGrade===start.finalGrade && candidates[j].annual===start.annual)j++;
@@ -5213,6 +5303,11 @@
                     chosen.forEach(x=>{x.byGrace=true;x.isPassed=true;x.effective=pass;remaining-=cost;});
                     i=j;
                 }
+            }
+            if(pending.length){
+                rows.forEach(row=>{
+                    if(row.byGrace){row.byGrace=false;row.effective=row.finalGrade;row.isPassed=row.finalGrade!==null&&row.finalGrade>=pass;}
+                });
             }
             return finishControl(rows,cls,stage,policy,pending);
         }
@@ -5499,9 +5594,6 @@
             const mode = studentOnly ? 'single' : document.getElementById('reportPrintMode').value;
             const selectedClass = studentOnly ? studentAccessMeta.cls : document.getElementById('reportClassFilter').value;
             const academicYear = studentOnly ? studentAccessMeta.year : document.getElementById('globalAcademicYear').value;
-            const maxFailureLimit = studentOnly ? (Number(studentAccessMeta.policy?.maxFailureAllowed) || 2) : (parseInt(document.getElementById('maxFailureAllowed').value) || 2);
-            const decisionMode = studentOnly ? (studentAccessMeta.policy?.decisionGraceMode || 'enabled') : document.getElementById('decisionGraceMode').value;
-            const currentClassGuide = classGuidesMap[selectedClass] || '';
             const selectedPolicy=studentOnly?{...defaultPolicy,...studentAccessMeta.policy}:controlPolicy(selectedClass);
             const container = document.getElementById(studentOnly ? 'studentReportsContainer' : 'reportsContainer');
             container.innerHTML = '';
@@ -5529,156 +5621,69 @@
                 ctlUI('controlStage').disabled=ctlUI('controlDocKind').value==='register'&&!primaryClass(selectedClass);
                 if(renderControlDocuments(container,selectedClass,academicYear,targetStudents,selectedPolicy))return;
             }
-            targetStudents.forEach(student => {
-                const studentIndex = classStudents.indexOf(student) + 1;
-                const cardDiv = document.createElement('div');
-                cardDiv.className = "bg-white rounded-xl p-2 md:p-3 shadow-sm print-card border-2 border-slate-800 space-y-0.5";
-                
-                let totalSum = 0;
-                let gradedSubjectsCount = 0;
-                const evaluated=evaluateControlStudent(selectedClass,student,'first',selectedPolicy);
-                const evaluatedSecond=evaluateControlStudent(selectedClass,student,'second',selectedPolicy);
-                const studentSubjectsEvaluation=evaluated.rows;
-                const finalFailedCount=evaluated.failed.length;
-                const isAllPassed=evaluated.status==='ناجح';
-
-                let tableRowsHtml = '';
-                studentSubjectsEvaluation.forEach(item => {
-                    let annualTxt = item.specialStatus || (item.annual !== null ? toArabicDigits(item.annual) : '');
-                    let finalTxt = item.specialStatus || (item.finalGrade !== null ? toArabicDigits(item.finalGrade) : '');
-                    let note = '--';
-                    let noteColor = "text-slate-500 font-medium";
-
-                    if (item.invalid) { note='راجع الدرجة';noteColor='text-red-700 font-bold'; } else if (item.specialStatus) {
-                        note = item.specialStatus;
-                        noteColor = item.specialStatus === 'نقل' ? "text-purple-700 font-bold" : "text-red-700 font-bold";
-                    } else if (item.hasGrade) {
-                        if (item.isPassed) {
-                            if (item.byGrace) {
-                                note = "ناجح بقرار";
-                                noteColor = "text-blue-700 font-medium";
-                            } else {
-                                note = "ناجح";
-                                noteColor = "text-emerald-700 font-medium";
-                            }
-                        } else {
-                            if (finalFailedCount > maxFailureLimit) {
-                                note = "راسب";
-                                noteColor = "text-rose-600 font-medium";
-                            } else {
-                                note = "مكمل";
-                                noteColor = "text-amber-600 font-medium";
-                            }
-                        }
-                    }
-
-                    if (item.hasGrade) {
-                        totalSum += item.effective;
-                        gradedSubjectsCount++;
-                    }
-
-                    const c0 = formatGradeForDisplay(item.g[0]);
-                    const c1 = formatGradeForDisplay(item.g[1]);
-                    const c2 = formatGradeForDisplay(item.g[2]);
-                    const c3 = formatGradeForDisplay(item.g[3]);
-                    const c4 = formatGradeForDisplay(item.g[4]);
-                    const c5 = formatGradeForDisplay(item.g[5]);
-                    const c6 = formatGradeForDisplay(item.g[6]);
-                    const c7 = formatGradeForDisplay(item.g[7]);
-
-                    tableRowsHtml += `
-                        <tr>
-                            <td class="p-1 border border-slate-600 font-bold text-right text-slate-900 text-[11px] md:text-[12px] w-[19%]">${escapeHTML(subjectLabel(item.sub,selectedClass))}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(c0)}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(c1)}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(c2)}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-blue-950 bg-blue-50/60 text-[11px] md:text-[12px] w-[6%]">${item.m1 !== null ? toArabicDigits(item.m1) : ''}</td>
-                            <td class="p-1 border border-slate-600 bg-amber-50 font-normal text-slate-950 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(c3)}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(c4)}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(c5)}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-slate-900 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(c6)}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-emerald-950 bg-emerald-50/60 text-[11px] md:text-[12px] w-[6%]">${item.m2 !== null ? toArabicDigits(item.m2) : ''}</td>
-                            <td class="p-1 border border-slate-600 font-normal text-purple-950 bg-purple-50/60 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(annualTxt)}</td>
-                            <td class="p-1 border border-slate-600 bg-rose-50 font-normal text-slate-950 text-[11px] md:text-[12px] w-[6%]">${escapeHTML(c7)}</td>
-                            <td class="p-1 border border-slate-600 bg-indigo-50 font-normal text-indigo-950 text-[11px] md:text-[12px] w-[6%]">${item.byGrace?decisionGradeMarkup(item,displayMode):escapeHTML(finalTxt)}</td>
-                            <td class="p-1 border border-slate-600 ${noteColor} text-[10px] md:text-[11px] w-[9%]">${note}</td>
-                        </tr>
-                    `;
-                });
-
-                const avgVal = evaluated.average;
-                const finalAverageDisplay = avgVal !== null ? toArabicDigits(avgVal) : '';
-
-                cardDiv.innerHTML = `
-                    <div class="text-center border-b border-slate-800 pb-0.5 flex flex-col items-center justify-center relative">
-                        <div class="flex items-center justify-between w-full px-2 mb-0.5">
-                            <span class="text-[10px] font-bold text-slate-700">${escapeHTML(globalDirectorate)}</span>
-                            <h2 class="text-[11px] md:text-[11.5px] font-black text-slate-900 border border-slate-800 px-2.5 py-0.5 rounded bg-slate-100">${escapeHTML(globalSchoolName)}</h2>
-                            <span class="text-[10px] font-bold text-slate-700">السنة الدراسية: ${escapeHTML(academicYear)}</span>
-                        </div>
-                        <div class="w-full flex justify-between items-center px-2 text-[11px] font-bold text-indigo-900 mt-0.5">
-                            <span>اسم الطالب: ${escapeHTML(student)} (تسلسل: ${toArabicDigits(studentIndex)})</span>
-                            <span>الصف والشعبة: ${escapeHTML(selectedClass)}</span>
-                        </div>
-                    </div>
-
-                    <div class="overflow-x-auto my-0.5">
-                        <table class="w-full text-center border-collapse text-[10.5px] border border-slate-800 table-fixed">
-                            <thead>
-                                <tr class="bg-slate-200 text-slate-900 font-bold border-b border-slate-400">
-                                    <th rowspan="2" class="p-1 border border-slate-600 w-[19%]">${escapeHTML(customHeaders.rep_sub || 'الدروس')}</th>
-                                    <th colspan="4" class="p-0.5 border border-slate-600 bg-blue-100 font-bold w-[24%]">${escapeHTML(customHeaders.top_1 || 'النصف الأول')}</th>
-                                    <th rowspan="2" class="p-1 border border-slate-600 font-bold bg-amber-100 text-slate-900 w-[6%]">نصف<br>السنة</th>
-                                    <th colspan="4" class="p-0.5 border border-slate-600 bg-emerald-100 font-bold w-[24%]">${escapeHTML(customHeaders.top_3 || 'النصف الثاني')}</th>
-                                    <th rowspan="2" class="p-1 border border-slate-600 font-bold bg-purple-100 text-slate-900 w-[6%]">المعدل<br>السنوي</th>
-                                    <th rowspan="2" class="p-1 border border-slate-600 font-bold bg-rose-100 text-slate-900 w-[6%]">الامتحان<br>النهائي</th>
-                                    <th rowspan="2" class="p-1 border border-slate-600 font-bold bg-indigo-100 text-indigo-950 w-[6%]">الدرجة<br>النهائية</th>
-                                    <th rowspan="2" class="p-1 border border-slate-600 w-[9%]">${escapeHTML(customHeaders.rep_note || 'الملاحظات')}</th>
-                                </tr>
-                                <tr class="bg-slate-100 text-slate-800 border-b border-slate-400 text-[9.5px]">
-                                    <th class="p-0.5 border border-slate-600 bg-blue-50 w-[6%]">${escapeHTML(customHeaders.bot_1 || 'ت ١')}</th>
-                                    <th class="p-0.5 border border-slate-600 bg-blue-50 w-[6%]">${escapeHTML(customHeaders.bot_2 || 'ت ٢')}</th>
-                                    <th class="p-0.5 border border-slate-600 bg-blue-50 w-[6%]">${escapeHTML(customHeaders.bot_3 || 'ك ١')}</th>
-                                    <th class="p-0.5 border border-slate-600 bg-blue-200 font-bold w-[6%]">${escapeHTML(customHeaders.bot_4 || 'المعدل')}</th>
-                                    <th class="p-0.5 border border-slate-600 bg-emerald-50 w-[6%]">${escapeHTML(customHeaders.bot_5 || 'آذار')}</th>
-                                    <th class="p-0.5 border border-slate-600 bg-emerald-50 w-[6%]">${escapeHTML(customHeaders.bot_6 || 'نيسان')}</th>
-                                    <th class="p-0.5 border border-slate-600 bg-emerald-50 w-[6%]">${escapeHTML(customHeaders.bot_7 || 'أيار')}</th>
-                                    <th class="p-0.5 border border-slate-600 bg-emerald-200 font-bold w-[6%]">${escapeHTML(customHeaders.bot_8 || 'المعدل')}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${tableRowsHtml}
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="flex justify-between items-center px-1 my-0">
-                        <div class="flex gap-2">
-                            ${finalAverageDisplay !== '' ? `
-                            <div class="bg-amber-100 border border-amber-400 px-2.5 py-0.5 rounded text-[12px] font-normal text-amber-950 shadow-sm">
-                                المعدل: ${finalAverageDisplay}
-                            </div>` : ''}
-                        </div>
-                    </div>
-
-                    ${controlSummaryUI(selectedClass,student,evaluated,evaluatedSecond)}
-                    <div class="flex justify-between items-end pt-1 border-t border-slate-800 text-[10.5px] md:text-[11px] font-bold text-slate-800 mt-auto">
-                        <div class="text-center">
-                            <p class="text-slate-700">توقيع مدير المدرسة:</p>
-                            <input type="text" value="${escapeHTML(globalPrincipalName)}" readonly class="text-center font-black text-slate-900 bg-transparent border-none outline-none w-32 text-[10.5px]">
-                        </div>
-                        <div class="text-center bg-indigo-50 px-2.5 py-0.5 rounded border border-indigo-200">
-                            <p class="text-[8.5px] text-slate-500 font-normal">إعداد المعلم:</p>
-                            <p class="font-black text-indigo-900 text-[9.5px]">قاسم ناظم موسى</p>
-                        </div>
-                        <div class="text-center">
-                            <p class="text-slate-700">توقيع مرشد الصف:</p>
-                            <input type="text" value="${escapeHTML(currentClassGuide)}" readonly class="text-center font-black text-slate-900 bg-transparent border-none outline-none w-32 text-[10.5px]">
-                        </div>
-                    </div>
-                `;
-                container.appendChild(cardDiv);
+            targetStudents.forEach((student,pageIndex) => {
+                const card = document.createElement('article');
+                card.className = 'ctl-sheet ctl-portrait ctl-comprehensive';
+                card.innerHTML = comprehensiveReport(selectedClass,student,academicYear,classStudents.indexOf(student)+1,selectedPolicy,displayMode,pageIndex+1,targetStudents.length,studentOnly);
+                container.appendChild(card);
             });
+        }
+
+        function comprehensiveReport(cls,student,year,index,policy,displayMode,page,pages,studentOnly=false){
+            const first=evaluateControlStudent(cls,student,'first',policy);
+            const second=evaluateControlStudent(cls,student,'second',policy);
+            const annual=evaluateControlStudent(cls,student,'annual',policy);
+            const retakeApplicable=first.status==='مكمل';
+            const secondBySub=new Map(second.rows.map(r=>[r.sub,r]));
+            const gradeFinal=(r,css)=>{
+                if(r.invalid)return '<td class="ctl-fail '+css+'">راجع الدرجة</td>';
+                if(r.specialStatus)return '<td class="'+css+'">'+html(r.specialStatus)+'</td>';
+                if(r.byGrace)return '<td class="'+css+'">'+decisionGradeMarkup(r,displayMode)+'</td>';
+                return gradeCell(r.effective,cls,css);
+            };
+            const vertical=(label,css,span=1)=>'<th rowspan="'+span+'" class="report-v '+css+'"><span>'+html(label)+'</span></th>';
+            const group=(label,cols,css)=>'<th colspan="'+cols+'" class="report-group '+css+'">'+html(label)+'</th>';
+            const month=(key,abbrev,full)=>!customHeaders[key]||customHeaders[key]===abbrev?full:customHeaders[key];
+            const headers='<tr><th rowspan="2" class="rep-subject">'+html(customHeaders.rep_sub==='الدروس'?'المواد الدراسية':customHeaders.rep_sub||'المواد الدراسية')+'</th>'+
+                group(customHeaders.top_1||'النصف الأول',3,'rep-first')+
+                vertical('معدل الفصل الأول','rep-first',2)+vertical('امتحان نصف السنة','rep-exam',2)+
+                group(customHeaders.top_3||'النصف الثاني',3,'rep-second')+
+                vertical('معدل الفصل الثاني','rep-second',2)+vertical('معدل السعي السنوي','rep-annual',2)+
+                group('الدور الأول',2,'rep-first')+group('الدور الثاني',2,'rep-second')+
+                '<th rowspan="2" class="rep-note">'+html(customHeaders.rep_note||'الملاحظات')+'</th></tr>'+
+                '<tr>'+[month('bot_1','ت ١','تشرين الأول'),month('bot_2','ت ٢','تشرين الثاني'),month('bot_3','ك ١','كانون الأول')].map(x=>vertical(x,'rep-first')).join('')+
+                [customHeaders.bot_5||'آذار',customHeaders.bot_6||'نيسان',customHeaders.bot_7||'أيار'].map(x=>vertical(x,'rep-second')).join('')+
+                vertical('الامتحان النهائي','rep-exam')+vertical('الدرجة النهائية','rep-final')+
+                vertical('امتحان الدور الثاني','rep-exam')+vertical('الدرجة النهائية','rep-final')+'</tr>';
+            const order=[...subjects.slice(0,6),subjects[7],subjects[6]];
+            const rows=order.map(sub=>first.rows.find(r=>r.sub===sub)).filter(Boolean).map(row=>{
+                const last=secondBySub.get(row.sub);
+                const eligible=Boolean(last?.eligible);
+                let note='';
+                if(row.invalid)note='راجع الدرجة';
+                else if(row.specialStatus)note=row.specialStatus;
+                else if(eligible){
+                    if(last.retake==='غائب')note='غائب – الدور الثاني';
+                    else if(last.effective!==null)note=last.isPassed?'ناجح – الدور الثاني':'راسب – الدور الثاني';
+                    else note='مكمل';
+                }else if(row.hasGrade)note=row.byGrace?'ناجح بقرار':row.isPassed?'ناجح':first.status==='راسب'?'راسب':first.status==='مكمل'?'مكمل':'لم تحسم';
+                const grades=[row.g[0],row.g[1],row.g[2],row.m1,row.g[3],row.g[4],row.g[5],row.g[6],row.m2,row.annual,row.g[7]];
+                const colors=['','','','rep-first','rep-exam','','','','rep-second','rep-annual','rep-exam'];
+                return '<tr><th scope="row" class="ctl-name rep-subject">'+html(subjectLabel(row.sub,cls))+'</th>'+
+                    grades.map((v,i)=>gradeCell(v,cls,colors[i])).join('')+gradeFinal(row,'rep-final')+
+                    '<td class="rep-exam">'+(eligible?secondInput(cls,student,last):'')+'</td>'+
+                    (eligible?gradeFinal(last,'rep-final'):'<td class="rep-final"></td>')+
+                    '<td class="report-notes">'+html(note)+'</td></tr>';
+            }).join('');
+            const totals='<tr class="report-total"><th scope="row">المجموع</th><td colspan="9"></td><td>'+gradeText(annual.total)+'</td><td></td><td>'+gradeText(first.total)+'</td><td></td><td>'+gradeText(retakeApplicable?second.total:null)+'</td><td></td></tr>';
+            const summary=(label,e)=>'<p><strong>'+label+': '+html(e.result)+'</strong>'+(e.total!==null?' — المجموع: '+gradeText(e.total)+' ('+html(arabicNumberWords(e.total))+') — المعدل: '+gradeText(e.average):'')+'</p>';
+            const identity='<div class="report-meta"><div class="report-identity">'+(studentOnly?'':'التسلسل: '+toArabicDigits(index)+'<br>')+
+                '<strong>اسم الطالب: '+html(student)+'</strong><br>الصف والشعبة: '+html(cls)+
+                (studentOnly?'':'<br>'+('رقم القيد: '+registrationUI(cls,student)))+'</div><div class="report-scale">الدرجة العظمى: '+toArabicDigits(gradeMax(cls))+'<br>درجة النجاح: '+toArabicDigits(passMark(cls))+'</div></div>';
+            return ctlHeader(cls,year,'نتيجة الطالب الشاملة')+identity+
+                '<div class="report-scroll" tabindex="0" aria-label="جدول الدرجات، مرر أفقياً عند الحاجة"><table class="ctl-grid report-grid"><colgroup><col style="width:23%">'+Array.from({length:14},()=>'<col style="width:4.642857%">').join('')+'<col style="width:12%"></colgroup><thead>'+headers+'</thead><tbody>'+rows+totals+'</tbody></table></div>'+
+                '<div class="report-summary">'+summary('نتيجة الدور الأول',first)+(retakeApplicable?summary('نتيجة الدور الثاني',second):'')+'</div>'+
+                decisionUI(cls,student,'first',first)+resetDecisionUI(cls,student,'first')+ctlFooter(cls,page,pages);
         }
 
         // التعريف الفعلي للمدير يأتي من Firebase Auth، وليس من رمز في واجهة المتصفح.
@@ -6626,3 +6631,6 @@
     </script>
 </body>
 </html>
+
+
+
