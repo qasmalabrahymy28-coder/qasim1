@@ -1078,14 +1078,27 @@
 <p class="text-sm text-slate-600 mt-2">المرحلة الابتدائية فقط. الإزالة تعني الأرشفة: لا تُحذف الدرجات أو السجلات، ويمكن استعادة العنصر لاحقاً. المواد الفعّالة تظهر في النتائج لجميع الأعوام.</p>
 <section class="mt-4 border rounded-xl p-3"><h3 class="font-bold">الصفوف والشعب</h3>
 <form id="privateAddClassForm" class="flex flex-wrap gap-2 items-end mt-2"><label class="text-sm">الصف<select id="privateGrade" class="block border rounded-lg p-2"><option>الأول</option><option>الثاني</option><option>الثالث</option><option>الرابع</option><option>الخامس</option><option>السادس</option></select></label><label class="text-sm">الشعبة<input id="privateSection" maxlength="4" required placeholder="ج" class="block border rounded-lg p-2 w-24"></label><button class="bg-teal-700 text-white px-3 py-2 rounded-lg font-bold" type="submit">إضافة صف وشعبة</button></form>
+<label class="block text-sm mt-3">ترتيب الصفوف والشعب
+<select id="privateClassDirection" class="block w-full border rounded-lg p-2 mt-1">
+<option value="asc">من الأول إلى السادس</option><option value="desc">من السادس إلى الأول</option>
+</select></label>
 <div id="privateCatalogClasses" class="mt-3 space-y-2"></div></section>
 <section class="mt-4 border rounded-xl p-3"><h3 class="font-bold">المواد الدراسية</h3>
 <form id="privateAddSubjectForm" class="flex flex-wrap gap-2 items-end mt-2"><label class="text-sm flex-1">اسم المادة<input id="privateNewSubject" maxlength="60" required placeholder="اسم المادة" class="block border rounded-lg p-2 w-full"></label><button class="bg-teal-700 text-white px-3 py-2 rounded-lg font-bold" type="submit">إضافة مادة</button></form>
+<p class="text-sm text-slate-600 mt-3">اسحب المادة بالماوس وأفلتها فوق أو تحت المادة المطلوبة. يُحفظ الترتيب تلقائياً ويُستخدم في جميع السجلات والنتائج.</p>
 <div id="privateCatalogSubjects" class="mt-3 space-y-2"></div></section>
 <p id="privateCatalogStatus" class="text-sm font-bold mt-3" role="status" aria-live="polite"></p>
 <button type="button" onclick="closePrivateCatalog()" class="mt-3 px-4 py-2 rounded-lg bg-slate-100 border">إغلاق</button>
 </dialog>
-<style>#privateCatalogDialog::backdrop{background:#142b4170} @media print{#privateCatalogDialog{display:none!important}}</style>
+<style>#privateCatalogDialog::backdrop{background:#142b4170}
+#privateCatalogSubjects .catalog-sortable{cursor:grab;position:relative;user-select:none;background:#f7fafc}
+#privateCatalogSubjects .catalog-sortable:active{cursor:grabbing}
+#privateCatalogSubjects button{cursor:pointer}
+#privateCatalogSubjects .catalog-dragging{opacity:.45}
+#privateCatalogSubjects .catalog-drop-before{box-shadow:0 -3px 0 #147d73}
+#privateCatalogSubjects .catalog-drop-after{box-shadow:0 3px 0 #147d73}
+#privateCatalogSubjects .catalog-sortable:hover{background:#eaf4f3}
+@media print{#privateCatalogDialog{display:none!important}}</style>
     <div id="protectedApp" class="max-w-7xl mx-auto" hidden>
         <!-- رأس البرنامج -->
         <header class="workspace-header no-print">
@@ -1983,19 +1996,23 @@
         const primaryGrades=['الأول','الثاني','الثالث','الرابع','الخامس','السادس'];
         const privateCatalogRef=()=>doc(db,'private_school_catalog_v1','main');
         const catalogCacheKey='school-grades-system-59f7c:catalog:v1';
-        const defaultPrivateCatalog=()=>({version:1,classes:{...baseClassMap},subjects:{...baseSubjectMap},archivedClasses:[],archivedSubjects:[]});
+        const defaultSubjectOrder=['islamic','arabic','english','math','social','science','art','sport'];
+        const defaultPrivateCatalog=()=>({version:1,classes:{...baseClassMap},subjects:{...baseSubjectMap},archivedClasses:[],archivedSubjects:[],classDirection:'asc',subjectOrder:[...defaultSubjectOrder]});
         let privateCatalog=defaultPrivateCatalog(),catalogReady=false,catalogBusy=false;
-        const enabledClassKeys=()=>classKeys.filter(key=>!privateCatalog.archivedClasses.includes(key));
-        const enabledSubjectKeys=()=>subjectKeys.filter(key=>!privateCatalog.archivedSubjects.includes(key));
+        const sectionCollator=new Intl.Collator('ar',{numeric:true,sensitivity:'base'});
+        function sortedCatalogClassKeys(cfg=privateCatalog){
+            const rank=label=>primaryGrades.findIndex(x=>label.startsWith(x+' '));
+            return Object.keys(cfg.classes).sort((a,b)=>{
+                const x=cfg.classes[a],y=cfg.classes[b];
+                return (cfg.classDirection==='desc'?-1:1)*(rank(x)-rank(y))||
+                    sectionCollator.compare(x.split(' - ')[1],y.split(' - ')[1]);
+            });
+        }
+        const enabledClassKeys=()=>sortedCatalogClassKeys().filter(key=>!privateCatalog.archivedClasses.includes(key));
+        const enabledSubjectKeys=()=>privateCatalog.subjectOrder.filter(key=>!privateCatalog.archivedSubjects.includes(key));
         const activeSubjects=()=>enabledSubjectKeys().map(subjectForKey);
         const activeClasses=()=>enabledClassKeys().map(classForKey);
-        function orderedCatalogSubjects(cls,primaryOrder=false){
-            const defaults=primaryOrder&&/^(الأول|الثاني|الثالث|الرابع) الابتدائي/.test(cls||'')
-                ? ['islamic','arabic','math','english','social','science','art','sport']
-                : ['islamic','arabic','english','math','social','science','art','sport'];
-            return [...defaults,...subjectKeys.filter(key=>!Object.hasOwn(baseSubjectMap,key))]
-                .filter(key=>enabledSubjectKeys().includes(key)).map(subjectForKey);
-        }
+        function orderedCatalogSubjects(cls,primaryOrder=false){return activeSubjects();}
         function safeCatalogSubject(value){
             if(typeof value!=='string')throw Error('اسم المادة غير صالح.');
             const label=value.trim().replace(/\s+/g,' ');
@@ -2023,6 +2040,16 @@
                 const archive=field==='classes'?'archivedClasses':'archivedSubjects';
                 out[archive]=[...new Set(raw[archive])];
                 if(out[archive].some(key=>!Object.hasOwn(out[field],key))||out[archive].length>=Object.keys(out[field]).length)throw Error('يجب إبقاء صف ومادة واحدة على الأقل.');
+            }
+            out.classDirection=raw.classDirection??'asc';
+            if(!['asc','desc'].includes(out.classDirection))throw Error('ترتيب الصفوف غير صالح.');
+            const keys=Object.keys(out.subjects);
+            if(raw.subjectOrder!==undefined){
+                if(!Array.isArray(raw.subjectOrder)||raw.subjectOrder.length!==keys.length||
+                    new Set(raw.subjectOrder).size!==keys.length||raw.subjectOrder.some(k=>!Object.hasOwn(out.subjects,k)))throw Error('ترتيب المواد غير صالح.');
+                out.subjectOrder=[...raw.subjectOrder];
+            }else{
+                out.subjectOrder=[...defaultSubjectOrder,...keys.filter(k=>!Object.hasOwn(baseSubjectMap,k))];
             }
             return out;
         }
@@ -6407,24 +6434,104 @@
             }
         }
         function privateCatalogStatus(message){document.getElementById('privateCatalogStatus').textContent=message;}
+        let catalogDragKey=null;
+        function clearCatalogDrag(){
+            catalogDragKey=null;
+            document.getElementById('privateCatalogSubjects').querySelectorAll('.catalog-sortable').forEach(row=>row.classList.remove('catalog-dragging','catalog-drop-before','catalog-drop-after'));
+        }
         function renderPrivateCatalog(){
+            clearCatalogDrag();
+            const direction=document.getElementById('privateClassDirection');
+            direction.value=privateCatalog.classDirection;direction.disabled=!catalogReady||catalogBusy;
             for(const [field,containerId] of [['classes','privateCatalogClasses'],['subjects','privateCatalogSubjects']]){
                 const container=document.getElementById(containerId);container.replaceChildren();
                 const archived=field==='classes'?privateCatalog.archivedClasses:privateCatalog.archivedSubjects;
-                const entries=Object.entries(privateCatalog[field]);
-                if(field==='classes')entries.sort((a,b)=>primaryGrades.findIndex(x=>a[1].startsWith(x+' '))-primaryGrades.findIndex(x=>b[1].startsWith(x+' '))||a[1].localeCompare(b[1],'ar'));
-                for(const [key,label] of entries){
+                const keys=field==='classes'?sortedCatalogClassKeys():privateCatalog.subjectOrder;
+                let number=0;
+                for(const key of keys){
+                    const label=privateCatalog[field][key],hidden=archived.includes(key);
                     const row=document.createElement('div');row.className='flex items-center justify-between gap-2 border rounded-lg p-2';
-                    const name=document.createElement('span');name.textContent=label+(archived.includes(key)?' — مؤرشف':'');row.appendChild(name);
-                    const button=document.createElement('button');button.type='button';button.className='px-3 py-1 border rounded-lg text-sm '+(archived.includes(key)?'text-teal-800':'text-rose-800');
-                    button.textContent=archived.includes(key)?'استعادة':'إزالة';
+                    const name=document.createElement('span');name.textContent=(field==='subjects'&&!hidden?(++number)+' — ':'')+label+(hidden?' — مؤرشف':'');row.appendChild(name);
+                    const button=document.createElement('button');button.type='button';button.className='px-3 py-1 border rounded-lg text-sm '+(hidden?'text-teal-800':'text-rose-800');
+                    button.textContent=hidden?'استعادة':'إزالة';
                     button.disabled=!catalogReady||catalogBusy;
-                    button.onclick=()=>void changePrivateCatalog(field,archived.includes(key)?'restore':'archive',key);
+                    button.onclick=()=>void changePrivateCatalog(field,hidden?'restore':'archive',key);
                     row.appendChild(button);container.appendChild(row);
+                    if(field==='subjects'&&catalogReady&&!catalogBusy){
+                        row.classList.add('catalog-sortable');row.draggable=true;button.draggable=false;
+                        row.addEventListener('dragstart',event=>{
+                            if(event.target.closest?.('button')){event.preventDefault();return;}
+                            catalogDragKey=key;event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',key);
+                            row.classList.add('catalog-dragging');
+                        });
+                        row.addEventListener('dragover',event=>{
+                            if(!catalogDragKey||catalogDragKey===key||catalogBusy)return;
+                            event.preventDefault();event.dataTransfer.dropEffect='move';
+                            const after=event.clientY>row.getBoundingClientRect().top+row.getBoundingClientRect().height/2;
+                            row.classList.toggle('catalog-drop-before',!after);row.classList.toggle('catalog-drop-after',after);
+                        });
+                        row.addEventListener('dragleave',event=>{if(!row.contains(event.relatedTarget))row.classList.remove('catalog-drop-before','catalog-drop-after');});
+                        row.addEventListener('drop',event=>{
+                            if(!catalogDragKey||catalogDragKey===key||catalogBusy)return;
+                            event.preventDefault();
+                            const from=catalogDragKey,after=event.clientY>row.getBoundingClientRect().top+row.getBoundingClientRect().height/2;
+                            clearCatalogDrag();void savePrivateCatalogOrder({from,to:key,after});
+                        });
+                        row.addEventListener('dragend',clearCatalogDrag);
+                    }
                 }
             }
             for(const id of ['privateAddClassForm','privateAddSubjectForm'])document.getElementById(id).querySelectorAll('input,select,button').forEach(el=>el.disabled=!catalogReady||catalogBusy);
         }
+        function moveCatalogSubject(cfg,from,to,after){
+            const result=normalizePrivateCatalog(cfg);
+            if(!result.subjectOrder.includes(from)||!result.subjectOrder.includes(to))throw Error('المادة غير موجودة.');
+            if(from===to)return result;
+            const order=result.subjectOrder.filter(k=>k!==from);
+            order.splice(order.indexOf(to)+(after?1:0),0,from);
+            result.subjectOrder=order;return result;
+        }
+        function refreshCatalogOrderUI(){
+            refreshPrivateCatalogSelects();
+            for(const [classId,subjectId] of [['loginClass','loginSubject'],['manageClassKey','manageSubjectKey']]){
+                const c=document.getElementById(classId),s=document.getElementById(subjectId),old=s.value;
+                catalogOptionList(c,enabledClassKeys(),classForKey);
+                catalogOptionList(s,enabledSubjectKeys(),key=>subjectLabel(subjectForKey(key),classForKey(c.value)));
+                if(subjectId==='manageSubjectKey'){
+                    const principal=document.createElement('option');principal.value=PRINCIPAL_KEY;principal.textContent='مدير المدرسة (اطلاع فقط)';s.appendChild(principal);
+                    if(old===PRINCIPAL_KEY)s.value=old;
+                }
+            }
+            const entryClass=document.getElementById('classSectionSelect').value;
+            document.getElementById('subjectSelect').querySelectorAll('option').forEach(opt=>{opt.textContent=subjectLabel(opt.value,entryClass);});
+            if(currentView().report)generateStudentReport();
+        }
+        function sameCatalogStructure(a,b){
+            return ['classes','subjects'].every(f=>Object.keys(a[f]).length===Object.keys(b[f]).length&&Object.entries(a[f]).every(([k,v])=>b[f][k]===v))&&
+                ['archivedClasses','archivedSubjects'].every(f=>a[f].length===b[f].length&&a[f].every(k=>b[f].includes(k)));
+        }
+        async function savePrivateCatalogOrder(change){
+            if(!isAdmin()||accessBusy||catalogBusy||!catalogReady)return;
+            catalogBusy=true;accessBusy=true;renderPrivateCatalog();privateCatalogStatus('جاري حفظ الترتيب في السحابة…');
+            try{
+                const cfg=await runTransaction(db,async tx=>{
+                    const ref=privateCatalogRef(),snap=await tx.get(ref);
+                    const latest=normalizePrivateCatalog(snap.exists()?snap.data():defaultPrivateCatalog());
+                    if(!sameCatalogStructure(latest,privateCatalog))throw Error('تغيّرت الصفوف أو المواد في جهاز آخر. حدّث الصفحة أولاً ثم أعد الترتيب.');
+                    let next;
+                    if(change.direction!==undefined){
+                        if(!['asc','desc'].includes(change.direction))throw Error('ترتيب غير صالح.');
+                        next={...latest,classDirection:change.direction};
+                    }else next=moveCatalogSubject(latest,change.from,change.to,change.after);
+                    tx.set(ref,next);return next;
+                });
+                privateCatalog=cfg;
+                try{localStorage.setItem(catalogCacheKey,JSON.stringify(cfg));}catch(_){}
+                refreshCatalogOrderUI();privateCatalogStatus('تم حفظ الترتيب بنجاح.');
+            }catch(e){privateCatalogStatus(e?.code==='permission-denied'?'تعذر الحفظ. انشر قواعد Firebase المحدّثة أولاً.':e.message||'تعذر حفظ الترتيب. تحقق من الاتصال.');}
+            finally{catalogBusy=false;accessBusy=false;renderPrivateCatalog();}
+        }
+        document.getElementById('privateClassDirection').addEventListener('change',event=>void savePrivateCatalogOrder({direction:event.target.value}));
         window.openPrivateCatalog=async function(){
             if(!isAdmin()||accessBusy||catalogBusy)return;
             const dialog=document.getElementById('privateCatalogDialog');
@@ -6443,6 +6550,7 @@
                 if(existing){if(result[archive].includes(existing))throw Error('العنصر موجود ضمن الأرشيف؛ اختر استعادة.');throw Error('العنصر موجود بالفعل.');}
                 if(Object.hasOwn(result[field],newKey))throw Error('تعذر إنشاء معرف. حاول ثانية.');
                 result[field][newKey]=label;
+                if(field==='subjects')result.subjectOrder.push(newKey);
             }else{
                 if(!Object.hasOwn(result[field],value))throw Error('العنصر غير موجود.');
                 if(action==='archive')result[archive]=[...new Set([...result[archive],value])];
