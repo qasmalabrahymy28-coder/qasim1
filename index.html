@@ -1073,6 +1073,19 @@
   <p id="myAccountPasswordStatus" role="status" aria-live="polite" style="font-size:13px;font-weight:700;overflow-wrap:anywhere"></p>
 </form>
 </dialog>
+<dialog id="privateCatalogDialog" dir="rtl" style="margin:auto;width:min(94vw,680px);max-height:88vh;overflow:auto;padding:22px;background:#fff;color:#17334b;border-radius:14px" aria-labelledby="privateCatalogTitle">
+<h2 id="privateCatalogTitle" class="text-xl font-bold">إدارة الصفوف والشعب والمواد</h2>
+<p class="text-sm text-slate-600 mt-2">المرحلة الابتدائية فقط. الإزالة تعني الأرشفة: لا تُحذف الدرجات أو السجلات، ويمكن استعادة العنصر لاحقاً. المواد الفعّالة تظهر في النتائج لجميع الأعوام.</p>
+<section class="mt-4 border rounded-xl p-3"><h3 class="font-bold">الصفوف والشعب</h3>
+<form id="privateAddClassForm" class="flex flex-wrap gap-2 items-end mt-2"><label class="text-sm">الصف<select id="privateGrade" class="block border rounded-lg p-2"><option>الأول</option><option>الثاني</option><option>الثالث</option><option>الرابع</option><option>الخامس</option><option>السادس</option></select></label><label class="text-sm">الشعبة<input id="privateSection" maxlength="4" required placeholder="ج" class="block border rounded-lg p-2 w-24"></label><button class="bg-teal-700 text-white px-3 py-2 rounded-lg font-bold" type="submit">إضافة صف وشعبة</button></form>
+<div id="privateCatalogClasses" class="mt-3 space-y-2"></div></section>
+<section class="mt-4 border rounded-xl p-3"><h3 class="font-bold">المواد الدراسية</h3>
+<form id="privateAddSubjectForm" class="flex flex-wrap gap-2 items-end mt-2"><label class="text-sm flex-1">اسم المادة<input id="privateNewSubject" maxlength="60" required placeholder="اسم المادة" class="block border rounded-lg p-2 w-full"></label><button class="bg-teal-700 text-white px-3 py-2 rounded-lg font-bold" type="submit">إضافة مادة</button></form>
+<div id="privateCatalogSubjects" class="mt-3 space-y-2"></div></section>
+<p id="privateCatalogStatus" class="text-sm font-bold mt-3" role="status" aria-live="polite"></p>
+<button type="button" onclick="closePrivateCatalog()" class="mt-3 px-4 py-2 rounded-lg bg-slate-100 border">إغلاق</button>
+</dialog>
+<style>#privateCatalogDialog::backdrop{background:#142b4170} @media print{#privateCatalogDialog{display:none!important}}</style>
     <div id="protectedApp" class="max-w-7xl mx-auto" hidden>
         <!-- رأس البرنامج -->
         <header class="workspace-header no-print">
@@ -1104,6 +1117,7 @@
                         <summary>إدارة الصلاحيات ▾</summary>
                         <div><button data-admin-only onclick="openSubjectAccessPanel()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-2 rounded-xl text-xs font-bold">🔐 رموز المواد والمدير</button><button data-admin-only onclick="openStudentAccessPanel()" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded-xl text-xs font-bold">🔐 رموز الطلاب</button></div>
                     </details>
+                    <button data-admin-only type="button" onclick="openPrivateCatalog()" class="bg-slate-100 text-slate-800 px-3 py-2 rounded-xl text-xs font-bold">إدارة الصفوف والمواد</button>
                     <button id="privatePasswordSettings" hidden data-admin-only type="button" onclick="openMyAccountPassword()" class="bg-slate-100 text-slate-800 px-3 py-2 rounded-xl text-xs font-bold">إعدادات الدخول</button>
                     <button type="button" data-pwa-install class="pwa-install-btn no-print">تثبيت التطبيق</button>
                     <button onclick="signOutOfGrades()" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-2 rounded-xl text-xs font-bold">خروج</button>
@@ -1922,7 +1936,7 @@
         const TEACHER_CODE_REGISTRY = "school_teacher_code_registry_v1";
         const teacherRouteId = (key, classKey) => {
             if (!subjectForKey(key) || !classForKey(classKey)) throw new Error('Invalid class or subject');
-            return classKey + '_' + key;
+            return classKey + (baseClassMap[classKey] && baseSubjectMap[key] ? '_' : '--') + key;
         };
         const managedAccessRef = (key, classKey) => key === PRINCIPAL_KEY
             ? doc(db, VIEWER_COLLECTION, PRINCIPAL_KEY)
@@ -1964,6 +1978,88 @@
         const classKeys = ['fifth_a', 'fifth_b', 'sixth_a', 'sixth_b', 'first_a', 'first_b', 'second_a', 'second_b', 'third_a', 'third_b', 'fourth_a', 'fourth_b'];
         const classForKey = key => classesList[classKeys.indexOf(key)];
         const keyForClass = cls => classKeys[classesList.indexOf(cls)];
+        const baseSubjectMap=Object.freeze(Object.fromEntries(subjectKeys.map((key,i)=>[key,subjects[i]])));
+        const baseClassMap=Object.freeze(Object.fromEntries(classKeys.map((key,i)=>[key,classesList[i]])));
+        const primaryGrades=['الأول','الثاني','الثالث','الرابع','الخامس','السادس'];
+        const privateCatalogRef=()=>doc(db,'private_school_catalog_v1','main');
+        const catalogCacheKey='school-grades-system-59f7c:catalog:v1';
+        const defaultPrivateCatalog=()=>({version:1,classes:{...baseClassMap},subjects:{...baseSubjectMap},archivedClasses:[],archivedSubjects:[]});
+        let privateCatalog=defaultPrivateCatalog(),catalogReady=false,catalogBusy=false;
+        const enabledClassKeys=()=>classKeys.filter(key=>!privateCatalog.archivedClasses.includes(key));
+        const enabledSubjectKeys=()=>subjectKeys.filter(key=>!privateCatalog.archivedSubjects.includes(key));
+        const activeSubjects=()=>enabledSubjectKeys().map(subjectForKey);
+        const activeClasses=()=>enabledClassKeys().map(classForKey);
+        function orderedCatalogSubjects(cls,primaryOrder=false){
+            const defaults=primaryOrder&&/^(الأول|الثاني|الثالث|الرابع) الابتدائي/.test(cls||'')
+                ? ['islamic','arabic','math','english','social','science','art','sport']
+                : ['islamic','arabic','english','math','social','science','art','sport'];
+            return [...defaults,...subjectKeys.filter(key=>!Object.hasOwn(baseSubjectMap,key))]
+                .filter(key=>enabledSubjectKeys().includes(key)).map(subjectForKey);
+        }
+        function safeCatalogSubject(value){
+            if(typeof value!=='string')throw Error('اسم المادة غير صالح.');
+            const label=value.trim().replace(/\s+/g,' ');
+            if(Object.hasOwn(Object.prototype,label)||!/^[\p{L}\p{N}][\p{L}\p{N}\p{M} ()،.-]{0,59}$/u.test(label))throw Error('اكتب اسماً واضحاً للمادة من 1 إلى 60 محرفاً دون رموز خاصة.');
+            return label;
+        }
+        function safeCatalogClass(value){
+            if(typeof value!=='string'||!/^(الأول|الثاني|الثالث|الرابع|الخامس|السادس) الابتدائي - [\p{Script=Arabic}\p{N}]{1,4}$/u.test(value))throw Error('اختر صفاً ابتدائياً واكتب شعبة صحيحة (مثلاً ج أو 3).');
+            return value;
+        }
+        function normalizePrivateCatalog(raw){
+            if(!raw||raw.version!==1||!raw.classes||!raw.subjects||!Array.isArray(raw.archivedClasses)||!Array.isArray(raw.archivedSubjects))throw Error('بيانات إعدادات المدرسة غير صالحة.');
+            const out=defaultPrivateCatalog();
+            for(const [field,base,pattern,validator,max] of [
+                ['classes',baseClassMap,/^c[0-9a-f]{12}$/,safeCatalogClass,60],
+                ['subjects',baseSubjectMap,/^s[0-9a-f]{12}$/,safeCatalogSubject,20]
+            ]){
+                for(const [key,label] of Object.entries(base))if(raw[field][key]!==label)throw Error('لا يمكن تغيير معرّف أو اسم سجل أصلي.');
+                for(const [key,label] of Object.entries(raw[field])){
+                    if(Object.hasOwn(base,key))continue;
+                    if(!pattern.test(key)||validator(label)!==label||Object.values(out[field]).includes(label))throw Error('تكرار أو معرّف غير صالح في إعدادات المدرسة.');
+                    out[field][key]=label;
+                }
+                if(Object.keys(out[field]).length>max)throw Error('تجاوز الحد المسموح.');
+                const archive=field==='classes'?'archivedClasses':'archivedSubjects';
+                out[archive]=[...new Set(raw[archive])];
+                if(out[archive].some(key=>!Object.hasOwn(out[field],key))||out[archive].length>=Object.keys(out[field]).length)throw Error('يجب إبقاء صف ومادة واحدة على الأقل.');
+            }
+            return out;
+        }
+        function applyPrivateCatalog(raw){
+            const cfg=normalizePrivateCatalog(raw);
+            // Keep base identifiers and labels stable; even archived records remain addressable.
+            for(const [key,label] of Object.entries(cfg.classes))if(!classKeys.includes(key)){classKeys.push(key);classesList.push(label);}
+            for(const [key,label] of Object.entries(cfg.subjects))if(!subjectKeys.includes(key)){subjectKeys.push(key);subjects.push(label);}
+            privateCatalog=cfg;
+            for(const cls of classesList){classStudentsMap[cls]??=[];deletedStudentsMap[cls]??=[];classGuidesMap[cls]??='';classGrades(cls);}
+            for(const sub of subjects)teachersMap[sub]??='';
+        }
+        async function loadPrivateCatalog(){
+            try{
+                const snap=await getDocFromServer(privateCatalogRef());
+                applyPrivateCatalog(snap.exists()?snap.data():defaultPrivateCatalog());
+                catalogReady=true;
+                try{localStorage.setItem(catalogCacheKey,JSON.stringify(privateCatalog));}catch(_){}
+            }catch(err){
+                catalogReady=false;
+                try{const cached=localStorage.getItem(catalogCacheKey);if(cached)applyPrivateCatalog(JSON.parse(cached));}catch(_){}
+            }
+        }
+        function catalogOptionList(el,keys,labels,valuesAreKeys=true){
+            const old=el.value;el.replaceChildren();
+            for(const key of keys){const opt=document.createElement('option');opt.value=valuesAreKeys?key:labels(key);opt.textContent=labels(key);el.appendChild(opt);}
+            if(keys.some(key=>(valuesAreKeys?key:labels(key))===old))el.value=old;
+            else if(keys.length)el.value=valuesAreKeys?keys[0]:labels(keys[0]);
+        }
+        function refreshPrivateCatalogSelects(){
+            for(const id of ['classSectionSelect','reportClassFilter'])catalogOptionList(document.getElementById(id),enabledClassKeys(),classForKey,false);
+            catalogOptionList(document.getElementById('subjectSelect'),enabledSubjectKeys(),subjectForKey,false);
+        }
+        function catalogRandomKey(prefix){
+            return prefix+Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>v.toString(16).padStart(2,'0')).join('');
+        }
+
 
         const editableGradeIndices = [0, 1, 2, 3, 4, 5, 6, 7];
         const DISPLAY_ONLY_STATUSES = new Set(['نقل', 'فصل', 'غائب']);
@@ -4211,7 +4307,8 @@
         classesList.forEach(c => { if (!classStudentsMap[c]) classStudentsMap[c] = []; });
         let gradesByClass = Object.fromEntries(classesList.map(c => [c, Object.fromEntries(subjects.map(sub => [sub, {}]))]));
         function classGrades(cls) {
-            if (!gradesByClass[cls]) gradesByClass[cls] = Object.fromEntries(subjects.map(sub => [sub, {}]));
+            if (!gradesByClass[cls]) gradesByClass[cls] = {};
+            for(const sub of subjects)gradesByClass[cls][sub]??={};
             return gradesByClass[cls];
         }
         let controlFields = {};
@@ -4291,7 +4388,9 @@
             classStudentsMap = { ...clone(initialState.classStudentsMap), ...data.classStudentsMap };
             controlFields = { ...(data.controlFields || {}) };
             gradesByClass = clone(initialState.gradesByClass);
+            for(const sub of subjects)teachersMap[sub]??='';
             for (const cls of classesList) {
+                classGuidesMap[cls]??='';deletedStudentsMap[cls]??=[];
                 const deleted = new Set(deletedStudentsMap[cls] || []);
                 classStudentsMap[cls] = (classStudentsMap[cls] || []).filter(st => !deleted.has(st));
                 for (const sub of subjects) {
@@ -4357,6 +4456,8 @@
         }
 
         function cloudDocId(year, cls, sub) {
+            const c=keyForClass(cls),k=keyForSubject(sub);
+            if(c&&k&&(!Object.hasOwn(baseClassMap,c)||!Object.hasOwn(baseSubjectMap,k)))return 'v2_'+c+'--'+k+'_'+buildYearSafeKey(year);
             return cls.replace(/[\s-]/g, '_') + "_" + sub.replace(/[\s-]/g, '_') + "_" + buildYearSafeKey(year);
         }
 
@@ -4786,7 +4887,7 @@
             if (!force && editingInput()) return false;
             const token = ++fetchToken;
             const generation = writeGeneration;
-            const subs = view.report ? subjects : [view.sub];
+            const subs = view.report || isAdmin() ? subjects : [view.sub];
             try {
                 const headerId = "global_headers_" + buildYearSafeKey(view.year);
                 const ids = [headerId, ...subs.map(sub => cloudDocId(view.year, view.cls, sub))];
@@ -5561,7 +5662,7 @@
                 });
                 return finishControl(rows,cls,stage,policy,first.pending,first.status==='مكمل'?null:first.status);
             }
-            const rows=subjects.map(sub=>{
+            const rows=activeSubjects().map(sub=>{
                 const m=computeStudentSubjectMetrics(classGrades(cls)[sub]?.[name],{stripLegacyZero:false});
                 const invalid=m.sanitized.some(x=>typeof x==='number' && (!Number.isFinite(x)||x<0||x>max));
                 const value=invalid?null:stageGrade(m,stage);
@@ -5785,15 +5886,15 @@
                 '<div class="ctl-footer ctl-footer--committee">'+ctlSignatureBlock('مدير المدرسة',globalPrincipalName)+'</div></article>';
         }
         function ctlControlTable(cls,names,evals,stage,allNames,portrait=false) {
-            const orderedSubjects=primaryClass(cls)?[subjects[0],subjects[1],subjects[3],subjects[2],subjects[4],subjects[5],subjects[7],subjects[6]]:[...subjects.slice(0,6),subjects[7],subjects[6]];
+            const orderedSubjects=orderedCatalogSubjects(cls,true);
             const rowHeads=orderedSubjects.map(sub=>'<th class="ctl-vertical"><span>'+html(subjectLabel(sub,cls))+'</span></th>').join('');
-            return '<table class="ctl-grid"><colgroup><col style="width:4%"><col style="width:7%"><col style="width:20%">'+orderedSubjects.map(()=>'<col style="width:'+(portrait?4:4.6)+'%">').join('')+'<col style="width:6%"><col style="width:12%"><col></colgroup><thead><tr><th rowspan="2">ت</th><th rowspan="2">رقم القيد</th><th rowspan="2">اسم التلميذ</th>'+rowHeads.replaceAll('<th class="ctl-vertical">','<th rowspan="2" class="ctl-vertical">')+'<th colspan="2">المجموع</th><th rowspan="2">النتيجة</th></tr><tr><th>رقماً</th><th>كتابةً</th></tr></thead><tbody>'+
+            return '<table class="ctl-grid"><colgroup><col style="width:4%"><col style="width:7%"><col style="width:20%">'+orderedSubjects.map(()=>'<col style="width:'+Math.min(portrait?4:4.6,43/orderedSubjects.length)+'%">').join('')+'<col style="width:6%"><col style="width:12%"><col></colgroup><thead><tr><th rowspan="2">ت</th><th rowspan="2">رقم القيد</th><th rowspan="2">اسم التلميذ</th>'+rowHeads.replaceAll('<th class="ctl-vertical">','<th rowspan="2" class="ctl-vertical">')+'<th colspan="2">المجموع</th><th rowspan="2">النتيجة</th></tr><tr><th>رقماً</th><th>كتابةً</th></tr></thead><tbody>'+
                 evals.map((e,i)=>'<tr><td>'+toArabicDigits(allNames.indexOf(names[i])+1)+'</td><td>'+registrationUI(cls,names[i])+'</td><td class="ctl-name">'+html(names[i])+'</td>'+orderedSubjects.map(sub=>resultCell(e.rows.find(row=>row.sub===sub),cls)).join('')+'<td>'+gradeText(e.total)+'</td><td>'+html(arabicNumberWords(e.total))+'</td><td class="ctl-result">'+html(e.result)+'</td></tr>').join('')+'</tbody></table>';
         }
         function ctlIndividualRecord(cls,student,year,index,policy) {
             const first=evaluateControlStudent(cls,student,'first',policy), second=evaluateControlStudent(cls,student,'second',policy);
             const annual=evaluateControlStudent(cls,student,'annual',policy);
-            const order=[...subjects.slice(0,6),subjects[7],subjects[6]];
+            const order=orderedCatalogSubjects(cls);
             const rows=order.map(sub=>{
                 const row=first.rows.find(x=>x.sub===sub), last=second.rows.find(x=>x.sub===sub);
                 const cols=[row.g[0],row.g[1],row.g[2],row.m1,row.g[3],row.g[4],row.g[5],row.g[6],row.m2,row.annual,row.g[7]];
@@ -5964,7 +6065,7 @@
                 [customHeaders.bot_5||'آذار',customHeaders.bot_6||'نيسان',customHeaders.bot_7||'أيار'].map(x=>vertical(x,'rep-second')).join('')+
                 vertical('الامتحان النهائي','rep-exam')+vertical('الدرجة النهائية','rep-final')+
                 vertical('امتحان الدور الثاني','rep-exam')+vertical('الدرجة النهائية','rep-final')+'</tr>';
-            const order=[...subjects.slice(0,6),subjects[7],subjects[6]];
+            const order=orderedCatalogSubjects(cls);
             const rows=order.map(sub=>first.rows.find(r=>r.sub===sub)).filter(Boolean).map(row=>{
                 const last=secondBySub.get(row.sub);
                 const eligible=Boolean(last?.eligible);
@@ -6000,18 +6101,18 @@
         const manageStatus = message => document.getElementById('accessManageStatus').textContent = message;
         function fillSubjectSelect(el) {
             el.replaceChildren();
-            subjectKeys.forEach((key, i) => {
+            enabledSubjectKeys().forEach(key => {
                 const option = document.createElement('option');
                 option.value = key;
-                option.textContent = subjects[i];
+                option.textContent = subjectForKey(key);
                 el.appendChild(option);
             });
         }
         function fillClassSelect(el) {
             el.replaceChildren();
-            classKeys.forEach((key, i) => {
+            enabledClassKeys().forEach(key => {
                 const option = document.createElement('option');
-                option.value = key; option.textContent = classesList[i];
+                option.value = key; option.textContent = classForKey(key);
                 el.appendChild(option);
             });
         }
@@ -6253,6 +6354,7 @@
                     if (subjectForKey(key)) {
                         classKey = roleSnap.data().classKey;
                         if (!classForKey(classKey)) throw new Error('legacy-teacher-code');
+                        if(!enabledClassKeys().includes(classKey)||!enabledSubjectKeys().includes(key))throw Error('unauthorized');
                         const route = await getDocFromServer(managedAccessRef(key, classKey));
                         const routeData = route.exists() ? route.data() : {};
                         if (routeData.enabled !== true || routeData.uid !== user.uid) throw new Error('unauthorized');
@@ -6304,7 +6406,83 @@
                 loginStatus(error?.message === 'legacy-teacher-code' ? 'الرمز القديم غير مخصص لشعبة محددة. اطلب من مالك البرنامج رمز الصف والمادة الجديد.' : 'تعذر التحقق من الصلاحية. تأكد من تفعيل الرمز والاتصال بالإنترنت.');
             }
         }
-        function initializeLogin() {
+        function privateCatalogStatus(message){document.getElementById('privateCatalogStatus').textContent=message;}
+        function renderPrivateCatalog(){
+            for(const [field,containerId] of [['classes','privateCatalogClasses'],['subjects','privateCatalogSubjects']]){
+                const container=document.getElementById(containerId);container.replaceChildren();
+                const archived=field==='classes'?privateCatalog.archivedClasses:privateCatalog.archivedSubjects;
+                const entries=Object.entries(privateCatalog[field]);
+                if(field==='classes')entries.sort((a,b)=>primaryGrades.findIndex(x=>a[1].startsWith(x+' '))-primaryGrades.findIndex(x=>b[1].startsWith(x+' '))||a[1].localeCompare(b[1],'ar'));
+                for(const [key,label] of entries){
+                    const row=document.createElement('div');row.className='flex items-center justify-between gap-2 border rounded-lg p-2';
+                    const name=document.createElement('span');name.textContent=label+(archived.includes(key)?' — مؤرشف':'');row.appendChild(name);
+                    const button=document.createElement('button');button.type='button';button.className='px-3 py-1 border rounded-lg text-sm '+(archived.includes(key)?'text-teal-800':'text-rose-800');
+                    button.textContent=archived.includes(key)?'استعادة':'إزالة';
+                    button.disabled=!catalogReady||catalogBusy;
+                    button.onclick=()=>void changePrivateCatalog(field,archived.includes(key)?'restore':'archive',key);
+                    row.appendChild(button);container.appendChild(row);
+                }
+            }
+            for(const id of ['privateAddClassForm','privateAddSubjectForm'])document.getElementById(id).querySelectorAll('input,select,button').forEach(el=>el.disabled=!catalogReady||catalogBusy);
+        }
+        window.openPrivateCatalog=async function(){
+            if(!isAdmin()||accessBusy||catalogBusy)return;
+            const dialog=document.getElementById('privateCatalogDialog');
+            if(!dialog.open)dialog.showModal();
+            renderPrivateCatalog();
+            privateCatalogStatus(catalogReady?'':'تعذر قراءة إعدادات المدرسة من السحابة. تحقق من نشر قواعد Firebase المحدّثة والاتصال.');
+        };
+        window.closePrivateCatalog=function(){if(!catalogBusy)document.getElementById('privateCatalogDialog').close();};
+        function nextPrivateCatalog(cfg,field,action,value,newKey=''){
+            const result=normalizePrivateCatalog(cfg);
+            if(!['classes','subjects'].includes(field))throw Error('إعداد غير صالح.');
+            const archive=field==='classes'?'archivedClasses':'archivedSubjects';
+            if(action==='add'){
+                const label=field==='classes'?safeCatalogClass(value):safeCatalogSubject(value);
+                const existing=Object.keys(result[field]).find(k=>result[field][k]===label);
+                if(existing){if(result[archive].includes(existing))throw Error('العنصر موجود ضمن الأرشيف؛ اختر استعادة.');throw Error('العنصر موجود بالفعل.');}
+                if(Object.hasOwn(result[field],newKey))throw Error('تعذر إنشاء معرف. حاول ثانية.');
+                result[field][newKey]=label;
+            }else{
+                if(!Object.hasOwn(result[field],value))throw Error('العنصر غير موجود.');
+                if(action==='archive')result[archive]=[...new Set([...result[archive],value])];
+                else if(action==='restore')result[archive]=result[archive].filter(k=>k!==value);
+                else throw Error('عملية غير صالحة.');
+            }
+            return normalizePrivateCatalog(result);
+        }
+        async function changePrivateCatalog(field,action,value){
+            if(!isAdmin()||accessBusy||catalogBusy||!catalogReady)return;
+            if(action==='archive'&&!confirm('إزالة هذا العنصر من القوائم والتقارير لجميع الأعوام؟ ستبقى السجلات محفوظة ويمكن استعادتها. تتوقف صلاحيات المعلم المرتبطة به حتى الاستعادة.'))return;
+            catalogBusy=true;accessBusy=true;renderPrivateCatalog();privateCatalogStatus('جاري حفظ السجلات ثم تحديث إعدادات المدرسة…');
+            try{
+                persistLocally();
+                if(storageFailure||!await flushPending()||readPending().length||readStudentMirrorJobs().length)throw Error('أكمل مزامنة الدرجات ونتائج الطلاب أولاً.');
+                const key=action==='add'?catalogRandomKey(field==='classes'?'c':'s'):'';
+                const cfg=await runTransaction(db,async tx=>{
+                    const ref=privateCatalogRef(),snap=await tx.get(ref);
+                    const next=nextPrivateCatalog(snap.exists()?snap.data():defaultPrivateCatalog(),field,action,value,key);
+                    tx.set(ref,next);return next;
+                });
+                try{localStorage.setItem(catalogCacheKey,JSON.stringify(cfg));}catch(_){}
+                privateCatalogStatus('تم الحفظ بنجاح. سيُعاد تحميل البرنامج.');
+                alert('تم تحديث الصفوف والمواد. السجلات السابقة محفوظة. سيُعاد تحميل البرنامج.');
+                location.reload();
+            }catch(e){privateCatalogStatus(e?.code==='permission-denied'?'لم تُحفظ الإعدادات. انشر قواعد Firebase الخاصة المحدّثة أولاً.':e.message||'تعذر الحفظ.');}
+            finally{catalogBusy=false;accessBusy=false;renderPrivateCatalog();}
+        }
+        document.getElementById('privateAddClassForm').addEventListener('submit',event=>{
+            event.preventDefault();const grade=document.getElementById('privateGrade').value;
+            if(!primaryGrades.includes(grade))return privateCatalogStatus('اختر صفاً ابتدائياً صحيحاً.');
+            void changePrivateCatalog('classes','add',grade+' الابتدائي - '+document.getElementById('privateSection').value.trim());
+        });
+        document.getElementById('privateAddSubjectForm').addEventListener('submit',event=>{
+            event.preventDefault();void changePrivateCatalog('subjects','add',document.getElementById('privateNewSubject').value);
+        });
+        document.getElementById('privateCatalogDialog').addEventListener('cancel',event=>{event.preventDefault();closePrivateCatalog();});
+        async function initializeLogin() {
+            await loadPrivateCatalog();
+            refreshPrivateCatalogSelects();
             fillSubjectSelect(document.getElementById('loginSubject'));
             fillClassSelect(document.getElementById('loginClass'));
             fillClassSelect(document.getElementById('manageClassKey'));
@@ -6464,6 +6642,26 @@
                         deletedStudents: removed, grades: {}, schoolInfo: { principal: globalPrincipalName, schoolName: globalSchoolName,
                         directorate: globalDirectorate, teacher: teachersMap[sub], classGuide: classGuidesMap[cls] }, updatedAt: serverTimestamp() });
                 });
+                if(!Object.hasOwn(baseSubjectMap,key)){
+                    const canonical=await getDocFromServer(ref);
+                    if(!canonical.exists())throw Error('تعذر تهيئة المادة.');
+                    const data=canonical.data();
+                    for(const name of data.students||[]){
+                        const id=await studentRecordId(year,cls,name),accessRef=studentAccessRef(id);
+                        await runTransaction(db,async tx=>{
+                            const a=await tx.get(accessRef);
+                            if(!a.exists()||a.data().enabled!==true)return;
+                            const old=a.data(),sources=old.sources||{},docId=cloudDocId(year,cls,sub);
+                            if(old.name!==name||old.cls!==cls||buildYearSafeKey(old.year)!==buildYearSafeKey(year))throw Error('Student identity mismatch');
+                            if(Object.hasOwn(sources,key)){
+                                if(sources[key]!==docId)throw Error('Student source mismatch');
+                                return;
+                            }
+                            tx.update(accessRef,{classKey:keyForClass(cls),sources:{...sources,[key]:docId},updatedAt:serverTimestamp()});
+                            tx.set(studentResultRef(id,key),{row:sourceRow(data,name),updatedAt:serverTimestamp()});
+                        });
+                    }
+                }
             }
         }
         window.prepareSubjectForYear = async function() {
@@ -6764,9 +6962,21 @@
                             const access = await getDocFromServer(studentAccessRef(id));
                             if (access.exists() && access.data().enabled === true) {
                                 const a = access.data();
-                                if (a.name !== job.name || a.cls !== job.cls || buildYearSafeKey(a.year) !== buildYearSafeKey(job.year) || a.sources?.[key] !== docId)
+                                if (a.name !== job.name || a.cls !== job.cls || buildYearSafeKey(a.year) !== buildYearSafeKey(job.year) || cloudDocId(job.year,job.cls,job.sub)!==docId)
                                     throw new Error('Student identity mismatch');
-                                await setDoc(studentResultRef(id, key), { row: sourceRow(data, job.name), updatedAt: serverTimestamp() });
+                                if(!Object.hasOwn(a.sources||{},key)&&isAdmin()){
+                                    await runTransaction(db,async tx=>{
+                                        const ref=studentAccessRef(id),snap=await tx.get(ref);
+                                        if(!snap.exists()||snap.data().uid!==a.uid||snap.data().enabled!==true||snap.data().name!==job.name||snap.data().cls!==job.cls||buildYearSafeKey(snap.data().year)!==buildYearSafeKey(job.year))throw Error('Student identity mismatch');
+                                        const sources=snap.data().sources||{};
+                                        if(Object.hasOwn(sources,key)&&sources[key]!==docId)throw Error('Student source mismatch');
+                                        tx.update(ref,{sources:{...sources,[key]:docId},classKey:keyForClass(job.cls),updatedAt:serverTimestamp()});
+                                        tx.set(studentResultRef(id,key),{row:sourceRow(data,job.name),updatedAt:serverTimestamp()});
+                                    });
+                                }else{
+                                    if(a.sources?.[key]!==docId)throw Error('Student source mismatch; publish from admin');
+                                    await setDoc(studentResultRef(id, key), { row: sourceRow(data, job.name), updatedAt: serverTimestamp() });
+                                }
                                 if(job.refreshPolicy && isAdmin()){
                                     const updated=await fetchStudentClass(job.year,job.cls);
                                     if(updated.names.includes(job.name)){
@@ -6852,7 +7062,7 @@
             studentUI('studentManageYear').textContent = 'العام الدراسي: ' + studentManageYear;
             const classSelect = studentUI('studentManageClass');
             classSelect.replaceChildren();
-            classesList.forEach(cls => { const opt = document.createElement('option'); opt.value = cls; opt.textContent = cls; classSelect.appendChild(opt); });
+            activeClasses().forEach(cls => { const opt = document.createElement('option'); opt.value = cls; opt.textContent = cls; classSelect.appendChild(opt); });
             classSelect.value = currentView().cls;
             studentUI('studentAccessPanel').hidden = false;
             changeStudentAccessMethod();
@@ -6912,7 +7122,7 @@
             return data;
         }
         function studentMetadata(data, name, uid) {
-            return { uid, enabled: true, name, cls: data.cls, year: data.year,
+            return { uid, enabled: true, name, cls: data.cls, classKey:keyForClass(data.cls), year: data.year,
                 sources: data.sources, headers: data.headers, schoolInfo: data.schoolInfo,
                 policy: personalControlPolicy(data,name), updatedAt: serverTimestamp() };
         }
@@ -7051,7 +7261,7 @@
                                 tx.update(ref, { enabled: false, updatedAt: serverTimestamp() });
                                 return;
                             }
-                            tx.update(ref, { headers: fresh.headers, schoolInfo: fresh.schoolInfo, policy: personalControlPolicy(fresh,name), updatedAt: serverTimestamp() });
+                            tx.update(ref, { classKey:keyForClass(cls), sources:fresh.sources, headers: fresh.headers, schoolInfo: fresh.schoolInfo, policy: personalControlPolicy(fresh,name), updatedAt: serverTimestamp() });
                             writeStudentRows(tx, id, fresh, name);
                         });
                         count++;
@@ -7081,7 +7291,9 @@
                 if (!classesList.includes(a.cls) || !validateYear(a.year) || !a.name) throw new Error('invalid student record');
                 studentUI('studentPortalIdentity').textContent = a.name + ' — ' + a.cls + ' — ' + a.year;
                 // كل قراءة تخص طالباً واحداً فقط. القواعد ترفض الصف الكامل والدرجات القديمة غير المتزامنة.
-                const results = await Promise.allSettled(subjectKeys.map(key => getDocFromServer(studentResultRef(id, key))));
+                const portalKeys=enabledSubjectKeys().filter(key=>Object.hasOwn(a.sources||{},key));
+                const missingNewSubject=portalKeys.length!==enabledSubjectKeys().length;
+                const results = await Promise.allSettled(portalKeys.map(key => getDocFromServer(studentResultRef(id, key))));
                 if (!isStudent() || sessionUser.uid !== uid || sessionStudentId !== id) return;
                 if (results.some(r => r.status !== 'fulfilled' || !r.value.exists())) {
                     studentUI('studentPortalStatus').textContent = 'بعض الدرجات لم يكتمل تحديثها بعد. أعد المحاولة لاحقاً أو تواصل مع إدارة المدرسة.';
@@ -7095,10 +7307,10 @@
                 globalSchoolName = a.schoolInfo?.schoolName ?? globalSchoolName;
                 globalDirectorate = a.schoolInfo?.directorate ?? globalDirectorate;
                 classGuidesMap[a.cls] = a.schoolInfo?.classGuide ?? classGuidesMap[a.cls];
-                results.forEach((r, i) => { classGrades(a.cls)[subjects[i]][a.name] = sanitizeGradesRow(r.value.data().row, false); });
+                results.forEach((r, i) => { classGrades(a.cls)[subjectForKey(portalKeys[i])][a.name] = sanitizeGradesRow(r.value.data().row, false); });
                 generateStudentReport();
                 studentUI('studentPrintButton').disabled = false;
-                studentUI('studentPortalStatus').textContent = 'تم التحقق من درجاتك المحفوظة في السحابة: ' + new Date().toLocaleString('ar-IQ');
+                studentUI('studentPortalStatus').textContent = missingNewSubject?'أضيفت مادة جديدة ولم تُنشر نتيجتها بعد. راجع إدارة المدرسة لتحديث النتيجة.':'تم التحقق من درجاتك المحفوظة في السحابة: ' + new Date().toLocaleString('ar-IQ');
             } catch (err) {
                 clearStudentReport();
                 studentAccessMeta = null;
@@ -7116,6 +7328,3 @@
     </script>
 </body>
 </html>
-
-
-
