@@ -950,6 +950,27 @@
 }
 </style>
 
+<style>
+.account-password-input{position:relative;margin-top:5px}
+.account-password-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);height:38px;width:40px;border:0;border-radius:7px;display:flex;align-items:center;justify-content:center;background:transparent;color:#456276;cursor:pointer}
+.account-password-eye:hover,.account-password-eye:focus-visible{background:#e5eef1;outline:2px solid #6098a1}
+.account-password-eye[aria-pressed="false"] .eye-slash{display:none}
+.account-password-eye[aria-pressed="true"]{color:#17656a}
+.account-password-strength{margin-top:7px;font-size:12px;color:#526576}
+.account-password-strength-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px}
+.account-password-strength-bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.account-password-strength-bars span{height:5px;border-radius:6px;background:#e0e7eb}
+.account-password-strength[data-level="1"] .account-password-strength-bars span:nth-child(1){background:#b45353}
+.account-password-strength[data-level="2"] .account-password-strength-bars span:nth-child(-n+2){background:#b68128}
+.account-password-strength[data-level="3"] .account-password-strength-bars span{background:#24745f}
+.account-password-strength[data-level="1"] strong{color:#a23333}
+.account-password-strength[data-level="2"] strong{color:#8a5a18}
+.account-password-strength[data-level="3"] strong{color:#21634f}
+.account-password-strength p{margin-top:5px;line-height:1.5}
+
+#gradeRecoveryTips[hidden],#privatePasswordSettings[hidden],#privateLoginHelp[hidden]{display:none!important}
+@media print{#myAccountPasswordDialog,#gradeRecoveryDialog{display:none!important}}
+</style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen p-4 md:p-6">
 
@@ -1007,15 +1028,51 @@
             <label id="loginStudentCardRow" hidden class="block text-sm font-bold">رقم البطاقة الموحدة
                 <input id="loginStudentCard" type="password" inputmode="numeric" dir="ltr" autocomplete="off" maxlength="20" class="block w-full mt-1 border rounded-xl p-3">
             </label>
-            <label id="loginPasswordRow" class="block text-sm font-bold"><span id="loginPasswordLabel">كلمة مرور حساب المدير</span>
-                <input id="loginPassword" type="password" autocomplete="current-password" required class="block w-full mt-1 border rounded-xl p-3">
-            </label>
+            <div id="loginPasswordRow" class="block text-sm font-bold"><label for="loginPassword" id="loginPasswordLabel">كلمة مرور حساب المدير</label>
+                <div class="account-password-input"><input id="loginPassword" type="password" autocomplete="current-password" required dir="ltr" class="block w-full border rounded-xl p-3" style="padding-right:48px"><button type="button" class="account-password-eye" id="loginPasswordEye" aria-label="إظهار رمز الدخول" aria-controls="loginPassword" aria-pressed="false" title="إظهار رمز الدخول" onclick="toggleMyPasswordEye('loginPassword')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg></button></div>
+            </div>
+            <div id="privateLoginHelp" class="flex items-center justify-end"><button type="button" id="privateRecoveryLink" onclick="recoverGradeAccount()" class="text-sm font-bold text-indigo-800">نسيت كلمة المرور؟</button></div>
             <button id="loginButton" type="submit" disabled class="w-full bg-indigo-700 text-white rounded-xl p-3 font-bold">تسجيل الدخول</button>
         </form>
         <p id="loginStatus" role="status" class="text-sm font-bold text-slate-700">جاري التحقق من جلسة الدخول…</p>
         <div class="pt-2 border-t border-slate-200 no-print"><button type="button" data-pwa-install class="pwa-install-btn no-print">تثبيت التطبيق</button></div>
     </section>
 
+<dialog id="gradeRecoveryDialog" dir="rtl" aria-labelledby="gradeRecoveryHeading" style="margin:auto;width:min(94%,460px);padding:22px;background:white;color:#17334b;border-radius:14px;box-shadow:0 15px 45px #142b4133;max-height:90vh;overflow:auto">
+<form id="gradeRecoveryForm" style="display:grid;gap:13px">
+  <h2 id="gradeRecoveryHeading" style="font-size:20px;font-weight:800">استعادة كلمة المرور</h2>
+  <p style="font-size:13px;line-height:1.7">أدخل البريد الإلكتروني المسجل في برنامج رصد ونتائج الطلاب لإرسال رابط تعيين كلمة مرور جديدة.</p>
+  <label for="gradeRecoveryEmail" style="font-size:13px;font-weight:700">البريد الإلكتروني</label>
+  <input id="gradeRecoveryEmail" type="email" dir="ltr" required autocomplete="email" placeholder="name@example.com" style="width:100%;border:1px solid #c8d6df;border-radius:8px;padding:10px">
+  <div id="gradeRecoveryTips" hidden style="border:1px solid #bdd8cf;background:#edf7f3;color:#18534c;padding:12px;border-radius:8px;font-size:13px;line-height:1.7">
+    <strong>لم تجد الرسالة؟</strong>
+    <p>تحقق من البريد الوارد ومجلد الرسائل غير المرغوب فيها (Spam). إذا وجدت الرسالة هناك، اختر «الإبلاغ عن رسالة مرغوب فيها». لا تشارك رابط استعادة كلمة المرور مع أي شخص.</p>
+  </div>
+  <p style="font-size:12px;color:#526576;line-height:1.7">هذا الخيار مخصص لحساب مدير البرنامج المرتبط بالبريد الإلكتروني. المعلم ومدير المدرسة والطالب يطلبون إعادة إصدار رمزهم من إدارة البرنامج.</p>
+  <p id="gradeRecoveryStatus" role="status" aria-live="polite" style="font-size:13px;font-weight:700;overflow-wrap:anywhere"></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button id="gradeRecoverySend" type="submit" style="padding:10px 16px;border-radius:8px;background:#185f60;color:white;font-weight:700">إرسال رابط الاستعادة</button>
+    <button id="gradeRecoveryClose" type="button" onclick="closeGradeRecovery()" style="padding:10px 16px;border:1px solid #c8d6df;border-radius:8px;background:#f3f6f8">إغلاق</button>
+  </div>
+</form>
+</dialog>
+<dialog id="myAccountPasswordDialog" dir="rtl" aria-labelledby="myAccountPasswordHeading" style="margin:auto;width:min(94%,480px);padding:22px;background:white;color:#17334b;border-radius:14px;box-shadow:0 15px 45px #142b4133;max-height:90vh;overflow:auto">
+<form id="myAccountPasswordForm" autocomplete="off" style="display:grid;gap:13px">
+  <h2 id="myAccountPasswordHeading" style="font-size:20px;font-weight:800">تغيير كلمة مرور حسابي</h2>
+  <p style="font-size:13px">غيّر كلمة مرور حساب مدير البرنامج الحالي دون إنشاء حساب جديد. تبقى المدرسة والدرجات والصلاحيات مرتبطة بالحساب نفسه.</p>
+  <label style="font-size:13px;font-weight:700">البريد المرتبط بالحساب<input id="myAccountEmail" dir="ltr" readonly autocomplete="username" style="width:100%;border:1px solid #c8d6df;border-radius:8px;background:#f0f5f7;padding:10px;margin-top:5px"></label>
+  <div class="account-password-field"><label for="myAccountCurrentPassword" style="font-size:13px;font-weight:700">كلمة المرور الحالية</label><div class="account-password-input"><input id="myAccountCurrentPassword" type="password" required dir="ltr" autocomplete="current-password" style="width:100%;border:1px solid #c8d6df;border-radius:8px;padding:10px 48px 10px 10px"><button type="button" class="account-password-eye" id="myAccountCurrentPasswordEye" aria-label="إظهار كلمة المرور الحالية" aria-controls="myAccountCurrentPassword" aria-pressed="false" title="إظهار كلمة المرور الحالية" onclick="toggleMyPasswordEye('myAccountCurrentPassword')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg></button></div></div>
+  <div class="account-password-field"><label for="myAccountNewPassword" style="font-size:13px;font-weight:700">كلمة المرور الجديدة</label><div class="account-password-input"><input id="myAccountNewPassword" type="password" dir="ltr" required minlength="6" maxlength="128" autocomplete="new-password" style="width:100%;border:1px solid #c8d6df;border-radius:8px;padding:10px 48px 10px 10px;margin-top:0"><button type="button" class="account-password-eye" id="myAccountNewPasswordEye" aria-label="إظهار كلمة المرور الجديدة" aria-controls="myAccountNewPassword" aria-pressed="false" title="إظهار كلمة المرور الجديدة" onclick="toggleMyPasswordEye('myAccountNewPassword')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg></button></div></div>
+  <div id="myAccountPasswordStrength" class="account-password-strength" data-level="0" aria-live="polite"><div class="account-password-strength-head"><span>قوة كلمة المرور (تقديرية)</span><strong id="myAccountPasswordStrengthLabel">—</strong></div><div class="account-password-strength-bars" aria-hidden="true"><span></span><span></span><span></span></div><p id="myAccountPasswordStrengthHint">اكتب كلمة مرور لتقدير قوتها.</p></div>
+  <div class="account-password-field"><label for="myAccountConfirmPassword" style="font-size:13px;font-weight:700">تأكيد كلمة المرور</label><div class="account-password-input"><input id="myAccountConfirmPassword" type="password" dir="ltr" required minlength="6" maxlength="128" autocomplete="new-password" style="width:100%;border:1px solid #c8d6df;border-radius:8px;padding:10px 48px 10px 10px;margin-top:0"><button type="button" class="account-password-eye" id="myAccountConfirmPasswordEye" aria-label="إظهار تأكيد كلمة المرور" aria-controls="myAccountConfirmPassword" aria-pressed="false" title="إظهار تأكيد كلمة المرور" onclick="toggleMyPasswordEye('myAccountConfirmPassword')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M3 3l18 18"/></svg></button></div></div>
+  <p style="font-size:12px;color:#456276">الحد الأدنى 6 أحرف أو أرقام. يمكنك اختيارها بحرية، وننصح بكلمة مرور قوية وفريدة لا تستخدمها في Gmail. أدخل كلمة المرور الحالية لتأكيد هويتك.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button id="myAccountPasswordSave" type="submit" style="padding:10px 16px;border-radius:8px;background:#185f60;color:white;font-weight:700">حفظ كلمة المرور الجديدة</button>
+    <button id="myAccountPasswordClose" type="button" onclick="closeMyAccountPassword()" style="padding:10px 16px;border:1px solid #c8d6df;border-radius:8px;background:#f3f6f8">إغلاق</button>
+  </div>
+  <p id="myAccountPasswordStatus" role="status" aria-live="polite" style="font-size:13px;font-weight:700;overflow-wrap:anywhere"></p>
+</form>
+</dialog>
     <div id="protectedApp" class="max-w-7xl mx-auto" hidden>
         <!-- رأس البرنامج -->
         <header class="workspace-header no-print">
@@ -1047,6 +1104,7 @@
                         <summary>إدارة الصلاحيات ▾</summary>
                         <div><button data-admin-only onclick="openSubjectAccessPanel()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-2 rounded-xl text-xs font-bold">🔐 رموز المواد والمدير</button><button data-admin-only onclick="openStudentAccessPanel()" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-2 rounded-xl text-xs font-bold">🔐 رموز الطلاب</button></div>
                     </details>
+                    <button id="privatePasswordSettings" hidden data-admin-only type="button" onclick="openMyAccountPassword()" class="bg-slate-100 text-slate-800 px-3 py-2 rounded-xl text-xs font-bold">إعدادات الدخول</button>
                     <button type="button" data-pwa-install class="pwa-install-btn no-print">تثبيت التطبيق</button>
                     <button onclick="signOutOfGrades()" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-2 rounded-xl text-xs font-bold">خروج</button>
                 </div>
@@ -1838,7 +1896,7 @@
         import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getFirestore, doc, runTransaction, getDocFromServer, serverTimestamp, writeBatch, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, setPersistence, inMemoryPersistence, browserSessionPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, setPersistence, inMemoryPersistence, browserSessionPersistence, browserLocalPersistence, sendPasswordResetEmail, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyBPdgKqGw3Die0irgiOLQ3pnHSz21C_S6o",
@@ -5957,6 +6015,177 @@
                 el.appendChild(option);
             });
         }
+
+        const privateAuthUI=id=>document.getElementById(id);
+        let passwordChangeBusy=false;
+        function privatePasswordAccountEligible(user){
+            return !!(user&&isAdmin()&&user.uid===ADMIN_UID&&sessionUser?.uid===user.uid&&user.email&&
+                (user.providerData||[]).some(p=>p.providerId==='password'));
+        }
+        function verifyPrivatePasswordIdentity(user,uid,email){
+            if(!privatePasswordAccountEligible(user)||user.uid!==uid||user.email!==email||
+               auth.currentUser?.uid!==uid||auth.currentUser?.email!==email)throw Error('account-changed');
+        }
+        window.openMyAccountPassword=function(){
+            if(passwordChangeBusy||!privatePasswordAccountEligible(auth.currentUser))return;
+            clearMyPasswordFields();
+            privateAuthUI('myAccountEmail').value=auth.currentUser.email;
+            privateAuthUI('myAccountPasswordStatus').textContent='';
+            const dialog=privateAuthUI('myAccountPasswordDialog');
+            if(!dialog.open)dialog.showModal();
+        };
+        window.closeMyAccountPassword=function(){
+            if(passwordChangeBusy)return;
+            clearMyPasswordFields();
+            privateAuthUI('myAccountEmail').value='';
+            privateAuthUI('myAccountPasswordStatus').textContent='';
+            privateAuthUI('myAccountPasswordDialog').close();
+        };
+        async function saveMyAccountPassword(event){
+            event.preventDefault();
+            const user=auth.currentUser;
+            if(passwordChangeBusy||!privatePasswordAccountEligible(user))return;
+            const uid=user.uid,email=user.email,status=privateAuthUI('myAccountPasswordStatus');
+            let current=privateAuthUI('myAccountCurrentPassword').value;
+            let password=privateAuthUI('myAccountNewPassword').value;
+            if(!current){status.textContent='أدخل كلمة المرور الحالية.';return;}
+            if(password.length<6||password.length>128||password.trim()!==password||/^\s*$/.test(password)){
+                status.textContent='اختر كلمة مرور من 6 إلى 128 خانة دون مسافات في البداية أو النهاية.';return;
+            }
+            if(password!==privateAuthUI('myAccountConfirmPassword').value){status.textContent='كلمتا المرور غير متطابقتين.';return;}
+            const save=privateAuthUI('myAccountPasswordSave'),close=privateAuthUI('myAccountPasswordClose');
+            passwordChangeBusy=true;save.disabled=close.disabled=true;
+            clearMyPasswordFields();status.textContent='جاري تأكيد الهوية وحفظ كلمة المرور…';
+            try{
+                verifyPrivatePasswordIdentity(user,uid,email);
+                const verified=await reauthenticateWithCredential(user,EmailAuthProvider.credential(email,current));
+                current='';
+                verifyPrivatePasswordIdentity(verified.user,uid,email);
+                await updatePassword(auth.currentUser,password);
+                status.textContent='تم تغيير كلمة المرور للحساب نفسه. يمكنك استخدامها عند تسجيل الدخول مجدداً.';
+            }catch(e){
+                const code=e?.code||e?.message||'';
+                status.textContent=({
+                  'auth/wrong-password':'كلمة المرور الحالية غير صحيحة.',
+                  'auth/invalid-credential':'لم يتم تأكيد كلمة المرور الحالية. تحقق منها.',
+                  'auth/invalid-login-credentials':'لم يتم تأكيد كلمة المرور الحالية. تحقق منها.',
+                  'auth/weak-password':'كلمة المرور الجديدة لا تحقق شروط Firebase.',
+                  'auth/password-does-not-meet-requirements':'كلمة المرور الجديدة لا تحقق شروط Firebase.',
+                  'auth/network-request-failed':'تعذر الاتصال بالإنترنت. أعد المحاولة.',
+                  'auth/too-many-requests':'انتظر قليلاً قبل إعادة المحاولة.',
+                  'account-changed':'تغير الحساب ولم يتم تأكيد العملية. ادخل مجدداً.'
+                })[code]||'تعذر تأكيد تغيير كلمة المرور. أعد المحاولة أو استخدم استعادة كلمة المرور.';
+            }finally{
+                current=password='';clearMyPasswordFields();passwordChangeBusy=false;save.disabled=close.disabled=false;
+            }
+        }
+        privateAuthUI('myAccountNewPassword').addEventListener('input',updateMyPasswordStrength);
+        privateAuthUI('myAccountPasswordForm').addEventListener('submit',saveMyAccountPassword);
+        privateAuthUI('myAccountPasswordDialog').addEventListener('cancel',event=>{
+            event.preventDefault();if(!passwordChangeBusy)closeMyAccountPassword();
+        });
+        function setMyPasswordVisibility(id,visible){
+            if(!['loginPassword','myAccountCurrentPassword','myAccountNewPassword','myAccountConfirmPassword'].includes(id))return;
+            const field=privateAuthUI(id),button=privateAuthUI(id+'Eye');
+            field.type=visible?'text':'password';
+            const label=({loginPassword:'رمز الدخول',myAccountCurrentPassword:'كلمة المرور الحالية',myAccountNewPassword:'كلمة المرور الجديدة',myAccountConfirmPassword:'تأكيد كلمة المرور'})[id];
+            const state=(visible?'إخفاء ':'إظهار ')+label;
+            button.setAttribute('aria-pressed',String(visible));button.setAttribute('aria-label',state);button.title=state;
+        }
+        window.toggleMyPasswordEye=function(id){
+            if(passwordChangeBusy||!['loginPassword','myAccountCurrentPassword','myAccountNewPassword','myAccountConfirmPassword'].includes(id))return;
+            setMyPasswordVisibility(id,privateAuthUI(id).type==='password');
+        };
+        function estimateMyPasswordStrength(password){
+            if(!password)return 0;
+            const length=Array.from(password).length;
+            const lower=password.toLowerCase();
+            const common=/^(?:password|qwerty|admin|welcome|123456|654321|abcdef|letmein|iloveyou)(?:[0-9!@#$%^&*_.-]*)$/i.test(password);
+            const sequential=/^(?:01234567890123456789|12345678901234567890|98765432109876543210|abcdefghijklmnopqrstuvwxyz|zyxwvutsrqponmlkjihgfedcba)$/.test(lower)
+                ||['01234567890123456789','98765432109876543210','abcdefghijklmnopqrstuvwxyz','zyxwvutsrqponmlkjihgfedcba'].some(sequence=>sequence.includes(lower));
+            const repeated=/^(.{1,4})\1+$/u.test(password);
+            const unique=new Set(Array.from(lower)).size;
+            const classes=[/\p{Ll}/u.test(password),/\p{Lu}/u.test(password),/\p{Nd}/u.test(password),/[^\p{L}\p{N}\s]/u.test(password),/\p{Lo}/u.test(password)].filter(Boolean).length;
+            if(length<8||common||sequential||repeated||unique<4)return 1;
+            if((length>=14&&classes>=3&&unique>=9)||(length>=20&&unique>=12))return 3;
+            return length>=10||classes>=2?2:1;
+        }
+        function updateMyPasswordStrength(){
+            const password=privateAuthUI('myAccountNewPassword').value;
+            const level=estimateMyPasswordStrength(password);
+            privateAuthUI('myAccountPasswordStrength').dataset.level=String(level);
+            privateAuthUI('myAccountPasswordStrengthLabel').textContent=['—','ضعيفة','جيدة','قوية'][level];
+            privateAuthUI('myAccountPasswordStrengthHint').textContent=password&&password.length<6?'أدخل 6 أحرف أو أرقام على الأقل.':[
+                'اكتب كلمة مرور لتقدير قوتها.',
+                'يمكنك المتابعة، لكن يُفضّل اختيار كلمة أطول وأقل قابلية للتخمين.',
+                'جيدة؛ يمكنك تعزيزها بزيادة الطول وتجنب الكلمات الشائعة.',
+                'قوية وفق التقدير؛ احرص على ألا تستخدمها في حساب آخر.'
+            ][level];
+        }
+        function clearMyPasswordFields(){
+            for(const id of ['myAccountCurrentPassword','myAccountNewPassword','myAccountConfirmPassword']){
+                privateAuthUI(id).value='';setMyPasswordVisibility(id,false);
+            }
+            updateMyPasswordStrength();
+        }
+        let gradeRecoveryBusy=false;
+        window.recoverGradeAccount=function(){
+            if(gradeRecoveryBusy)return;
+            if(privateAuthUI('loginMode').value!=='admin'){
+                loginStatus('لاستعادة الرمز الخاص بك، راجع مدير البرنامج لإعادة إصداره.');return;
+            }
+            const dialog=privateAuthUI('gradeRecoveryDialog');
+            privateAuthUI('gradeRecoveryEmail').value=privateAuthUI('loginEmail').value.trim();
+            privateAuthUI('gradeRecoveryStatus').textContent='';
+            privateAuthUI('gradeRecoveryTips').hidden=true;
+            if(!dialog.open)dialog.showModal();
+        };
+        window.closeGradeRecovery=function(){
+            if(gradeRecoveryBusy)return;
+            privateAuthUI('gradeRecoveryDialog').close();
+            privateAuthUI('gradeRecoveryEmail').value='';
+            privateAuthUI('gradeRecoveryStatus').textContent='';
+            privateAuthUI('gradeRecoveryTips').hidden=true;
+        };
+        async function sendGradeRecovery(event){
+            event.preventDefault();
+            if(gradeRecoveryBusy||privateAuthUI('loginMode').value!=='admin')return;
+            const field=privateAuthUI('gradeRecoveryEmail'),address=field.value.trim();
+            const status=privateAuthUI('gradeRecoveryStatus'),tips=privateAuthUI('gradeRecoveryTips');
+            if(!/^\S+@\S+\.\S+$/.test(address)){status.textContent='أدخل بريداً إلكترونياً صحيحاً.';return;}
+            const send=privateAuthUI('gradeRecoverySend'),close=privateAuthUI('gradeRecoveryClose');
+            const previousLanguage=auth.languageCode;
+            gradeRecoveryBusy=true;field.disabled=send.disabled=close.disabled=true;
+            status.textContent='جاري طلب رابط استعادة كلمة المرور…';tips.hidden=true;
+            try{
+                // Firebase localizes built-in email templates with the Auth language setting.
+                auth.languageCode='ar';
+                await sendPasswordResetEmail(auth,address);
+                status.textContent='إذا كان هذا البريد مرتبطاً بحساب يدعم استعادة كلمة المرور، فسيُرسل إليه رابط الاستعادة.';
+                tips.hidden=false;
+            }catch(e){
+                if(e?.code==='auth/user-not-found'){
+                    // Do not disclose whether an account exists.
+                    status.textContent='إذا كان هذا البريد مرتبطاً بحساب يدعم استعادة كلمة المرور، فسيُرسل إليه رابط الاستعادة.';
+                    tips.hidden=false;
+                }else if(e?.code==='auth/too-many-requests'||e?.code==='auth/quota-exceeded'){
+                    status.textContent='تعذر الإرسال الآن. انتظر قليلاً قبل إعادة المحاولة.';
+                    tips.hidden=false;
+                }else if(e?.code==='auth/network-request-failed'){
+                    status.textContent='تعذر الاتصال. تحقق من الإنترنت ثم حاول مجدداً.';
+                }else{
+                    status.textContent='تعذر طلب الاستعادة. جرّب لاحقاً أو استخدم الدخول عبر Google.';
+                }
+            }finally{
+                auth.languageCode=previousLanguage;
+                gradeRecoveryBusy=false;field.disabled=send.disabled=close.disabled=false;
+            }
+        }
+        privateAuthUI('gradeRecoveryForm').addEventListener('submit',sendGradeRecovery);
+        privateAuthUI('gradeRecoveryDialog').addEventListener('cancel',event=>{
+            event.preventDefault();
+            if(!gradeRecoveryBusy)closeGradeRecovery();
+        });
         window.updateLoginFields = function() {
             const mode = document.getElementById('loginMode').value;
             document.getElementById('loginEmailRow').hidden = mode !== 'admin';
@@ -5976,12 +6205,15 @@
             secret.disabled = cardMode;
             if (cardMode) secret.value = '';
             secret.removeAttribute('inputmode');
+            setMyPasswordVisibility('loginPassword',false);
+            privateAuthUI('privateRecoveryLink').textContent=mode==='admin'?'نسيت كلمة المرور؟':'نسيت الرمز؟';
             document.getElementById('loginPasswordLabel').textContent = mode === 'teacher' ? 'رمز الصف والشعبة والمادة' : mode === 'viewer' ? 'رمز مدير المدرسة' : mode === 'student' ? 'رمز الطالب الخاص' : 'كلمة مرور حساب المدير';
             document.getElementById('studentLoginHint').hidden = mode !== 'student';
             document.getElementById('studentLoginHint').textContent = cardMode ? 'أدخل رقم البطاقة الموحدة الذي فعّلته الإدارة للطالب. لا حاجة إلى رمز أو بريد إلكتروني.' : 'أدخل الرمز الكامل الذي سلّمته لك الإدارة، دون بريد إلكتروني.';
         };
         function applyAccessUI() {
             const teacher = isTeacher(), viewer = isViewer();
+            privateAuthUI('privatePasswordSettings').hidden=!privatePasswordAccountEligible(auth.currentUser);
             document.body.classList.toggle('teacher-mode', teacher);
             document.body.classList.toggle('viewer-mode', viewer);
             const sub = document.getElementById('subjectSelect');
@@ -6046,6 +6278,7 @@
                 sessionStudentId = studentId;
                 document.getElementById('loginPassword').value = '';
                 document.getElementById('loginStudentCard').value = '';
+                setMyPasswordVisibility('loginPassword',false);
                 gate.hidden = true;
                 if (isStudent()) {
                     appEl.hidden = true;
@@ -6128,7 +6361,8 @@
             onAuthStateChanged(auth, user => { void activateSession(user); });
         }
         window.signOutOfGrades = async function() {
-            if (!loggedIn() || accessBusy) return;
+            if (!loggedIn() || accessBusy || passwordChangeBusy) return;
+            closeMyAccountPassword();
             if (isStudent()) {
                 clearStudentReport();
                 studentUI('studentPortal').hidden = true;
