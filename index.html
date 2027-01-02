@@ -1293,7 +1293,8 @@
                         <button id="cloudSaveButton" onclick="saveDataToCloud()" class="workspace-save bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition">☁ حفظ في السحابة</button>
                         <div class="entry-print-tools">
                             <select id="entryPrintScope" aria-label="نطاق طباعة السجل"><option value="one">المادة الحالية</option><option value="all" data-admin-only>جميع مواد الصف</option></select>
-                            <button id="entryPrintButton" onclick="printEntryRegisters()" class="workspace-secondary bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition flex items-center gap-1">🖨️ طباعة السجل</button>
+                            <button data-admin-only type="button" onclick="exportPrivateSection()" class="workspace-secondary border rounded-xl px-4 py-2">تصدير الشعبة للبرنامج العام</button>
+<button id="entryPrintButton" onclick="printEntryRegisters()" class="workspace-secondary bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-medium shadow transition flex items-center gap-1">🖨️ طباعة السجل</button>
                         </div>
                         <details class="workspace-menu">
                             <summary>إجراءات أخرى ▾</summary>
@@ -7789,7 +7790,39 @@
             }
         };
 
-        window.onload = initializeLogin;
+                window.exportPrivateSection=async function(){
+          try{
+            const v=currentView(),cls=v.cls;
+            if(!isAdmin()||!baseline||v.report||!validateYear(v.year)||!navigator.onLine||storageFailure||readPending().length)throw Error('ادخل بحساب مدير البرنامج واحفظ التغييرات في السحابة أولاً.');
+            if(!['الخامس الابتدائي - أ','الخامس الابتدائي - ب','السادس الابتدائي - أ'].includes(cls))throw Error('خُصص النقل لشعب الدراسة الثلاث فقط. لا تُنقل الشعبة التجريبية.');
+            const subs=activeSubjects();
+            const docs=await runTransaction(db,async tx=>{
+              const result=[];
+              for(const sub of subs){
+                const s=await tx.get(doc(db,'school_system_v12',cloudDocId(v.year,cls,sub)));
+                result.push(s.exists()?s.data():{});
+              }
+              return result
+            });
+            if(!isAdmin()||!same(currentView(),v)||readPending().length)throw Error('تغيّر السجل. أعد المحاولة.');
+            const deleted=new Set(docs.flatMap(x=>x.deletedStudents||[]));
+            const names=[...new Set(docs.flatMap(x=>x.students||[]))].filter(n=>!deleted.has(n));
+            if(!names.length||!same(names,classStudentsMap[cls]))throw Error('قائمة السحابة غير مطابقة. حدّث السجل وتأكد من ترتيب الأسماء.');
+            const rows=docs.map((x,i)=>names.map(n=>{
+              const raw=x.grades?.[n],g=sanitizeGradesRow(raw,false);
+              if(!same(g,sanitizeGradesRow(classGrades(cls)[subs[i]]?.[n],false)))throw Error('تختلف الدرجات المحلية عن السحابة. حدّث الصفحة قبل التصدير.');
+              const exam=x.controlData?.[controlKey('second',cls,n,subs[i])]??'';
+              return [...g,exam]
+            }));
+            const count=rows.flat(2).filter(x=>x!=='').length;
+            if(!count)throw Error('لا توجد درجات للنقل.');
+            if(!confirm([cls,v.year,names.length+' تلميذاً • '+subs.length+' مواد • '+count+' خانة مسجلة','سيُحفظ ملف بأسماء التلاميذ ودرجاتهم على هذا الجهاز. احفظه في مكان خاص ولا ترفعه على الإنترنت.'].join('\n')))return;
+            const file={format:'school-class-1',school:globalSchoolName,year:buildYearSafeKey(v.year),cls,names,subs,rows};
+            const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(file)],{type:'application/json'}));a.download=cls+'_'+file.year+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),15000);
+          }catch(e){alert('تعذر التصدير. '+e.message)}
+        };
+
+window.onload = initializeLogin;
     </script>
 <div id="entryPrintRoot" aria-hidden="true"></div>
 </body>
