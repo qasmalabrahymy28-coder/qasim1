@@ -7794,7 +7794,7 @@
           try{
             const v=currentView(),cls=v.cls;
             if(!isAdmin()||!baseline||v.report||!validateYear(v.year)||!navigator.onLine||storageFailure||readPending().length)throw Error('ادخل بحساب مدير البرنامج واحفظ التغييرات في السحابة أولاً.');
-            if(!['الخامس الابتدائي - أ','الخامس الابتدائي - ب','السادس الابتدائي - أ'].includes(cls))throw Error('خُصص النقل لشعب الدراسة الثلاث فقط. لا تُنقل الشعبة التجريبية.');
+            if(!activeClasses().includes(cls))throw Error('اختر شعبة مفعّلة قبل التصدير.');
             const subs=activeSubjects();
             const docs=await runTransaction(db,async tx=>{
               const result=[];
